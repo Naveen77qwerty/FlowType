@@ -1,113 +1,36 @@
-# Typing Speed Tester (Java)
+# Typing Speed Tester
 
-A Java-based application to test and improve typing speed and accuracy using realistic text samples and longer practice paragraphs.
+A typing tutor project being revamped as a cross-platform, windowed C++ application.
 
----
+## Current project status
 
-## ✨ Features
-- 📝 Random paragraph generation for practice  
-- ⏱ Real-time typing speed calculation (WPM)  
-- 🎯 Accurate measurement of typing precision  
-- 🔢 Multiple scoring algorithms (Standard & Advanced)  
-- 📊 Progress tracking across multiple attempts  
-- 👤 User profiles with statistics  
-- ⚡ Difficulty levels (Easy, Medium, Hard)  
-- 🏗 Object-oriented design with encapsulation  
+The repository still contains its original Java implementation under `src/` and a standalone C++ terminal prototype in `Typing_Speed_Tester_C++.cpp`. Neither is the planned desktop app yet. The new application is planned under `cpp/` so it can be built alongside the existing code during migration.
 
----
+The approved direction is C++20, Qt 6 Widgets, and CMake, targeting Windows, macOS, and Linux. Linux support includes native Wayland sessions such as Hyprland, with XWayland retained as a fallback. Exact minimum OS versions and release package formats will be set when packaging is implemented and tested.
 
-## 🚀 Getting Started
+## Planned experience
 
-### 1. Compile the program
-```bash
-cd src
-javac -d . core/App.java
-````
+- **Practice mode:** varied, original typing material with live character-level error feedback, speed and accuracy, and local history.
+- **Teaching mode:** a repeatable course with hand/finger guidance, short lessons introducing a few keys at a time, focused practice, and cumulative reviews.
+- **Personalized practice:** local, explainable key-error analysis recommends drills for keys that need more practice.
+- **Optional AI experiment:** evaluate a small local model or an explicitly configured API provider. Core typing and personalized drills must work offline without AI.
 
-### 2. Run the program
+## Project documents
 
-```bash
-java core.App
-```
+- [Implementation roadmap](implementation_plan.md)
+- [Architecture](docs/architecture.md)
+- [Teaching curriculum](docs/teaching-curriculum.md)
+- [Personalization and optional AI](docs/personalization-and-ai.md)
+- [Small implementation prompts](docs/prompts/README.md)
 
-### 3. Follow on-screen instructions
+## Current build instructions
 
-* Enter your username
-* Select difficulty level
-* Choose a scoring method
-* A random paragraph will appear
-* Press **Enter** when ready and start typing
-* View detailed results including:
+The new C++/Qt app has not been scaffolded yet, so there is no current desktop-app build command. Follow the ordered prompts in `docs/prompts/` when implementation begins. The Java and console prototypes are retained as references during migration and should not be treated as the target architecture.
 
-  * Time taken
-  * Words Per Minute (WPM)
-  * Accuracy percentage
-  * Average performance stats
+## Reference for lesson sequencing
 
-You can retry with a new paragraph or exit anytime.
+[Typing.com lessons](https://www.typing.com/student/lessons) is a reference for the broad structure of a keyboarding course. This project will use original lesson copy, examples, artwork, and interface design.
 
----
+## License
 
-## 📂 Project Structure
-
-```
-src/
- ├── core/              # Core functionality
- │    ├── Timer.java
- │    ├── WordGenerator.java
- │    └── App.java       # Main entry point
- │
- ├── models/            # Data models
- │    ├── User.java
- │    └── TestResult.java
- │
- ├── services/          # Service layer
- │    ├── ScoringStrategy.java
- │    ├── StandardScoring.java
- │    ├── AdvancedScoring.java
- │    └── DifficultyManager.java
- │
- ├── enums/             # Enumerated types
- │    └── DifficultyLevel.java
- │
- ├── exceptions/        # Custom exceptions
- │    └── InvalidInputException.java
- │
- └── analysis/          # Performance analysis
-      ├── TestAnalyzer.java
-      ├── BasicAnalyzer.java
-      └── AdvancedAnalyzer.java
-```
-
----
-
-## 🧩 OOP Principles Applied
-
-* **Encapsulation** → Private fields, public getters/setters
-* **Abstraction** → Interface-based design for scoring strategies
-* **Inheritance** → Exception hierarchy & shared implementations
-* **Polymorphism** → Multiple scoring strategies under one interface
-
----
-
-## 🔧 Requirements
-
-* Java Development Kit (JDK) 8 or newer
-* Command-line interface (Terminal / CMD / PowerShell)
-
----
-
-## 🌱 Future Enhancements
-
-* GUI (Graphical User Interface)
-* Smarter difficulty adjustments
-* Persistent user data storage
-* Multi-language support
-* Custom text import
-* Visual performance graphs
-
----
-
-## 📜 License
-
-This project is licensed under the **MIT License**.
+This repository is licensed under the MIT License. Review the licenses of any additional libraries or model assets before distributing a release.
