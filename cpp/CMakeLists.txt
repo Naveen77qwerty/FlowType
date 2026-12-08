@@ -1,3 +1,5 @@
+add_subdirectory(domain)
+
 qt_add_executable(typing_speed_tester
     app/main.cpp
     ui/MainWindow.h
@@ -11,6 +13,7 @@ target_include_directories(typing_speed_tester
 
 target_link_libraries(typing_speed_tester
     PRIVATE
+        typing_domain
         Qt6::Widgets
 )
 

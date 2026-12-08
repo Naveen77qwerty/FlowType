@@ -22,4 +22,7 @@ endif()
 
 qt_standard_project_setup()
 
+enable_testing()
+
 add_subdirectory(cpp)
+add_subdirectory(tests)
