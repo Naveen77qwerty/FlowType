@@ -1,21 +1,26 @@
 #pragma once
 
 #include "application/ContentRepository.h"
+#include "domain/ScoreCalculator.h"
 
+#include <QString>
 #include <QWidget>
 
 #include <memory>
 
 class QComboBox;
+class QGroupBox;
+class QHideEvent;
 class QLabel;
 class QPushButton;
+class QTimer;
 
 namespace typing::ui {
 
 class LiveTypingWidget;
 
-/// Practice mode screen: category/difficulty selection, New Prompt / Restart
-/// controls, and the live typing widget. Metrics/results are deferred to Prompt 05.
+/// Practice mode screen: category/difficulty selection, live scoring metrics,
+/// live typing widget, and a completion summary with Retry / New Prompt actions.
 class PracticeView final : public QWidget {
     Q_OBJECT
 
@@ -26,24 +31,57 @@ public:
 
     void focusTypingArea();
 
-signals:
-    void backRequested();
+    [[nodiscard]] const domain::ScoreMetrics &lastMetrics() const noexcept { return lastMetrics_; }
+    [[nodiscard]] bool isSummaryVisible() const;
+    [[nodiscard]] QString wpmText() const;
+    [[nodiscard]] QString accuracyText() const;
+    [[nodiscard]] QString errorsText() const;
+    [[nodiscard]] QString timeText() const;
+    [[nodiscard]] QString summaryText() const;
+    [[nodiscard]] LiveTypingWidget *typingWidget() const noexcept { return typingWidget_; }
 
-private slots:
+public slots:
     void loadNextPrompt();
     void restartPrompt();
 
+signals:
+    void backRequested();
+
+protected:
+    void hideEvent(QHideEvent *event) override;
+
+private slots:
+    void onAttemptUpdated();
+    void onAttemptCompleted();
+    void refreshLiveMetrics();
+
 private:
     [[nodiscard]] application::PracticeFilter currentFilter() const;
+    void applyMetricsToLabels(const domain::ScoreMetrics &metrics);
 
     std::shared_ptr<application::ContentRepository> contentRepository_;
+    domain::ScoreMetrics lastMetrics_{};
+
     QComboBox *categoryCombo_ = nullptr;
     QComboBox *difficultyCombo_ = nullptr;
     QLabel *promptMetaLabel_ = nullptr;
+
+    QLabel *wpmLabel_ = nullptr;
+    QLabel *accuracyLabel_ = nullptr;
+    QLabel *errorsLabel_ = nullptr;
+    QLabel *timeLabel_ = nullptr;
+
     LiveTypingWidget *typingWidget_ = nullptr;
+
+    QGroupBox *summaryBox_ = nullptr;
+    QLabel *summaryLabel_ = nullptr;
+    QPushButton *summaryRetryButton_ = nullptr;
+    QPushButton *summaryNewPromptButton_ = nullptr;
+
     QPushButton *newPromptButton_ = nullptr;
     QPushButton *restartButton_ = nullptr;
     QPushButton *backButton_ = nullptr;
+    QTimer *metricsTimer_ = nullptr;
 };
 
 }  // namespace typing::ui

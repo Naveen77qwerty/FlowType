@@ -3,9 +3,13 @@
 #include "ui/LiveTypingWidget.h"
 
 #include <QComboBox>
+#include <QFont>
+#include <QGroupBox>
 #include <QHBoxLayout>
+#include <QHideEvent>
 #include <QLabel>
 #include <QPushButton>
+#include <QTimer>
 #include <QVBoxLayout>
 
 namespace typing::ui {
@@ -76,18 +80,69 @@ PracticeView::PracticeView(
     filterBar->addWidget(newPromptButton_);
 
     promptMetaLabel_ = new QLabel(this);
+
+    auto *metricsBar = new QHBoxLayout();
+    metricsBar->setSpacing(20);
+    wpmLabel_ = new QLabel(this);
+    accuracyLabel_ = new QLabel(this);
+    errorsLabel_ = new QLabel(this);
+    timeLabel_ = new QLabel(this);
+
+    QFont metricFont = wpmLabel_->font();
+    metricFont.setBold(true);
+    wpmLabel_->setFont(metricFont);
+    accuracyLabel_->setFont(metricFont);
+    errorsLabel_->setFont(metricFont);
+    timeLabel_->setFont(metricFont);
+
+    metricsBar->addWidget(wpmLabel_);
+    metricsBar->addWidget(accuracyLabel_);
+    metricsBar->addWidget(errorsLabel_);
+    metricsBar->addWidget(timeLabel_);
+    metricsBar->addStretch();
+
     typingWidget_ = new LiveTypingWidget(this);
+
+    summaryBox_ = new QGroupBox(QStringLiteral("Attempt Summary"), this);
+    auto *summaryLayout = new QVBoxLayout(summaryBox_);
+    summaryLabel_ = new QLabel(summaryBox_);
+    summaryLabel_->setWordWrap(true);
+
+    auto *summaryButtons = new QHBoxLayout();
+    summaryRetryButton_ = new QPushButton(QStringLiteral("Retry Prompt"), summaryBox_);
+    summaryNewPromptButton_ = new QPushButton(QStringLiteral("New Prompt"), summaryBox_);
+    summaryButtons->addWidget(summaryRetryButton_);
+    summaryButtons->addWidget(summaryNewPromptButton_);
+    summaryButtons->addStretch();
+
+    summaryLayout->addWidget(summaryLabel_);
+    summaryLayout->addLayout(summaryButtons);
+    summaryBox_->setVisible(false);
+
+    metricsTimer_ = new QTimer(this);
+    metricsTimer_->setInterval(100);
 
     rootLayout->addLayout(topBar);
     rootLayout->addLayout(filterBar);
     rootLayout->addWidget(promptMetaLabel_);
+    rootLayout->addLayout(metricsBar);
     rootLayout->addWidget(typingWidget_, 1);
+    rootLayout->addWidget(summaryBox_);
 
-    connect(backButton_, &QPushButton::clicked, this, &PracticeView::backRequested);
+    connect(backButton_, &QPushButton::clicked, this, [this]() {
+        metricsTimer_->stop();
+        emit backRequested();
+    });
     connect(newPromptButton_, &QPushButton::clicked, this, &PracticeView::loadNextPrompt);
     connect(restartButton_, &QPushButton::clicked, this, &PracticeView::restartPrompt);
+    connect(summaryRetryButton_, &QPushButton::clicked, this, &PracticeView::restartPrompt);
+    connect(summaryNewPromptButton_, &QPushButton::clicked, this, &PracticeView::loadNextPrompt);
     connect(categoryCombo_, &QComboBox::currentIndexChanged, this, &PracticeView::loadNextPrompt);
     connect(difficultyCombo_, &QComboBox::currentIndexChanged, this, &PracticeView::loadNextPrompt);
+
+    connect(typingWidget_, &LiveTypingWidget::attemptUpdated, this, &PracticeView::onAttemptUpdated);
+    connect(typingWidget_, &LiveTypingWidget::attemptCompleted, this, &PracticeView::onAttemptCompleted);
+    connect(metricsTimer_, &QTimer::timeout, this, &PracticeView::refreshLiveMetrics);
 
     loadNextPrompt();
 }
@@ -96,10 +151,40 @@ void PracticeView::focusTypingArea() {
     typingWidget_->setFocus(Qt::OtherFocusReason);
 }
 
+bool PracticeView::isSummaryVisible() const {
+    return summaryBox_->isVisible();
+}
+
+QString PracticeView::wpmText() const {
+    return wpmLabel_->text();
+}
+
+QString PracticeView::accuracyText() const {
+    return accuracyLabel_->text();
+}
+
+QString PracticeView::errorsText() const {
+    return errorsLabel_->text();
+}
+
+QString PracticeView::timeText() const {
+    return timeLabel_->text();
+}
+
+QString PracticeView::summaryText() const {
+    return summaryLabel_->text();
+}
+
 void PracticeView::loadNextPrompt() {
+    metricsTimer_->stop();
+    summaryBox_->setVisible(false);
+    summaryLabel_->clear();
+
     if (!contentRepository_) {
         promptMetaLabel_->setText(QStringLiteral("No practice content repository configured."));
         typingWidget_->setPrompt(QString());
+        lastMetrics_ = {};
+        applyMetricsToLabels(lastMetrics_);
         return;
     }
 
@@ -108,6 +193,8 @@ void PracticeView::loadNextPrompt() {
         promptMetaLabel_->setText(
             QStringLiteral("No prompts match the selected category and difficulty."));
         typingWidget_->setPrompt(QString());
+        lastMetrics_ = {};
+        applyMetricsToLabels(lastMetrics_);
         return;
     }
 
@@ -119,8 +206,61 @@ void PracticeView::loadNextPrompt() {
 }
 
 void PracticeView::restartPrompt() {
+    metricsTimer_->stop();
+    summaryBox_->setVisible(false);
+    summaryLabel_->clear();
     typingWidget_->restart();
     typingWidget_->setFocus(Qt::OtherFocusReason);
+}
+
+void PracticeView::hideEvent(QHideEvent *event) {
+    metricsTimer_->stop();
+    QWidget::hideEvent(event);
+}
+
+void PracticeView::onAttemptUpdated() {
+    refreshLiveMetrics();
+
+    const auto &attempt = typingWidget_->attempt();
+    if (attempt.has_value() && attempt->state() == domain::AttemptState::InProgress) {
+        if (!metricsTimer_->isActive()) {
+            metricsTimer_->start();
+        }
+    } else {
+        metricsTimer_->stop();
+    }
+}
+
+void PracticeView::onAttemptCompleted() {
+    metricsTimer_->stop();
+    refreshLiveMetrics();
+
+    summaryLabel_->setText(
+        QStringLiteral("WPM: %1  |  Raw WPM: %2  |  Accuracy: %3%  |  Time: %4s\n"
+                       "Characters: %5/%6 correct  |  Current errors: %7  |  "
+                       "Total error events: %8 (%9 corrected)")
+            .arg(QString::number(lastMetrics_.wpm, 'f', 1))
+            .arg(QString::number(lastMetrics_.rawWpm, 'f', 1))
+            .arg(QString::number(lastMetrics_.accuracy, 'f', 1))
+            .arg(QString::number(lastMetrics_.durationSeconds, 'f', 1))
+            .arg(lastMetrics_.correctCharacters)
+            .arg(lastMetrics_.promptLength)
+            .arg(lastMetrics_.incorrectCharacters)
+            .arg(lastMetrics_.errorEvents)
+            .arg(lastMetrics_.correctedCharacters));
+    summaryBox_->setVisible(true);
+}
+
+void PracticeView::refreshLiveMetrics() {
+    const auto &attempt = typingWidget_->attempt();
+    if (!attempt.has_value()) {
+        lastMetrics_ = {};
+        applyMetricsToLabels(lastMetrics_);
+        return;
+    }
+
+    lastMetrics_ = domain::ScoreCalculator::evaluate(*attempt);
+    applyMetricsToLabels(lastMetrics_);
 }
 
 application::PracticeFilter PracticeView::currentFilter() const {
@@ -134,6 +274,15 @@ application::PracticeFilter PracticeView::currentFilter() const {
         filter.difficulty = static_cast<domain::PracticeDifficulty>(diffInt);
     }
     return filter;
+}
+
+void PracticeView::applyMetricsToLabels(const domain::ScoreMetrics &metrics) {
+    wpmLabel_->setText(QStringLiteral("WPM: %1").arg(QString::number(metrics.wpm, 'f', 1)));
+    accuracyLabel_->setText(
+        QStringLiteral("Accuracy: %1%").arg(QString::number(metrics.accuracy, 'f', 1)));
+    errorsLabel_->setText(QStringLiteral("Errors: %1").arg(metrics.incorrectCharacters));
+    timeLabel_->setText(
+        QStringLiteral("Time: %1s").arg(QString::number(metrics.durationSeconds, 'f', 1)));
 }
 
 }  // namespace typing::ui
