@@ -1,0 +1,307 @@
+#include "ui/LiveTypingWidget.h"
+
+#include <QFocusEvent>
+#include <QFont>
+#include <QInputMethodEvent>
+#include <QKeyEvent>
+#include <QKeySequence>
+#include <QLabel>
+#include <QMouseEvent>
+#include <QPalette>
+#include <QTextCharFormat>
+#include <QTextCursor>
+#include <QTextEdit>
+#include <QVBoxLayout>
+
+#include <string>
+
+namespace typing::ui {
+
+namespace {
+
+bool isNavigationOrControlKey(int key) {
+    switch (key) {
+        case Qt::Key_Left:
+        case Qt::Key_Right:
+        case Qt::Key_Up:
+        case Qt::Key_Down:
+        case Qt::Key_Home:
+        case Qt::Key_End:
+        case Qt::Key_PageUp:
+        case Qt::Key_PageDown:
+        case Qt::Key_Insert:
+        case Qt::Key_Delete:
+        case Qt::Key_Tab:
+        case Qt::Key_Backtab:
+        case Qt::Key_Escape:
+        case Qt::Key_Return:
+        case Qt::Key_Enter:
+            return true;
+        default:
+            return false;
+    }
+}
+
+}  // namespace
+
+LiveTypingWidget::LiveTypingWidget(QWidget *parent)
+    : QWidget(parent) {
+    setFocusPolicy(Qt::StrongFocus);
+    setAttribute(Qt::WA_InputMethodEnabled, true);
+
+    auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(8);
+
+    promptDisplay_ = new QTextEdit(this);
+    promptDisplay_->setReadOnly(true);
+    promptDisplay_->setTextInteractionFlags(Qt::NoTextInteraction);
+    promptDisplay_->setFocusPolicy(Qt::NoFocus);
+    promptDisplay_->setWordWrapMode(QTextOption::WordWrap);
+    promptDisplay_->setMinimumHeight(160);
+    promptDisplay_->setFrameStyle(QFrame::StyledPanel | QFrame::Plain);
+
+    QFont monoFont = promptDisplay_->font();
+    monoFont.setPointSize(16);
+    monoFont.setStyleHint(QFont::Monospace);
+    promptDisplay_->setFont(monoFont);
+
+    statusBanner_ = new QLabel(this);
+    statusBanner_->setWordWrap(true);
+
+    layout->addWidget(promptDisplay_, 1);
+    layout->addWidget(statusBanner_);
+
+    updateStatusBanner();
+}
+
+void LiveTypingWidget::setPrompt(const QString &promptText) {
+    currentPrompt_ = promptText;
+    if (currentPrompt_.isEmpty()) {
+        attempt_.reset();
+        promptDisplay_->clear();
+        updateStatusBanner(QStringLiteral("No prompt loaded."));
+        return;
+    }
+
+    attempt_.emplace(currentPrompt_.toStdString());
+    renderPrompt();
+    updateStatusBanner();
+    emit attemptUpdated();
+}
+
+void LiveTypingWidget::restart() {
+    if (currentPrompt_.isEmpty()) {
+        return;
+    }
+    setPrompt(currentPrompt_);
+}
+
+QString LiveTypingWidget::lastNotice() const {
+    return statusBanner_->text();
+}
+
+void LiveTypingWidget::keyPressEvent(QKeyEvent *event) {
+    if (!attempt_.has_value()) {
+        QWidget::keyPressEvent(event);
+        return;
+    }
+
+    if (event->matches(QKeySequence::Paste)) {
+        updateStatusBanner(QStringLiteral("Paste is disabled during typing practice."));
+        event->accept();
+        return;
+    }
+
+    if (event->key() == Qt::Key_Backspace) {
+        if (attempt_->backspace()) {
+            renderPrompt();
+            updateStatusBanner();
+            emit attemptUpdated();
+        }
+        event->accept();
+        return;
+    }
+
+    const Qt::KeyboardModifiers disallowedMods =
+        Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier;
+    if ((event->modifiers() & disallowedMods) != 0 || isNavigationOrControlKey(event->key())) {
+        event->accept();
+        return;
+    }
+
+    const QString text = event->text();
+    if (text.isEmpty()) {
+        QWidget::keyPressEvent(event);
+        return;
+    }
+
+    const auto ucs4 = text.toUcs4();
+    bool changed = false;
+    for (char32_t cp : ucs4) {
+        if (cp < 0x20U) {
+            continue;
+        }
+        if (attempt_->applyInput(cp)) {
+            changed = true;
+        }
+    }
+
+    if (changed) {
+        renderPrompt();
+        updateStatusBanner();
+        emit attemptUpdated();
+        if (attempt_->isComplete()) {
+            emit attemptCompleted();
+        }
+    }
+    event->accept();
+}
+
+void LiveTypingWidget::inputMethodEvent(QInputMethodEvent *event) {
+    if (!attempt_.has_value()) {
+        QWidget::inputMethodEvent(event);
+        return;
+    }
+
+    const QString committed = event->commitString();
+    if (!committed.isEmpty()) {
+        const auto ucs4 = committed.toUcs4();
+        bool changed = false;
+        for (char32_t cp : ucs4) {
+            if (cp < 0x20U) {
+                continue;
+            }
+            if (attempt_->applyInput(cp)) {
+                changed = true;
+            }
+        }
+        if (changed) {
+            renderPrompt();
+            updateStatusBanner();
+            emit attemptUpdated();
+            if (attempt_->isComplete()) {
+                emit attemptCompleted();
+            }
+        }
+    }
+    event->accept();
+}
+
+QVariant LiveTypingWidget::inputMethodQuery(Qt::InputMethodQuery query) const {
+    if (query == Qt::ImEnabled) {
+        return true;
+    }
+    return QWidget::inputMethodQuery(query);
+}
+
+void LiveTypingWidget::focusInEvent(QFocusEvent *event) {
+    QWidget::focusInEvent(event);
+    renderPrompt();
+    updateStatusBanner();
+}
+
+void LiveTypingWidget::focusOutEvent(QFocusEvent *event) {
+    QWidget::focusOutEvent(event);
+    renderPrompt();
+    updateStatusBanner();
+}
+
+void LiveTypingWidget::mousePressEvent(QMouseEvent *event) {
+    setFocus(Qt::MouseFocusReason);
+    QWidget::mousePressEvent(event);
+}
+
+void LiveTypingWidget::renderPrompt() {
+    if (!attempt_.has_value()) {
+        promptDisplay_->clear();
+        return;
+    }
+
+    const QPalette pal = palette();
+    const bool isDark = pal.color(QPalette::Window).lightness() < 128;
+
+    const QColor correctFg = isDark ? QColor(125, 226, 150) : QColor(17, 110, 47);
+    const QColor incorrectFg = isDark ? QColor(255, 138, 138) : QColor(175, 25, 25);
+    const QColor incorrectBg = isDark ? QColor(90, 28, 28) : QColor(255, 224, 224);
+    const QColor currentFg = pal.color(QPalette::HighlightedText);
+    const QColor currentBg = pal.color(QPalette::Highlight);
+    const QColor pendingFg = isDark ? QColor(175, 182, 194) : QColor(95, 102, 114);
+
+    promptDisplay_->setPlainText(currentPrompt_);
+
+    const auto statuses = attempt_->statuses();
+    QTextCursor cursor(promptDisplay_->document());
+    cursor.beginEditBlock();
+
+    const int docChars = currentPrompt_.size();
+    const int statusCount = static_cast<int>(statuses.size());
+
+    // Map code-point index to UTF-16 QString offset so multi-byte / non-BMP chars align.
+    int utf16Pos = 0;
+    for (int cpIdx = 0; cpIdx < statusCount && utf16Pos < docChars; ++cpIdx) {
+        const int cpWidth = currentPrompt_.at(utf16Pos).isHighSurrogate() ? 2 : 1;
+        cursor.setPosition(utf16Pos);
+        cursor.setPosition(utf16Pos + cpWidth, QTextCursor::KeepAnchor);
+
+        QTextCharFormat fmt;
+        switch (statuses[static_cast<std::size_t>(cpIdx)]) {
+            case domain::CharacterStatus::Correct:
+                fmt.setForeground(correctFg);
+                break;
+            case domain::CharacterStatus::Incorrect:
+                fmt.setForeground(incorrectFg);
+                fmt.setBackground(incorrectBg);
+                fmt.setFontUnderline(true);
+                fmt.setUnderlineStyle(QTextCharFormat::WaveUnderline);
+                break;
+            case domain::CharacterStatus::Current:
+                fmt.setForeground(currentFg);
+                fmt.setBackground(currentBg);
+                fmt.setFontWeight(QFont::Bold);
+                fmt.setFontUnderline(true);
+                break;
+            case domain::CharacterStatus::Pending:
+                fmt.setForeground(pendingFg);
+                break;
+        }
+        cursor.setCharFormat(fmt);
+        utf16Pos += cpWidth;
+    }
+
+    cursor.endEditBlock();
+
+    const QString borderColor = hasFocus()
+                                    ? pal.color(QPalette::Highlight).name()
+                                    : pal.color(QPalette::Mid).name();
+    promptDisplay_->setStyleSheet(
+        QStringLiteral("QTextEdit { border: 2px solid %1; border-radius: 6px; padding: 10px; }")
+            .arg(borderColor));
+}
+
+void LiveTypingWidget::updateStatusBanner(const QString &notice) {
+    if (!notice.isEmpty()) {
+        statusBanner_->setText(notice);
+        return;
+    }
+    if (!attempt_.has_value()) {
+        statusBanner_->setText(QStringLiteral("No prompt loaded."));
+        return;
+    }
+    if (attempt_->isComplete()) {
+        statusBanner_->setText(
+            QStringLiteral("Passage complete! Press Restart or choose New Prompt."));
+        return;
+    }
+    if (!hasFocus()) {
+        statusBanner_->setText(
+            QStringLiteral("Click the passage area to focus, then start typing. "
+                           "(Incorrect characters are underlined; Backspace corrects.)"));
+        return;
+    }
+    statusBanner_->setText(
+        QStringLiteral("Focused — type directly. Errors appear immediately (underlined); "
+                       "Backspace corrects."));
+}
+
+}  // namespace typing::ui

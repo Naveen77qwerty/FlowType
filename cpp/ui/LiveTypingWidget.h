@@ -1,0 +1,63 @@
+#pragma once
+
+#include "domain/Attempt.h"
+
+#include <QColor>
+#include <QString>
+#include <QWidget>
+
+#include <optional>
+
+class QFocusEvent;
+class QInputMethodEvent;
+class QKeyEvent;
+class QLabel;
+class QTextEdit;
+
+namespace typing::ui {
+
+/// Focusable widget that captures keyboard and IME input event-by-event,
+/// updates a domain::Attempt immediately, and renders per-character status
+/// using both color and typographic cues (underline, weight, highlight).
+class LiveTypingWidget final : public QWidget {
+    Q_OBJECT
+
+public:
+    explicit LiveTypingWidget(QWidget *parent = nullptr);
+
+    /// Starts a fresh attempt for the given UTF-8 prompt.
+    /// Does nothing and clears state if prompt is empty.
+    void setPrompt(const QString &promptText);
+
+    /// Resets the current prompt to a fresh unstarted attempt.
+    void restart();
+
+    [[nodiscard]] const std::optional<domain::Attempt> &attempt() const noexcept {
+        return attempt_;
+    }
+
+    [[nodiscard]] QString lastNotice() const;
+
+signals:
+    void attemptUpdated();
+    void attemptCompleted();
+
+protected:
+    void keyPressEvent(QKeyEvent *event) override;
+    void inputMethodEvent(QInputMethodEvent *event) override;
+    [[nodiscard]] QVariant inputMethodQuery(Qt::InputMethodQuery query) const override;
+    void focusInEvent(QFocusEvent *event) override;
+    void focusOutEvent(QFocusEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
+
+private:
+    void renderPrompt();
+    void updateStatusBanner(const QString &notice = {});
+
+    QTextEdit *promptDisplay_ = nullptr;
+    QLabel *statusBanner_ = nullptr;
+    QString currentPrompt_;
+    std::optional<domain::Attempt> attempt_;
+};
+
+}  // namespace typing::ui
