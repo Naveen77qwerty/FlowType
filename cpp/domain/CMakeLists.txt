@@ -2,6 +2,7 @@ add_library(typing_domain STATIC
     Attempt.cpp
     Attempt.h
     CharacterStatus.h
+    PracticePrompt.h
     ScoreCalculator.cpp
     ScoreCalculator.h
     TestResult.h

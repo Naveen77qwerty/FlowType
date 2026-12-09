@@ -1,4 +1,6 @@
 add_subdirectory(domain)
+add_subdirectory(application)
+add_subdirectory(infrastructure)
 
 qt_add_executable(typing_speed_tester
     app/main.cpp

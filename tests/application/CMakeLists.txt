@@ -1,0 +1,26 @@
+add_executable(practice_content_pool_tests
+    PracticeContentPoolTest.cpp
+)
+
+target_link_libraries(practice_content_pool_tests
+    PRIVATE
+        typing_application
+)
+
+add_test(NAME practice_content_pool_tests COMMAND practice_content_pool_tests)
+
+add_executable(json_practice_repository_tests
+    JsonPracticeContentRepositoryTest.cpp
+)
+
+target_link_libraries(json_practice_repository_tests
+    PRIVATE
+        typing_infrastructure
+)
+
+target_compile_definitions(json_practice_repository_tests
+    PRIVATE
+        TYPING_RESOURCES_DIR="${CMAKE_SOURCE_DIR}/resources"
+)
+
+add_test(NAME json_practice_repository_tests COMMAND json_practice_repository_tests)

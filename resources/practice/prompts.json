@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "prompts": [
+    {
+      "id": "easy-everyday-01",
+      "category": "everyday",
+      "difficulty": "easy",
+      "text": "Morning light fills the quiet kitchen while steam rises from a warm mug of tea on the wooden table."
+    },
+    {
+      "id": "easy-everyday-02",
+      "category": "everyday",
+      "difficulty": "easy",
+      "text": "A short walk around the block clears the mind and helps you settle back into steady work."
+    },
+    {
+      "id": "easy-nature-01",
+      "category": "nature",
+      "difficulty": "easy",
+      "text": "Small waves tap against the smooth stones along the shore as gulls glide above the harbor."
+    },
+    {
+      "id": "easy-nature-02",
+      "category": "nature",
+      "difficulty": "easy",
+      "text": "Fresh rain leaves bright drops on wide green leaves and cools the dusty garden path."
+    },
+    {
+      "id": "easy-tech-01",
+      "category": "technology",
+      "difficulty": "easy",
+      "text": "Clean notes and clear names make small programs much easier to read when you return weeks later."
+    },
+    {
+      "id": "med-everyday-01",
+      "category": "everyday",
+      "difficulty": "medium",
+      "text": "Before packing for a weekend trip, check the weather forecast, charge your flashlight, and label your keys."
+    },
+    {
+      "id": "med-nature-01",
+      "category": "nature",
+      "difficulty": "medium",
+      "text": "High above the timberline, cold gusts sweep across granite ridges where hardy lichens cling to bare rock."
+    },
+    {
+      "id": "med-tech-01",
+      "category": "technology",
+      "difficulty": "medium",
+      "text": "Every reliable keyboard habit starts with relaxed wrists, light keystrokes, and eyes focused ahead on the next word."
+    },
+    {
+      "id": "med-tech-02",
+      "category": "technology",
+      "difficulty": "medium",
+      "text": "Versioned configuration files let teams reproduce a build months later without guessing which flags were active."
+    },
+    {
+      "id": "med-punct-01",
+      "category": "punctuation",
+      "difficulty": "medium",
+      "text": "Wait: did you save the draft, check the numbers, and verify the date before sending the message?"
+    },
+    {
+      "id": "hard-tech-01",
+      "category": "technology",
+      "difficulty": "hard",
+      "text": "When debugging a race condition, log monotonic timestamps (in milliseconds) alongside thread IDs: e.g., [T2 @ 418ms]."
+    },
+    {
+      "id": "hard-punct-01",
+      "category": "punctuation",
+      "difficulty": "hard",
+      "text": "\"Measure twice, cut once,\" she reminded the crew—then checked 14.5 mm tolerances on gauges #3, #7, and #12."
+    },
+    {
+      "id": "hard-nature-01",
+      "category": "nature",
+      "difficulty": "hard",
+      "text": "Bioluminescent plankton shimmered along the midnight tide: faint, electric-blue ribbons swirling around every oar stroke."
+    }
+  ]
+}
