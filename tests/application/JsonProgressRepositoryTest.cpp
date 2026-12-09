@@ -1,0 +1,182 @@
+#include "application/ProgressService.h"
+#include "infrastructure/JsonProgressRepository.h"
+
+#include <QDir>
+#include <QFile>
+#include <QTemporaryDir>
+
+#include <cassert>
+#include <cmath>
+#include <memory>
+#include <string>
+
+using typing::application::ProgressLoadStatus;
+using typing::application::ProgressService;
+using typing::domain::ProfilePreferences;
+using typing::domain::SessionMode;
+using typing::domain::TestResult;
+using typing::domain::UserProfile;
+using typing::infrastructure::JsonProgressRepository;
+
+namespace {
+
+void testRoundTripAndClear() {
+    QTemporaryDir tempDir;
+    assert(tempDir.isValid());
+    const std::string filePath = tempDir.filePath(QStringLiteral("nested/progress.json")).toStdString();
+
+    auto repo = std::make_shared<JsonProgressRepository>(filePath);
+
+    // Absent file on first load.
+    const auto initialLoad = repo->load();
+    assert(initialLoad.status == ProgressLoadStatus::NotFound);
+    assert(initialLoad.profile.totalAttempts() == 0);
+    assert(initialLoad.warningMessage.empty());
+
+    ProgressService service(repo);
+    ProfilePreferences prefs;
+    prefs.preferredCategory = "nature";
+    prefs.preferredDifficulty = "easy";
+    assert(service.updatePreferences(prefs).ok);
+
+    TestResult r1;
+    r1.id = "res-1";
+    r1.mode = SessionMode::Practice;
+    r1.contextId = "easy-nature-01";
+    r1.wpm = 52.5;
+    r1.accuracy = 96.0;
+    r1.durationSeconds = 18.4;
+    r1.promptLength = 80;
+    r1.typedLength = 80;
+    r1.correctCharacters = 77;
+    r1.incorrectCharacters = 3;
+    r1.errorEvents = 4;
+    assert(service.recordResult(r1).ok);
+
+    // Reload from disk in a new repository instance.
+    auto repoReloaded = std::make_shared<JsonProgressRepository>(filePath);
+    const auto reloaded = repoReloaded->load();
+    assert(reloaded.status == ProgressLoadStatus::Loaded);
+    assert(reloaded.warningMessage.empty());
+    assert(reloaded.profile.preferences().preferredCategory == "nature");
+    assert(reloaded.profile.preferences().preferredDifficulty == "easy");
+    assert(reloaded.profile.totalAttempts() == 1);
+
+    const auto& loadedResult = reloaded.profile.history().front();
+    assert(loadedResult.id == "res-1");
+    assert(loadedResult.mode == SessionMode::Practice);
+    assert(loadedResult.contextId == "easy-nature-01");
+    assert(std::abs(loadedResult.wpm - 52.5) < 1e-6);
+    assert(std::abs(loadedResult.accuracy - 96.0) < 1e-6);
+    assert(loadedResult.errorEvents == 4);
+
+    // Clear removes history on disk and in memory.
+    assert(service.clearHistory().ok);
+    assert(service.profile().totalAttempts() == 0);
+    const auto afterClear = repoReloaded->load();
+    assert(afterClear.profile.totalAttempts() == 0);
+}
+
+void testMalformedAndSchemaVersions() {
+    QTemporaryDir tempDir;
+    assert(tempDir.isValid());
+    const QString path = tempDir.filePath(QStringLiteral("progress.json"));
+    auto repo = std::make_shared<JsonProgressRepository>(path.toStdString());
+
+    // Malformed JSON recovers cleanly.
+    {
+        QFile f(path);
+        assert(f.open(QIODevice::WriteOnly));
+        f.write("{broken json");
+        f.close();
+    }
+    const auto malformed = repo->load();
+    assert(malformed.status == ProgressLoadStatus::RecoveredFromError);
+    assert(!malformed.warningMessage.empty());
+    assert(malformed.profile.totalAttempts() == 0);
+
+    // Older schema version (schemaVersion: 0) migrates cleanly.
+    {
+        QFile f(path);
+        assert(f.open(QIODevice::WriteOnly));
+        f.write(R"({
+            "schemaVersion": 0,
+            "displayName": "Alex",
+            "history": [
+                {
+                    "id": "legacy-1",
+                    "mode": "practice",
+                    "contextId": "p1",
+                    "wpm": 40.0,
+                    "accuracy": 95.0,
+                    "durationSeconds": 12.0,
+                    "promptLength": 40,
+                    "typedLength": 40,
+                    "correctCharacters": 38,
+                    "incorrectCharacters": 2,
+                    "errorEvents": 2
+                }
+            ]
+        })");
+        f.close();
+    }
+    const auto migrated = repo->load();
+    assert(migrated.status == ProgressLoadStatus::MigratedFromOlderVersion);
+    assert(!migrated.warningMessage.empty());
+    assert(migrated.profile.displayName() == "Alex");
+    assert(migrated.profile.totalAttempts() == 1);
+
+    // Unsupported future schema version recovers cleanly.
+    {
+        QFile f(path);
+        assert(f.open(QIODevice::WriteOnly));
+        f.write(R"({"schemaVersion": 99, "displayName": "Future"})");
+        f.close();
+    }
+    const auto future = repo->load();
+    assert(future.status == ProgressLoadStatus::RecoveredFromError);
+    assert(!future.warningMessage.empty());
+    assert(future.profile.totalAttempts() == 0);
+}
+
+void testSaveFailurePreservesSession() {
+    QTemporaryDir tempDir;
+    assert(tempDir.isValid());
+
+    // Create a regular file where a parent directory would be needed so save fails.
+    const QString blockerFile = tempDir.filePath(QStringLiteral("not_a_dir"));
+    {
+        QFile f(blockerFile);
+        assert(f.open(QIODevice::WriteOnly));
+        f.write("x");
+        f.close();
+    }
+
+    auto repo = std::make_shared<JsonProgressRepository>(
+        (blockerFile + QStringLiteral("/progress.json")).toStdString());
+    ProgressService service(repo);
+
+    TestResult r;
+    r.wpm = 64.0;
+    r.accuracy = 98.0;
+    r.promptLength = 50;
+    r.typedLength = 50;
+    r.correctCharacters = 49;
+    r.incorrectCharacters = 1;
+
+    const auto saveRes = service.recordResult(r);
+    assert(!saveRes.ok);
+    assert(!saveRes.errorMessage.empty());
+    // In-memory session must still retain the recorded result.
+    assert(service.profile().totalAttempts() == 1);
+    assert(std::abs(service.profile().bestWpm() - 64.0) < 1e-6);
+}
+
+}  // namespace
+
+int main() {
+    testRoundTripAndClear();
+    testMalformedAndSchemaVersions();
+    testSaveFailurePreservesSession();
+    return 0;
+}

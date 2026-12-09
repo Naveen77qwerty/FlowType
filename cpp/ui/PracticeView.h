@@ -1,12 +1,14 @@
 #pragma once
 
 #include "application/ContentRepository.h"
+#include "application/ProgressService.h"
 #include "domain/ScoreCalculator.h"
 
 #include <QString>
 #include <QWidget>
 
 #include <memory>
+#include <string>
 
 class QComboBox;
 class QGroupBox;
@@ -20,13 +22,14 @@ namespace typing::ui {
 class LiveTypingWidget;
 
 /// Practice mode screen: category/difficulty selection, live scoring metrics,
-/// live typing widget, and a completion summary with Retry / New Prompt actions.
+/// live typing widget, completion summary, and local progress integration.
 class PracticeView final : public QWidget {
     Q_OBJECT
 
 public:
     explicit PracticeView(
         std::shared_ptr<application::ContentRepository> contentRepository,
+        std::shared_ptr<application::ProgressService> progressService = nullptr,
         QWidget *parent = nullptr);
 
     void focusTypingArea();
@@ -38,6 +41,7 @@ public:
     [[nodiscard]] QString errorsText() const;
     [[nodiscard]] QString timeText() const;
     [[nodiscard]] QString summaryText() const;
+    [[nodiscard]] QString historyText() const;
     [[nodiscard]] LiveTypingWidget *typingWidget() const noexcept { return typingWidget_; }
 
 public slots:
@@ -54,12 +58,16 @@ private slots:
     void onAttemptUpdated();
     void onAttemptCompleted();
     void refreshLiveMetrics();
+    void onClearHistoryClicked();
 
 private:
     [[nodiscard]] application::PracticeFilter currentFilter() const;
     void applyMetricsToLabels(const domain::ScoreMetrics &metrics);
+    void refreshHistorySummary(const QString &saveWarning = {});
 
     std::shared_ptr<application::ContentRepository> contentRepository_;
+    std::shared_ptr<application::ProgressService> progressService_;
+    std::string currentPromptId_;
     domain::ScoreMetrics lastMetrics_{};
 
     QComboBox *categoryCombo_ = nullptr;
@@ -77,6 +85,9 @@ private:
     QLabel *summaryLabel_ = nullptr;
     QPushButton *summaryRetryButton_ = nullptr;
     QPushButton *summaryNewPromptButton_ = nullptr;
+
+    QLabel *historyLabel_ = nullptr;
+    QPushButton *clearHistoryButton_ = nullptr;
 
     QPushButton *newPromptButton_ = nullptr;
     QPushButton *restartButton_ = nullptr;

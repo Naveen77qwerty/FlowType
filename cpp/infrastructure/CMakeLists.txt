@@ -3,6 +3,8 @@ find_package(Qt6 REQUIRED COMPONENTS Core)
 add_library(typing_infrastructure STATIC
     JsonPracticeContentRepository.cpp
     JsonPracticeContentRepository.h
+    JsonProgressRepository.cpp
+    JsonProgressRepository.h
 )
 
 target_include_directories(typing_infrastructure

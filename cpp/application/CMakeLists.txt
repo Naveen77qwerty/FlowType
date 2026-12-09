@@ -2,6 +2,9 @@ add_library(typing_application STATIC
     ContentRepository.h
     PracticeContentPool.cpp
     PracticeContentPool.h
+    ProgressRepository.h
+    ProgressService.cpp
+    ProgressService.h
 )
 
 target_include_directories(typing_application

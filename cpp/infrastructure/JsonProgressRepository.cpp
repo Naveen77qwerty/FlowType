@@ -1,0 +1,239 @@
+#include "infrastructure/JsonProgressRepository.h"
+
+#include <QByteArray>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonParseError>
+#include <QSaveFile>
+#include <QStandardPaths>
+#include <QString>
+
+#include <chrono>
+#include <utility>
+
+namespace typing::infrastructure {
+
+namespace {
+
+QString modeToString(domain::SessionMode mode) {
+    switch (mode) {
+        case domain::SessionMode::Practice:
+            return QStringLiteral("practice");
+        case domain::SessionMode::Teaching:
+            return QStringLiteral("teaching");
+    }
+    return QStringLiteral("practice");
+}
+
+domain::SessionMode modeFromString(const QString& str) {
+    if (str.trimmed().toLower() == QStringLiteral("teaching")) {
+        return domain::SessionMode::Teaching;
+    }
+    return domain::SessionMode::Practice;
+}
+
+domain::TestResult parseResultObject(const QJsonObject& obj) {
+    domain::TestResult result;
+    result.id = obj.value(QStringLiteral("id")).toString().toStdString();
+    result.mode = modeFromString(obj.value(QStringLiteral("mode")).toString());
+    result.contextId = obj.value(QStringLiteral("contextId")).toString().toStdString();
+    result.wpm = obj.value(QStringLiteral("wpm")).toDouble(0.0);
+    result.accuracy = obj.value(QStringLiteral("accuracy")).toDouble(0.0);
+    result.durationSeconds = obj.value(QStringLiteral("durationSeconds")).toDouble(0.0);
+    result.promptLength = static_cast<std::size_t>(
+        std::max<qint64>(0, obj.value(QStringLiteral("promptLength")).toInteger(0)));
+    result.typedLength = static_cast<std::size_t>(
+        std::max<qint64>(0, obj.value(QStringLiteral("typedLength")).toInteger(0)));
+    result.correctCharacters = static_cast<std::size_t>(
+        std::max<qint64>(0, obj.value(QStringLiteral("correctCharacters")).toInteger(0)));
+    result.incorrectCharacters = static_cast<std::size_t>(
+        std::max<qint64>(0, obj.value(QStringLiteral("incorrectCharacters")).toInteger(0)));
+    result.errorEvents = static_cast<std::size_t>(
+        std::max<qint64>(0, obj.value(QStringLiteral("errorEvents")).toInteger(0)));
+
+    const qint64 epochMs = obj.value(QStringLiteral("completedAtMs")).toInteger(-1);
+    if (epochMs >= 0) {
+        result.completedAt =
+            std::chrono::system_clock::time_point(std::chrono::milliseconds(epochMs));
+    }
+    result.normalize();
+    return result;
+}
+
+QJsonObject serializeResult(const domain::TestResult& result) {
+    QJsonObject obj;
+    obj.insert(QStringLiteral("id"), QString::fromStdString(result.id));
+    obj.insert(QStringLiteral("mode"), modeToString(result.mode));
+    obj.insert(QStringLiteral("contextId"), QString::fromStdString(result.contextId));
+    obj.insert(QStringLiteral("wpm"), result.wpm);
+    obj.insert(QStringLiteral("accuracy"), result.accuracy);
+    obj.insert(QStringLiteral("durationSeconds"), result.durationSeconds);
+    obj.insert(QStringLiteral("promptLength"), static_cast<qint64>(result.promptLength));
+    obj.insert(QStringLiteral("typedLength"), static_cast<qint64>(result.typedLength));
+    obj.insert(QStringLiteral("correctCharacters"), static_cast<qint64>(result.correctCharacters));
+    obj.insert(QStringLiteral("incorrectCharacters"), static_cast<qint64>(result.incorrectCharacters));
+    obj.insert(QStringLiteral("errorEvents"), static_cast<qint64>(result.errorEvents));
+
+    const auto epochMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                             result.completedAt.time_since_epoch())
+                             .count();
+    obj.insert(QStringLiteral("completedAtMs"), static_cast<qint64>(epochMs));
+    return obj;
+}
+
+}  // namespace
+
+std::string JsonProgressRepository::defaultFilePath() {
+    QString baseDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    if (baseDir.isEmpty()) {
+        baseDir = QDir::homePath() + QStringLiteral("/.typing-speed-tester");
+    }
+    return QDir(baseDir).filePath(QStringLiteral("progress.json")).toStdString();
+}
+
+JsonProgressRepository::JsonProgressRepository(std::string filePath)
+    : filePath_(std::move(filePath)) {}
+
+application::ProgressLoadResult JsonProgressRepository::load() {
+    const QString qPath = QString::fromStdString(filePath_);
+    if (!QFileInfo::exists(qPath)) {
+        return {domain::UserProfile{}, application::ProgressLoadStatus::NotFound, {}};
+    }
+
+    QFile file(qPath);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return {
+            domain::UserProfile{},
+            application::ProgressLoadStatus::RecoveredFromError,
+            "Could not open saved progress file '" + filePath_ + "': " +
+                file.errorString().toStdString() + ". Starting with a fresh profile."};
+    }
+
+    const QByteArray raw = file.readAll();
+    QJsonParseError parseError;
+    const QJsonDocument doc = QJsonDocument::fromJson(raw, &parseError);
+    if (parseError.error != QJsonParseError::NoError || !doc.isObject()) {
+        return {
+            domain::UserProfile{},
+            application::ProgressLoadStatus::RecoveredFromError,
+            "Saved progress file '" + filePath_ + "' was malformed (" +
+                parseError.errorString().toStdString() + "). Starting with a fresh profile."};
+    }
+
+    const QJsonObject root = doc.object();
+    const int schemaVersion = root.value(QStringLiteral("schemaVersion")).toInt(0);
+
+    if (schemaVersion > kCurrentSchemaVersion) {
+        return {
+            domain::UserProfile{},
+            application::ProgressLoadStatus::RecoveredFromError,
+            "Saved progress file uses unsupported schema version " +
+                std::to_string(schemaVersion) + ". Starting with a fresh profile."};
+    }
+
+    domain::UserProfile profile(
+        root.value(QStringLiteral("displayName")).toString().toStdString());
+
+    const QJsonObject prefsObj = root.value(QStringLiteral("preferences")).toObject();
+    domain::ProfilePreferences prefs;
+    prefs.preferredCategory =
+        prefsObj.value(QStringLiteral("preferredCategory")).toString().toStdString();
+    prefs.preferredDifficulty =
+        prefsObj.value(QStringLiteral("preferredDifficulty")).toString().toStdString();
+    profile.setPreferences(std::move(prefs));
+
+    const QJsonArray historyArr = root.value(QStringLiteral("history")).toArray();
+    for (const QJsonValue& item : historyArr) {
+        if (item.isObject()) {
+            profile.addResult(parseResultObject(item.toObject()));
+        }
+    }
+
+    if (schemaVersion < kCurrentSchemaVersion) {
+        return {
+            std::move(profile),
+            application::ProgressLoadStatus::MigratedFromOlderVersion,
+            "Migrated saved progress from schema version " +
+                std::to_string(schemaVersion) + " to version " +
+                std::to_string(kCurrentSchemaVersion) + "."};
+    }
+
+    return {std::move(profile), application::ProgressLoadStatus::Loaded, {}};
+}
+
+application::ProgressSaveResult JsonProgressRepository::save(const domain::UserProfile& profile) {
+    const QString qPath = QString::fromStdString(filePath_);
+    const QFileInfo info(qPath);
+    QDir parentDir = info.dir();
+    if (!parentDir.exists() && !parentDir.mkpath(QStringLiteral("."))) {
+        return {
+            false,
+            "Failed to create progress directory '" + parentDir.absolutePath().toStdString() + "'"};
+    }
+
+    QJsonObject prefsObj;
+    prefsObj.insert(
+        QStringLiteral("preferredCategory"),
+        QString::fromStdString(profile.preferences().preferredCategory));
+    prefsObj.insert(
+        QStringLiteral("preferredDifficulty"),
+        QString::fromStdString(profile.preferences().preferredDifficulty));
+
+    QJsonArray historyArr;
+    for (const auto& result : profile.history()) {
+        historyArr.append(serializeResult(result));
+    }
+
+    QJsonObject root;
+    root.insert(QStringLiteral("schemaVersion"), kCurrentSchemaVersion);
+    root.insert(QStringLiteral("displayName"), QString::fromStdString(profile.displayName()));
+    root.insert(QStringLiteral("preferences"), prefsObj);
+    root.insert(QStringLiteral("history"), historyArr);
+
+    QSaveFile saveFile(qPath);
+    if (!saveFile.open(QIODevice::WriteOnly)) {
+        return {
+            false,
+            "Failed to open progress file '" + filePath_ + "' for atomic write: " +
+                saveFile.errorString().toStdString()};
+    }
+
+    const QByteArray payload = QJsonDocument(root).toJson(QJsonDocument::Indented);
+    if (saveFile.write(payload) != payload.size()) {
+        saveFile.cancelWriting();
+        return {
+            false,
+            "Failed to write progress data to '" + filePath_ + "': " +
+                saveFile.errorString().toStdString()};
+    }
+
+    if (!saveFile.commit()) {
+        return {
+            false,
+            "Failed to commit progress file '" + filePath_ + "': " +
+                saveFile.errorString().toStdString()};
+    }
+
+    return {true, {}};
+}
+
+application::ProgressSaveResult JsonProgressRepository::clear() {
+    const QString qPath = QString::fromStdString(filePath_);
+    if (!QFileInfo::exists(qPath)) {
+        return {true, {}};
+    }
+    QFile file(qPath);
+    if (!file.remove()) {
+        return {
+            false,
+            "Failed to remove saved progress file '" + filePath_ + "': " +
+                file.errorString().toStdString()};
+    }
+    return {true, {}};
+}
+
+}  // namespace typing::infrastructure

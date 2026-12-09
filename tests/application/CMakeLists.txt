@@ -24,3 +24,15 @@ target_compile_definitions(json_practice_repository_tests
 )
 
 add_test(NAME json_practice_repository_tests COMMAND json_practice_repository_tests)
+
+add_executable(json_progress_repository_tests
+    JsonProgressRepositoryTest.cpp
+)
+
+target_link_libraries(json_progress_repository_tests
+    PRIVATE
+        typing_infrastructure
+        Qt6::Core
+)
+
+add_test(NAME json_progress_repository_tests COMMAND json_progress_repository_tests)

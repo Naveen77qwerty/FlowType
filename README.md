@@ -1,4 +1,7 @@
-# Typing Speed Tester
+<div align="center">
+  <img src="assets/incredibles-typing.gif" alt="Project-header" width="100%">
+  <h1>Typing Speed Tester</h1>
+</div>
 
 A typing tutor project being revamped as a cross-platform, windowed C++ application.
 

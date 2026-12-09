@@ -11,6 +11,11 @@
 
 namespace typing::domain {
 
+struct ProfilePreferences {
+    std::string preferredCategory;
+    std::string preferredDifficulty;
+};
+
 /// Smallest local profile and attempt history value needed by later tasks.
 class UserProfile {
 public:
@@ -23,10 +28,15 @@ public:
         displayName_ = name.empty() ? "Learner" : std::move(name);
     }
 
+    [[nodiscard]] const ProfilePreferences& preferences() const noexcept { return preferences_; }
+    void setPreferences(ProfilePreferences prefs) { preferences_ = std::move(prefs); }
+
     void addResult(TestResult result) {
         result.normalize();
         history_.push_back(std::move(result));
     }
+
+    void clearHistory() noexcept { history_.clear(); }
 
     [[nodiscard]] const std::vector<TestResult>& history() const noexcept { return history_; }
     [[nodiscard]] std::size_t totalAttempts() const noexcept { return history_.size(); }
@@ -61,6 +71,7 @@ public:
 
 private:
     std::string displayName_;
+    ProfilePreferences preferences_;
     std::vector<TestResult> history_;
 };
 

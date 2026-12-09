@@ -1,7 +1,9 @@
 #include "ui/MainWindow.h"
 
 #include "application/PracticeContentPool.h"
+#include "application/ProgressService.h"
 #include "infrastructure/JsonPracticeContentRepository.h"
+#include "infrastructure/JsonProgressRepository.h"
 #include "ui/PracticeView.h"
 
 #include <QCloseEvent>
@@ -96,12 +98,24 @@ MainWindow::MainWindow(QWidget *parent)
 
     QString loadError;
     auto contentRepo = createPracticeRepository(loadError);
+
+    auto progressRepo = std::make_shared<typing::infrastructure::JsonProgressRepository>();
+    auto progressService = std::make_shared<typing::application::ProgressService>(progressRepo);
+
+    QStringList warnings;
     if (!loadError.isEmpty()) {
-        homeStatusLabel_->setText(
-            QStringLiteral("Warning: could not load practice prompts (%1)").arg(loadError));
+        warnings << QStringLiteral("Practice prompts: %1").arg(loadError);
+    }
+    if (!progressService->lastWarning().empty()) {
+        warnings << QStringLiteral("Saved progress: %1")
+                        .arg(QString::fromStdString(progressService->lastWarning()));
+    }
+    if (!warnings.isEmpty()) {
+        homeStatusLabel_->setText(QStringLiteral("Warning: %1").arg(warnings.join(QStringLiteral(" | "))));
     }
 
-    practiceView_ = new typing::ui::PracticeView(std::move(contentRepo), stack_);
+    practiceView_ = new typing::ui::PracticeView(
+        std::move(contentRepo), std::move(progressService), stack_);
 
     stack_->addWidget(homePage_);
     stack_->addWidget(practiceView_);

@@ -32,8 +32,11 @@ QString difficultyLabel(domain::PracticeDifficulty difficulty) {
 
 PracticeView::PracticeView(
     std::shared_ptr<application::ContentRepository> contentRepository,
+    std::shared_ptr<application::ProgressService> progressService,
     QWidget *parent)
-    : QWidget(parent), contentRepository_(std::move(contentRepository)) {
+    : QWidget(parent),
+      contentRepository_(std::move(contentRepository)),
+      progressService_(std::move(progressService)) {
     auto *rootLayout = new QVBoxLayout(this);
     rootLayout->setContentsMargins(24, 24, 24, 24);
     rootLayout->setSpacing(14);
@@ -119,6 +122,15 @@ PracticeView::PracticeView(
     summaryLayout->addLayout(summaryButtons);
     summaryBox_->setVisible(false);
 
+    auto *historyBar = new QHBoxLayout();
+    historyLabel_ = new QLabel(this);
+    historyLabel_->setWordWrap(true);
+    clearHistoryButton_ = new QPushButton(QStringLiteral("Clear History"), this);
+    clearHistoryButton_->setVisible(progressService_ != nullptr);
+    historyLabel_->setVisible(progressService_ != nullptr);
+    historyBar->addWidget(historyLabel_, 1);
+    historyBar->addWidget(clearHistoryButton_);
+
     metricsTimer_ = new QTimer(this);
     metricsTimer_->setInterval(100);
 
@@ -128,6 +140,7 @@ PracticeView::PracticeView(
     rootLayout->addLayout(metricsBar);
     rootLayout->addWidget(typingWidget_, 1);
     rootLayout->addWidget(summaryBox_);
+    rootLayout->addLayout(historyBar);
 
     connect(backButton_, &QPushButton::clicked, this, [this]() {
         metricsTimer_->stop();
@@ -137,6 +150,7 @@ PracticeView::PracticeView(
     connect(restartButton_, &QPushButton::clicked, this, &PracticeView::restartPrompt);
     connect(summaryRetryButton_, &QPushButton::clicked, this, &PracticeView::restartPrompt);
     connect(summaryNewPromptButton_, &QPushButton::clicked, this, &PracticeView::loadNextPrompt);
+    connect(clearHistoryButton_, &QPushButton::clicked, this, &PracticeView::onClearHistoryClicked);
     connect(categoryCombo_, &QComboBox::currentIndexChanged, this, &PracticeView::loadNextPrompt);
     connect(difficultyCombo_, &QComboBox::currentIndexChanged, this, &PracticeView::loadNextPrompt);
 
@@ -144,6 +158,7 @@ PracticeView::PracticeView(
     connect(typingWidget_, &LiveTypingWidget::attemptCompleted, this, &PracticeView::onAttemptCompleted);
     connect(metricsTimer_, &QTimer::timeout, this, &PracticeView::refreshLiveMetrics);
 
+    refreshHistorySummary();
     loadNextPrompt();
 }
 
@@ -175,12 +190,17 @@ QString PracticeView::summaryText() const {
     return summaryLabel_->text();
 }
 
+QString PracticeView::historyText() const {
+    return historyLabel_->text();
+}
+
 void PracticeView::loadNextPrompt() {
     metricsTimer_->stop();
     summaryBox_->setVisible(false);
     summaryLabel_->clear();
 
     if (!contentRepository_) {
+        currentPromptId_.clear();
         promptMetaLabel_->setText(QStringLiteral("No practice content repository configured."));
         typingWidget_->setPrompt(QString());
         lastMetrics_ = {};
@@ -190,6 +210,7 @@ void PracticeView::loadNextPrompt() {
 
     const auto prompt = contentRepository_->nextPrompt(currentFilter());
     if (!prompt.has_value()) {
+        currentPromptId_.clear();
         promptMetaLabel_->setText(
             QStringLiteral("No prompts match the selected category and difficulty."));
         typingWidget_->setPrompt(QString());
@@ -198,6 +219,7 @@ void PracticeView::loadNextPrompt() {
         return;
     }
 
+    currentPromptId_ = prompt->id;
     promptMetaLabel_->setText(
         QStringLiteral("Category: %1  |  Difficulty: %2")
             .arg(QString::fromStdString(prompt->category), difficultyLabel(prompt->difficulty)));
@@ -249,6 +271,16 @@ void PracticeView::onAttemptCompleted() {
             .arg(lastMetrics_.errorEvents)
             .arg(lastMetrics_.correctedCharacters));
     summaryBox_->setVisible(true);
+
+    if (progressService_ && typingWidget_->attempt().has_value()) {
+        const auto result = domain::ScoreCalculator::toTestResult(
+            *typingWidget_->attempt(),
+            domain::SessionMode::Practice,
+            currentPromptId_);
+        const auto saveRes = progressService_->recordResult(result);
+        refreshHistorySummary(
+            saveRes.ok ? QString() : QString::fromStdString(saveRes.errorMessage));
+    }
 }
 
 void PracticeView::refreshLiveMetrics() {
@@ -261,6 +293,15 @@ void PracticeView::refreshLiveMetrics() {
 
     lastMetrics_ = domain::ScoreCalculator::evaluate(*attempt);
     applyMetricsToLabels(lastMetrics_);
+}
+
+void PracticeView::onClearHistoryClicked() {
+    if (!progressService_) {
+        return;
+    }
+    const auto clearRes = progressService_->clearHistory();
+    refreshHistorySummary(
+        clearRes.ok ? QString() : QString::fromStdString(clearRes.errorMessage));
 }
 
 application::PracticeFilter PracticeView::currentFilter() const {
@@ -283,6 +324,22 @@ void PracticeView::applyMetricsToLabels(const domain::ScoreMetrics &metrics) {
     errorsLabel_->setText(QStringLiteral("Errors: %1").arg(metrics.incorrectCharacters));
     timeLabel_->setText(
         QStringLiteral("Time: %1s").arg(QString::number(metrics.durationSeconds, 'f', 1)));
+}
+
+void PracticeView::refreshHistorySummary(const QString &saveWarning) {
+    if (!progressService_) {
+        return;
+    }
+    const auto &profile = progressService_->profile();
+    QString text = QStringLiteral("Saved history: %1 attempts  |  Avg WPM: %2  |  Best WPM: %3")
+                       .arg(profile.totalAttempts())
+                       .arg(QString::number(profile.averageWpm(), 'f', 1))
+                       .arg(QString::number(profile.bestWpm(), 'f', 1));
+    if (!saveWarning.isEmpty()) {
+        text += QStringLiteral("  |  Save warning: %1").arg(saveWarning);
+    }
+    historyLabel_->setText(text);
+    clearHistoryButton_->setEnabled(profile.totalAttempts() > 0);
 }
 
 }  // namespace typing::ui
