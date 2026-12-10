@@ -6,6 +6,8 @@ add_executable(live_typing_widget_tests
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/TypingViews.cpp
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/TypingViews.h
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/LiveTypingWidget.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/KeyboardWidget.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/KeyboardWidget.h
 )
 
 target_include_directories(live_typing_widget_tests
@@ -15,6 +17,7 @@ target_include_directories(live_typing_widget_tests
 
 target_link_libraries(live_typing_widget_tests
     PRIVATE
+        typing_application
         typing_domain
         Qt6::Widgets
         Qt6::Test
@@ -62,6 +65,8 @@ add_executable(teaching_view_tests
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/TypingViews.h
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/LiveTypingWidget.h
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/TeachingView.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/LessonCards.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/LessonCards.h
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/LessonListDelegate.cpp
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/LessonListDelegate.h
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/TeachingView.h
@@ -125,6 +130,8 @@ add_executable(main_window_accessibility_tests
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/PracticeView.cpp
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/PracticeView.h
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/TeachingView.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/LessonCards.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/LessonCards.h
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/LessonListDelegate.cpp
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/LessonListDelegate.h
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/TeachingView.h
@@ -164,7 +171,7 @@ set_tests_properties(main_window_accessibility_tests PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
 
-foreach(name typing_views_tests:TypingViewsTest theme_tests:ThemeTest keyboard_widget_tests:KeyboardWidgetTest)
+foreach(name typing_views_tests:TypingViewsTest theme_tests:ThemeTest keyboard_widget_tests:KeyboardWidgetTest lesson_cards_tests:LessonCardsTest)
     string(REPLACE ":" ";" parts "${name}")
     list(GET parts 0 target)
     list(GET parts 1 source)
@@ -176,6 +183,8 @@ foreach(name typing_views_tests:TypingViewsTest theme_tests:ThemeTest keyboard_w
         ${CMAKE_SOURCE_DIR}/cpp/include/ui/TypingViews.h
         ${CMAKE_SOURCE_DIR}/cpp/src/ui/KeyboardWidget.cpp
         ${CMAKE_SOURCE_DIR}/cpp/include/ui/KeyboardWidget.h
+        ${CMAKE_SOURCE_DIR}/cpp/src/ui/LessonCards.cpp
+        ${CMAKE_SOURCE_DIR}/cpp/include/ui/LessonCards.h
     )
     target_include_directories(${target} PRIVATE ${CMAKE_SOURCE_DIR}/cpp/include)
     target_link_libraries(${target} PRIVATE typing_application typing_domain Qt6::Widgets Qt6::Test)
@@ -190,6 +199,8 @@ add_executable(home_navigation_tests
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/PracticeView.cpp
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/PracticeView.h
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/TeachingView.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/LessonCards.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/LessonCards.h
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/LessonListDelegate.cpp
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/LessonListDelegate.h
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/TeachingView.h

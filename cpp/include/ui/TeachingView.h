@@ -22,6 +22,9 @@ namespace typing::ui {
 
 class LiveTypingWidget;
 class KeyboardWidget;
+class InstructionCard;
+class ResultCard;
+class FreeResponsePanel;
 
 /// Course selection and guided screen flow for Teaching mode.
 class TeachingView final : public QWidget {
@@ -62,6 +65,8 @@ private slots:
 
 private:
     void setKeyboardWanted(bool wanted);
+    void setTimerShown(bool shown);
+    void setFeedback(const QString &text);
     void buildCoursePage();
     void buildLessonPage();
     void buildCompletionPage();
@@ -93,13 +98,15 @@ private:
     QLabel *screenInstructionLabel_ = nullptr;
     QLabel *screenFeedbackLabel_ = nullptr;
     QStackedWidget *screenContentStack_ = nullptr;
-    QLabel *instructionPanelLabel_ = nullptr;
-    QLabel *reflectionLabel_ = nullptr;
+    InstructionCard *instructionCard_ = nullptr;
+    ResultCard *resultCard_ = nullptr;
+    QLabel *instructionPanelLabel_ = nullptr;  ///< the card's sentence; receives the key in key-finding screens
     LiveTypingWidget *typingWidget_ = nullptr;
     KeyboardWidget *keyboardWidget_ = nullptr;
     QLabel *keyboardGuidanceLabel_ = nullptr;
     QLabel *timerLabel_ = nullptr;
-    QWidget *freeResponsePanel_ = nullptr;
+    QProgressBar *timerBar_ = nullptr;
+    FreeResponsePanel *freeResponsePanel_ = nullptr;
     QPlainTextEdit *freeResponseEdit_ = nullptr;
     QLabel *freeResponseCountLabel_ = nullptr;
     QTimer *timedTestTimer_ = nullptr;

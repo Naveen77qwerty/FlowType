@@ -17,6 +17,11 @@ public:
     void flashWrong(char32_t typed);
     void setGuideVisible(bool visible);
     void setHighContrast(bool enabled);
+    /// Horizontal centre of the key that types `typed`, as a fraction (0..1) of the board's drawn width, or -1.
+    /// Falling-letter lanes use it to line up with the keys below them.
+    [[nodiscard]] static double laneCenter(char32_t typed);
+    /// Space between the widget edge and the board; lane positions are measured inside it.
+    static constexpr double kBoardPadding = 10.0;
     [[nodiscard]] QSize sizeHint() const override;
     [[nodiscard]] QSize minimumSizeHint() const override;
     [[nodiscard]] bool hasHeightForWidth() const override;

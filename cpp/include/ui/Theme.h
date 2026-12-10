@@ -20,7 +20,7 @@ inline constexpr int columnWidth = 720;
 /// The lesson screen has a side panel on each side of the typing view and keyboard.
 inline constexpr int wideColumnWidth = 1500;
 inline constexpr int pageMarginX = 32;
-inline constexpr int pageMarginY = 24;
+inline constexpr int pageMarginY = 12;
 inline constexpr int spacing = 12;
 inline constexpr int cardRadius = 14;
 inline constexpr int smallRadius = 10;

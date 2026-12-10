@@ -1,6 +1,7 @@
 #include "ui/KeyboardWidget.h"
 
 #include "application/KeyboardLayout.h"
+#include "ui/FingerColors.h"
 #include "ui/Theme.h"
 
 #include <QFont>
@@ -16,16 +17,7 @@
 namespace typing::ui {
 namespace {
 
-QColor zoneColor(application::Finger finger) {
-    switch (finger) {
-        case application::Finger::Pinky: return QColor("#B07AA1");
-        case application::Finger::Ring: return QColor("#4E79A7");
-        case application::Finger::Middle: return QColor("#59A14F");
-        case application::Finger::Index: return QColor("#EDC948");
-        case application::Finger::Thumb: return QColor("#9C755F");
-    }
-    return Qt::transparent;
-}
+QColor zoneColor(application::Finger finger) { return fingerColor(finger); }
 
 }  // namespace
 
@@ -44,7 +36,7 @@ KeyboardWidget::KeyboardWidget(QWidget *parent) : QWidget(parent) {
 namespace {
 constexpr double kBoardUnits = 15.0;
 constexpr int kBoardRows = 5;
-constexpr double kPad = 10.0;
+constexpr double kPad = KeyboardWidget::kBoardPadding;
 }  // namespace
 
 QSize KeyboardWidget::sizeHint() const { return {760, heightForWidth(760)}; }
@@ -152,6 +144,23 @@ std::string shiftIdFor(const application::KeyInfo &key) {
 }
 
 }  // namespace
+
+double KeyboardWidget::laneCenter(char32_t typed) {
+    const application::KeyInfo *info = application::KeyboardLayout::usQwerty().find(typed);
+    if (!info) {
+        return -1.0;
+    }
+    for (const auto &row : boardRows()) {
+        double x = 0.0;
+        for (const Cap &cap : row) {
+            if (cap.id == info->id) {
+                return (x + cap.units / 2.0) / kBoardUnits;
+            }
+            x += cap.units;
+        }
+    }
+    return -1.0;
+}
 
 void KeyboardWidget::paintEvent(QPaintEvent *) {
     QPainter painter(this);

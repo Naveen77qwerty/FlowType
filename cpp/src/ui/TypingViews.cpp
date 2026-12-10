@@ -1,5 +1,6 @@
 #include "ui/TypingViews.h"
 
+#include "ui/KeyboardWidget.h"
 #include "ui/Theme.h"
 
 #include <QEasingCurve>
@@ -28,6 +29,30 @@ QString glyphFor(char32_t c) {
 }
 
 bool isBoundary(char32_t c) { return c == U' ' || c == U'\n'; }
+
+/// The little climbing robot of the word game, drawn inside `box`.
+void paintRobot(QPainter &painter, const QRectF &box, const QPalette &pal, const theme::Tokens &tokens) {
+    painter.save();
+    painter.translate(box.topLeft());
+    painter.scale(box.width() / 100.0, box.height() / 100.0);
+    painter.setPen(QPen(tokens.target, 4));
+    painter.setBrush(tokens.card);
+    painter.drawLine(QPointF(50, 16), QPointF(50, 6));  // antenna
+    painter.setBrush(tokens.target);
+    painter.drawEllipse(QPointF(50, 5), 4, 4);
+    painter.setBrush(tokens.card);
+    painter.drawRoundedRect(QRectF(26, 16, 48, 34), 10, 10);  // head
+    painter.setBrush(tokens.target);
+    painter.drawRoundedRect(QRectF(16, 50, 68, 34), 8, 8);  // body
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(pal.color(QPalette::Mid));
+    painter.drawRoundedRect(QRectF(28, 84, 14, 12), 3, 3);  // feet
+    painter.drawRoundedRect(QRectF(58, 84, 14, 12), 3, 3);
+    painter.setBrush(tokens.dark ? Qt::black : Qt::white);
+    painter.drawEllipse(QPointF(41, 33), 5, 5);  // eyes
+    painter.drawEllipse(QPointF(59, 33), 5, 5);
+    painter.restore();
+}
 
 }  // namespace
 
@@ -227,20 +252,40 @@ void TypingCanvas::paintFallingLetters(QPainter &painter, const QRect &area) con
         return;
     }
     const auto tokens = theme::fromPalette(palette(), highContrast_);
-    const int side = tileSide();
-    const int small = static_cast<int>(side * 0.62);
+    // Each letter falls down the lane of its own key: the keyboard sits directly below this canvas at the same
+    // width, so the lane is just the key's horizontal position scaled to our width.
+    const double pad = KeyboardWidget::kBoardPadding;
+    const double boardWidth = std::max(1.0, width() - 2 * pad);
+    const int side = std::max(18, std::min(tileSide(), static_cast<int>(boardWidth / 15.0 * 0.92)));
+    const qreal scale = static_cast<qreal>(side) / tileSide();
+    const int small = static_cast<int>(side * 0.7);
     const int historyHeight = small + 10;
-    const int slot = static_cast<int>(side * 1.18);
+    const int slot = static_cast<int>(side * 1.2);
     const int groundY = area.bottom() - historyHeight;
     const qreal fall = (animationsEnabled_ && fall_.state() == QAbstractAnimation::Running)
                            ? (1.0 - fall_.currentValue().toReal()) * slot : 0.0;
-    const int cx = area.center().x();
+
+    const auto laneX = [&](int index) {
+        const double fraction = KeyboardWidget::laneCenter(chars_[static_cast<std::size_t>(index)]);
+        return pad + (fraction < 0 ? 0.5 : fraction) * boardWidth;
+    };
 
     // The ground the letters land on.
     painter.setPen(QPen(palette().color(QPalette::Mid), 2));
-    painter.drawLine(area.left() + 16, groundY, area.right() - 16, groundY);
+    painter.drawLine(area.left() + 4, groundY, area.right() - 4, groundY);
 
-    for (int k = std::min(kQueueLetters, length() - 1 - cursor_); k >= 0; --k) {
+    // A dashed guide drops from the next letter to its key.
+    if (cursor_ < length()) {
+        QColor guide = palette().color(QPalette::Highlight);
+        guide.setAlpha(150);
+        painter.setPen(QPen(guide, 2, Qt::DashLine));
+        const double x = laneX(cursor_);
+        painter.drawLine(QPointF(x, groundY - 4 - side * 0.0 - fall), QPointF(x, groundY));
+    }
+
+    // As many letters as fit between the ground and the top of the box are in the air at once.
+    const int queue = std::clamp((groundY - area.top() - side) / std::max(1, slot), kQueueLetters, 9);
+    for (int k = std::min(queue, length() - 1 - cursor_); k >= 0; --k) {
         const int index = cursor_ + k;
         if (index >= length()) {
             continue;
@@ -249,7 +294,7 @@ void TypingCanvas::paintFallingLetters(QPainter &painter, const QRect &area) con
         if (y < area.top()) {
             continue;  // never draw a half-clipped letter
         }
-        paintTile(painter, QRectF(cx - side / 2.0, y, side, side), index, 1.0, std::max(0.35, 1.0 - 0.18 * k));
+        paintTile(painter, QRectF(laneX(index) - side / 2.0, y, side, side), index, scale, std::max(0.3, 1.0 - 0.1 * k));
     }
 
     // Recently typed letters, newest on the right, each keeping its correct/incorrect cue.
@@ -257,9 +302,9 @@ void TypingCanvas::paintFallingLetters(QPainter &painter, const QRect &area) con
     const int count = cursor_ - from;
     const int gap = 6;
     const int rowWidth = count * small + std::max(0, count - 1) * gap;
-    const int left = cx - rowWidth / 2;
+    const int left = static_cast<int>(width() / 2.0) - rowWidth / 2;
     for (int i = 0; i < count; ++i) {
-        paintTile(painter, QRectF(left + i * (small + gap), groundY + 6, small, small), from + i, 0.62, 1.0);
+        paintTile(painter, QRectF(left + i * (small + gap), groundY + 6, small, small), from + i, scale * 0.7, 1.0);
     }
     if (cursor_ >= length()) {
         painter.setPen(tokens.pending);
@@ -283,9 +328,13 @@ void TypingCanvas::paintFallingWords(QPainter &painter, const QRect &area) const
             break;
         }
     }
-    const int rowHeight = static_cast<int>(tileSide() * 1.05);
-    const qreal fall = (animationsEnabled_ && fall_.state() == QAbstractAnimation::Running)
-                           ? (1.0 - fall_.currentValue().toReal()) * rowHeight : 0.0;
+    // Rows grow with the room available, so the words stay readable in a tall box.
+    const int rowHeight = std::clamp(static_cast<int>(area.height() / (kQueueWords + 1.3)),
+                                     static_cast<int>(tileSide() * 1.05), static_cast<int>(tileSide() * 1.8));
+    const qreal rowScale = rowHeight / (tileSide() * 1.05);
+    const bool running = animationsEnabled_ && fall_.state() == QAbstractAnimation::Running;
+    const qreal progress = running ? fall_.currentValue().toReal() : 1.0;
+    const qreal fall = (1.0 - progress) * rowHeight;
     const int baseY = area.bottom() - rowHeight;
 
     for (int k = std::min(kQueueWords, static_cast<int>(list.size()) - 1 - current); k >= 0; --k) {
@@ -294,24 +343,38 @@ void TypingCanvas::paintFallingWords(QPainter &painter, const QRect &area) const
         if (y < area.top()) {
             continue;
         }
-        const qreal factor = k == 0 ? 1.9 : 1.4;
+        const qreal factor = (k == 0 ? 1.9 : 1.4) * rowScale;
         const QFont f = displayFont(factor);
         const QFontMetrics fm(f);
         int width = 0;
         for (int i = w.first; i <= w.last; ++i) {
             width += fm.horizontalAdvance(glyphFor(chars_[static_cast<std::size_t>(i)]));
         }
+        // The platforms zig-zag up the screen, the current one in the middle.
+        const qreal shift = k == 0 ? 0.0 : ((k % 2) ? 1.0 : -1.0) * area.width() * 0.12;
+        const qreal centre = area.center().x() + shift;
         painter.save();
         painter.setOpacity(k == 0 ? 1.0 : std::max(0.35, 0.85 - 0.2 * k));
         painter.setFont(f);
 
         // The platform the word stands on.
-        const QRectF platform(area.center().x() - width / 2.0 - 10, y + rowHeight - 6, width + 20, 5);
+        const QRectF platform(centre - width / 2.0 - 10, y + rowHeight - 6, width + 20, 6);
         painter.setPen(Qt::NoPen);
         painter.setBrush(k == 0 ? pal.color(QPalette::Highlight) : pal.color(QPalette::Mid));
-        painter.drawRoundedRect(platform, 2.5, 2.5);
+        painter.drawRoundedRect(platform, 3, 3);
 
-        qreal x = area.center().x() - width / 2.0;
+        if (k == 0) {
+            // The robot waits at the left end of its platform and hops when a word is finished.
+            const qreal robot = rowHeight * 0.95;
+            const qreal hop = running ? std::sin(M_PI * progress) * rowHeight * 0.5 : 0.0;
+            painter.setOpacity(1.0);
+            paintRobot(painter, QRectF(std::max<qreal>(area.left(), platform.left() - robot * 1.05),
+                                       platform.top() - robot + 2 - hop, robot, robot),
+                       pal, tokens);
+            painter.setOpacity(1.0);
+        }
+
+        qreal x = centre - width / 2.0;
         const qreal baseline = y + rowHeight - 12 - fm.descent();
         for (int i = w.first; i <= w.last; ++i) {
             const QString g = glyphFor(chars_[static_cast<std::size_t>(i)]);

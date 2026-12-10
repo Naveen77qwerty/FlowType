@@ -57,6 +57,7 @@ qt_add_executable(flowtype
     src/app/main.cpp
     src/ui/LiveTypingWidget.cpp
     src/ui/KeyboardWidget.cpp
+    src/ui/LessonCards.cpp
     src/ui/LessonListDelegate.cpp
     src/ui/MainWindow.cpp
     src/ui/PracticeView.cpp
@@ -66,6 +67,8 @@ qt_add_executable(flowtype
     src/ui/TypingViews.cpp
     include/ui/LiveTypingWidget.h
     include/ui/KeyboardWidget.h
+    include/ui/LessonCards.h
+    include/ui/FingerColors.h
     include/ui/LessonListDelegate.h
     include/ui/MainWindow.h
     include/ui/PracticeView.h
