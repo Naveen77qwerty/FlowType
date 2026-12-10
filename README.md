@@ -1,4 +1,4 @@
-# Typing Speed Tester
+# FlowType
 
 A cross-platform desktop typing tutor built with C++20, Qt 6 Widgets, and CMake. It includes live typing practice, a guided keyboard course, local progress, and offline drills based on keys that need more practice.
 
@@ -28,13 +28,13 @@ cmake --build build --parallel
 Launch the app:
 
 ```sh
-./build/cpp/TypingSpeedTester
+./build/cpp/FlowType
 ```
 
 To test a native Wayland launch when the Qt Wayland platform plugin is installed, run:
 
 ```sh
-QT_QPA_PLATFORM=wayland ./build/cpp/TypingSpeedTester
+QT_QPA_PLATFORM=wayland ./build/cpp//FlowType
 ```
 
 For an X11/XWayland launch, use `QT_QPA_PLATFORM=xcb` instead.

@@ -3,34 +3,82 @@
   "lessons": [
     {
       "id": "home-fj-space",
-      "title": "Find F, J, and Space",
+      "title": "J, F, and Space Keys",
       "order": 1,
       "unitId": "home-row",
       "kind": "focusedPractice",
       "targetKeys": ["f", "j", "space"],
       "previouslyLearnedKeys": [],
-      "instruction": "Sit comfortably and place your index fingers on the small guide marks on F and J. Rest your thumbs above the space bar.",
-      "fingerGuidance": "Left index finger rests on F, right index finger rests on J, and either thumb can press Space.",
+      "instruction": "Begin with the index fingers on F and J, then introduce Space with a thumb. Return each reaching finger to the home row.",
+      "fingerGuidance": "Use the right index finger for J, the left index finger for F, and either thumb for Space.",
       "screens": [
         {
-          "id": "hand-position",
+          "id": "j-key-finding-and-drill",
+          "kind": "typing",
+          "instruction": "Find J with the right index finger, then repeat it while returning to the home position.",
+          "text": "j jjjjjjjj"
+        },
+        {
+          "id": "f-key-finding-and-drill",
+          "kind": "typing",
+          "instruction": "Find F with the left index finger, then alternate short F and J groups.",
+          "text": "f fffjfffjfffjfffj"
+        },
+        {
+          "id": "falling-f-and-j-sequence",
+          "kind": "typing",
+          "instruction": "Type the F and J sequence in order, keeping your hands near their home positions.",
+          "text": "jjffjjffjjjfffjfjffjjfjfffjjffjjfffjjjjffjffjfjff"
+        },
+        {
+          "id": "f-and-j-combinations",
+          "kind": "typing",
+          "instruction": "Type each short combination, pausing briefly between groups.",
+          "text": "jjj fff jjf ffj jfj fjf ffjj jjff"
+        },
+        {
+          "id": "spacebar-thumb-drill",
+          "kind": "typing",
+          "instruction": "Find Space with a thumb, then alternate Space and J while your index fingers stay near F and J.",
+          "text": " j j j j j j j j"
+        },
+        {
+          "id": "grouped-home-row-practice",
+          "kind": "typing",
+          "instruction": "Practice the F and J groups. Spaces separate the groups.",
+          "text": "jjj fff fff jjj ff jj ff"
+        },
+        {
+          "id": "three-line-home-row-practice",
+          "kind": "typing",
+          "instruction": "Type each group in order. Use a space where the rows change.",
+          "text": "jjf jjf jjf jjf jj ff jj"
+        },
+        {
+          "id": "falling-f-j-patterns",
+          "kind": "typing",
+          "instruction": "Keep a steady rhythm through the repeated F and J patterns.",
+          "text": "jfjjfjjfjjfjjfjjfjjfjjfjfjffjffjffjffjffjffjffjf"
+        },
+        {
+          "id": "mixed-f-j-lines",
+          "kind": "typing",
+          "instruction": "Type both groups in order, keeping each space between groups.",
+          "text": "jjff fffjj fjjfjfj fjfjfjjf ffjjf fff ffjjj jfjjjf ffjf"
+        },
+        {
+          "id": "unrecorded-screen-10",
           "kind": "instruction",
-          "instruction": "Find the raised marks on F and J. Keep your wrists relaxed and let your fingers curve over the home row."
+          "instruction": "This screen's exercise was not captured in the lesson notes. Continue to the final F and J review."
         },
         {
-          "id": "index-key-drill",
+          "id": "final-f-j-review",
           "kind": "typing",
-          "instruction": "Reach for F and J with the index fingers, then return to the home position.",
-          "text": "fff jjj fj jf f j"
-        },
-        {
-          "id": "space-drill",
-          "kind": "typing",
-          "instruction": "Use a thumb for each space and keep your index fingers near F and J.",
-          "text": "f j fj jf f  j"
+          "instruction": "Finish with the final home-row sequence, using a space between the recorded groups.",
+          "text": "jjfjff ffjfjj jffjf jfjf ffjffj ffjjjffj fjfjfjfj"
         }
       ],
-      "completion": {"minimumAccuracyPercent": 80, "minimumTypingScreens": 2},
+      "completion": {"minimumAccuracyPercent": 80, "minimumTypingScreens": 10},
       "reviewOf": []
     },
     {
