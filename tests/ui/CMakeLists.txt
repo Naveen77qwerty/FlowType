@@ -3,6 +3,8 @@ find_package(Qt6 REQUIRED COMPONENTS Widgets Test)
 add_executable(live_typing_widget_tests
     LiveTypingWidgetTest.cpp
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/LiveTypingWidget.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/TypingViews.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/TypingViews.h
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/LiveTypingWidget.h
 )
 
@@ -26,6 +28,8 @@ set_tests_properties(live_typing_widget_tests PROPERTIES
 add_executable(practice_view_tests
     PracticeViewTest.cpp
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/LiveTypingWidget.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/TypingViews.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/TypingViews.h
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/LiveTypingWidget.h
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/PracticeView.cpp
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/PracticeView.h
@@ -54,6 +58,8 @@ set_tests_properties(practice_view_tests PROPERTIES
 add_executable(teaching_view_tests
     TeachingViewTest.cpp
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/LiveTypingWidget.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/TypingViews.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/TypingViews.h
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/LiveTypingWidget.h
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/TeachingView.cpp
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/LessonListDelegate.cpp
@@ -123,6 +129,8 @@ add_executable(main_window_accessibility_tests
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/LessonListDelegate.h
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/TeachingView.h
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/LiveTypingWidget.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/TypingViews.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/TypingViews.h
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/LiveTypingWidget.h
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/SettingsView.cpp
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/SettingsView.h
@@ -153,3 +161,22 @@ add_test(NAME main_window_accessibility_tests COMMAND main_window_accessibility_
 set_tests_properties(main_window_accessibility_tests PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
+
+foreach(name typing_views_tests:TypingViewsTest theme_tests:ThemeTest keyboard_widget_tests:KeyboardWidgetTest)
+    string(REPLACE ":" ";" parts "${name}")
+    list(GET parts 0 target)
+    list(GET parts 1 source)
+    add_executable(${target}
+        ${source}.cpp
+        ${CMAKE_SOURCE_DIR}/cpp/src/ui/LiveTypingWidget.cpp
+        ${CMAKE_SOURCE_DIR}/cpp/include/ui/LiveTypingWidget.h
+        ${CMAKE_SOURCE_DIR}/cpp/src/ui/TypingViews.cpp
+        ${CMAKE_SOURCE_DIR}/cpp/include/ui/TypingViews.h
+        ${CMAKE_SOURCE_DIR}/cpp/src/ui/KeyboardWidget.cpp
+        ${CMAKE_SOURCE_DIR}/cpp/include/ui/KeyboardWidget.h
+    )
+    target_include_directories(${target} PRIVATE ${CMAKE_SOURCE_DIR}/cpp/include)
+    target_link_libraries(${target} PRIVATE typing_application typing_domain Qt6::Widgets Qt6::Test)
+    add_test(NAME ${target} COMMAND ${target})
+    set_tests_properties(${target} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endforeach()

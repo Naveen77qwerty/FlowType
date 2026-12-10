@@ -1,5 +1,6 @@
 #include "ui/LiveTypingWidget.h"
 #include "ui/Theme.h"
+#include "ui/TypingViews.h"
 
 #include <QFocusEvent>
 #include <QApplication>
@@ -78,7 +79,11 @@ LiveTypingWidget::LiveTypingWidget(QWidget *parent)
     statusLegendLabel_->setAccessibleName(QStringLiteral("Typing status key"));
     statusLegendLabel_->setWordWrap(true);
 
+    canvas_ = new TypingCanvas(this);
+    canvas_->setVisible(false);
+
     layout->addWidget(promptDisplay_, 1);
+    layout->addWidget(canvas_, 1);
     layout->addWidget(statusLegendLabel_);
     layout->addWidget(statusBanner_);
 
@@ -88,6 +93,22 @@ LiveTypingWidget::LiveTypingWidget(QWidget *parent)
     connect(idlePauseTimer_, &QTimer::timeout, this, &LiveTypingWidget::pauseIfIdle);
 
     updateStatusBanner();
+}
+
+void LiveTypingWidget::setPresentation(domain::TypingPresentation presentation) {
+    presentation_ = presentation;
+    const bool text = presentation == domain::TypingPresentation::Text;
+    canvas_->setMode(presentation);
+    statusLegendLabel_->setText(text
+        ? QStringLiteral("Underlined = correct · crossed underline = incorrect · dashed underline = next · plain = upcoming.")
+        : QStringLiteral("Underline = correct · strike-through and × = incorrect · highlighted with dashes = next · plain = upcoming."));
+    canvas_->setVisible(!text);
+    promptDisplay_->setVisible(text);
+    renderPrompt();
+}
+
+void LiveTypingWidget::setAnimationsEnabled(bool enabled) {
+    canvas_->setAnimationsEnabled(enabled);
 }
 
 void LiveTypingWidget::setPrompt(const QString &promptText) {
@@ -350,7 +371,11 @@ void LiveTypingWidget::mousePressEvent(QMouseEvent *event) {
 void LiveTypingWidget::renderPrompt() {
     if (!attempt_.has_value()) {
         promptDisplay_->clear();
+        canvas_->setState(QString(), {}, showCharacterFeedback_, highContrast_, hasFocus());
         return;
+    }
+    if (presentation_ != domain::TypingPresentation::Text) {
+        canvas_->setState(currentPrompt_, attempt_->statuses(), showCharacterFeedback_, highContrast_, hasFocus());
     }
     const QPalette pal = palette();
     const auto tokens = theme::fromPalette(pal, highContrast_);

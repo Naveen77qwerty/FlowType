@@ -81,6 +81,8 @@ The phases can be done on separate days. Completed tasks remain in this roadmap;
 
 **Course content update:** the six-lesson starter course was replaced by a 28-lesson course that follows the sequence recorded in `docs/Learn the Keys 1.md` and `docs/Learn the Keys 2.md`, with original text. The lesson format gained Enter/Tab typing, timed tests, free-response screens, personalized-practice screens, chapters, key-finding (`targetKey`) screens and a `presentation` hint. Deferred: AI-written personalized text (personalized screens use a built-in passage; Practice mode still offers local weak-key drills), saving free-response answers, and the printable certificate.
 
+**UI refinement:** shared style tokens in `Theme.h` (one card, type scale and centred 720 px column; pages scroll instead of squeezing at small windows or 150% text), a lesson list with chapter headings, status glyphs and 0-3 stars (`LessonListDelegate`, `application::starsFor`), and three typing presentations drawn by `TypingCanvas` (tiles, falling letters, falling words) from the same `Attempt`, so scoring is unchanged. Every state has a non-colour cue. Animations sit behind `kAnimationsEnabled`. Known gap: `settings_view_tests` and `main_window_accessibility_tests` fail on focus/visibility assertions (they also fail on the commit before this work).
+
 ### Phase 3 — Personalization and AI learning
 
 11. Key-error analysis — **complete.**

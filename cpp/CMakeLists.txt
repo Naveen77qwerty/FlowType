@@ -62,6 +62,7 @@ qt_add_executable(flowtype
     src/ui/PracticeView.cpp
     src/ui/SettingsView.cpp
     src/ui/TeachingView.cpp
+    src/ui/TypingViews.cpp
     include/ui/LiveTypingWidget.h
     include/ui/KeyboardWidget.h
     include/ui/LessonListDelegate.h
@@ -70,6 +71,7 @@ qt_add_executable(flowtype
     include/ui/SettingsView.h
     include/ui/Theme.h
     include/ui/TeachingView.h
+    include/ui/TypingViews.h
 )
 
 target_include_directories(flowtype PRIVATE "${TYPING_INCLUDE_DIR}")

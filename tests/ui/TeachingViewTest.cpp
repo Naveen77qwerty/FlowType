@@ -2,7 +2,9 @@
 #include "infrastructure/JsonProgressRepository.h"
 #include "application/ProgressService.h"
 #include "ui/LiveTypingWidget.h"
+#include "ui/LessonListDelegate.h"
 #include "ui/TeachingView.h"
+#include "ui/TypingViews.h"
 
 #include "application/KeyboardLayout.h"
 #include "application/LessonRepository.h"
@@ -250,11 +252,56 @@ void testTimedFreeResponsePersonalizedAndKeyFoundScreens() {
     assert(view.isCompletionPageVisible());
 }
 
+// Each typing screen is drawn the way its lesson data says, and the list carries what the delegate paints.
+void testScreensUsePresentationFromLessonData() {
+    using Kind = typing::domain::LessonScreenKind;
+    using Presentation = typing::domain::TypingPresentation;
+    const std::string path = std::string(TYPING_RESOURCES_DIR) + "/lessons/foundation.json";
+    auto repository = std::make_shared<JsonLessonContentRepository>(path);
+    QTemporaryDir profileDirectory;
+    auto progressService = std::make_shared<typing::application::ProgressService>(
+        std::make_shared<JsonProgressRepository>(profileDirectory.filePath(QStringLiteral("progress.json")).toStdString()));
+    TeachingView view(repository, progressService);
+    view.show();
+
+    // List rows: first lesson opens a chapter, is ready (not locked) and has no stars yet; later ones are locked.
+    auto *lessonList = view.findChild<QListWidget *>(QStringLiteral("lessonList"));
+    using Delegate = typing::ui::LessonListDelegate;
+    assert(!lessonList->item(0)->data(Delegate::ChapterRole).toString().isEmpty());
+    assert(lessonList->item(0)->data(Delegate::StateRole).toInt() == Delegate::Ready);
+    assert(lessonList->item(1)->data(Delegate::ChapterRole).toString().isEmpty());
+    assert(lessonList->item(1)->data(Delegate::StateRole).toInt() == Delegate::Locked);
+    assert(lessonList->item(0)->data(Delegate::StarsRole).toInt() == 0);
+
+    view.findChild<QPushButton *>(QStringLiteral("lessonStartButton"))->click();
+    auto *continueButton = view.findChild<QPushButton *>(QStringLiteral("lessonContinueButton"));
+    auto *typingWidget = view.findChild<LiveTypingWidget *>(QStringLiteral("lessonTypingWidget"));
+    typingWidget->setAnimationsEnabled(false);
+    auto *canvas = typingWidget->findChild<typing::ui::TypingCanvas *>(QStringLiteral("typingCanvas"));
+    assert(canvas != nullptr);
+
+    int checked = 0;
+    bool sawNonText = false;
+    while (view.runner().currentScreen() != nullptr && !view.isCompletionPageVisible() && checked < 40) {
+        const auto *screen = view.runner().currentScreen();
+        if (screen->kind == Kind::Typing) {
+            assert(typingWidget->presentation() == screen->presentation);
+            assert(canvas->isVisible() == (screen->presentation != Presentation::Text));
+            sawNonText = sawNonText || screen->presentation != Presentation::Text;
+        }
+        completeScreen(view, continueButton);
+        ++checked;
+    }
+    assert(sawNonText);
+    assert(view.isCompletionPageVisible());
+}
+
 }  // namespace
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     testFirstLessonPauseRetryFinishAndReturn();
     testTimedFreeResponsePersonalizedAndKeyFoundScreens();
+    testScreensUsePresentationFromLessonData();
     return 0;
 }

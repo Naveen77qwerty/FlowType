@@ -611,6 +611,7 @@ void TeachingView::renderCurrentScreen() {
     targetKeyFound_ = false;
     if (!usesTypingWidget(screen->kind)) {
         typingWidget_->setPaused(false);
+        typingWidget_->setPresentation(domain::TypingPresentation::Text);
         typingWidget_->setPrompt(QString());
     }
 
@@ -685,6 +686,7 @@ void TeachingView::renderCurrentScreen() {
             keyboardGuidanceLabel_->setVisible(true);
             screenInstructionLabel_->setVisible(true);
             screenContentStack_->setCurrentWidget(typingWidget_);
+            typingWidget_->setPresentation(screen->presentation);
             typingWidget_->setPrompt(QString::fromStdString(screen->text));
             keyboardWidget_->setTarget(typingWidget_->currentExpected());
             typingWidget_->setFocus(Qt::OtherFocusReason);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "domain/Attempt.h"
+#include "domain/Lesson.h"
 
 #include <QColor>
 #include <QString>
@@ -14,6 +15,10 @@ class QKeyEvent;
 class QLabel;
 class QTimer;
 class QTextEdit;
+
+namespace typing::ui {
+class TypingCanvas;
+}
 
 namespace typing::ui {
 
@@ -38,6 +43,12 @@ public:
 
     /// Ends the attempt now (for example when a timed test runs out). Scores what was typed.
     void finishNow();
+
+    /// Chooses how the passage is drawn. Typing, scoring and key handling are identical for every presentation.
+    void setPresentation(domain::TypingPresentation presentation);
+    [[nodiscard]] domain::TypingPresentation presentation() const noexcept { return presentation_; }
+    /// Turns presentation motion off (tests, reduced motion).
+    void setAnimationsEnabled(bool enabled);
 
     void setAccessibilityPreferences(bool showCharacterFeedback, bool soundEnabled, bool highContrast);
 
@@ -72,6 +83,8 @@ private:
     void pauseIfIdle();
 
     QTextEdit *promptDisplay_ = nullptr;
+    TypingCanvas *canvas_ = nullptr;
+    domain::TypingPresentation presentation_ = domain::TypingPresentation::Text;
     QLabel *statusBanner_ = nullptr;
     QLabel *statusLegendLabel_ = nullptr;
     QTimer *idlePauseTimer_ = nullptr;
