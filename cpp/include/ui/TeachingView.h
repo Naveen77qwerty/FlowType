@@ -15,6 +15,8 @@ class QPlainTextEdit;
 class QTimer;
 class QPushButton;
 class QProgressBar;
+class QResizeEvent;
+class QVBoxLayout;
 class QStackedWidget;
 
 namespace typing::ui {
@@ -51,6 +53,7 @@ signals:
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
 
 private slots:
     void updateSelectedLessonDetails();
@@ -70,6 +73,7 @@ private:
     void handleTargetKeyPress(class QKeyEvent *event);
     [[nodiscard]] std::string selectedLessonId() const;
 
+    QVBoxLayout *rootLayout_ = nullptr;
     application::LessonRunner runner_;
     std::shared_ptr<application::ProgressService> progressService_;
 

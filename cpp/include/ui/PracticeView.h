@@ -18,6 +18,8 @@ class QGroupBox;
 class QHideEvent;
 class QLabel;
 class QPushButton;
+class QResizeEvent;
+class QVBoxLayout;
 class QTimer;
 
 namespace typing::ui {
@@ -63,6 +65,7 @@ signals:
 
 protected:
     void hideEvent(QHideEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
 
 private slots:
     void onAttemptUpdated();
@@ -71,6 +74,7 @@ private slots:
     void onClearHistoryClicked();
 
 private:
+    QVBoxLayout *rootLayout_ = nullptr;
     [[nodiscard]] application::PracticeFilter currentFilter() const;
     void applyMetricsToLabels(const domain::ScoreMetrics &metrics);
     void refreshHistorySummary(const QString &saveWarning = {});

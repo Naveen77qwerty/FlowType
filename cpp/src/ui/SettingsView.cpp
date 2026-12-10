@@ -1,4 +1,5 @@
 #include "ui/SettingsView.h"
+#include "ui/Theme.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -7,6 +8,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QResizeEvent>
 #include <QVBoxLayout>
 
 #include <utility>
@@ -19,18 +21,18 @@ SettingsView::SettingsView(
     : QWidget(parent),
       progressService_(std::move(progressService)) {
     setObjectName(QStringLiteral("settingsView"));
-    setMaximumWidth(720);
-
-    auto *layout = new QVBoxLayout(this);
+    rootLayout_ = new QVBoxLayout(this);
+    rootLayout_->setContentsMargins(theme::metrics::pageMarginX, theme::metrics::pageMarginY,
+                                    theme::metrics::pageMarginX, theme::metrics::pageMarginY);
+    rootLayout_->setSpacing(theme::metrics::spacing);
+    auto *layout = rootLayout_;
     auto *header = new QHBoxLayout();
-    auto *backButton = new QPushButton(QStringLiteral("Back to modes"), this);
+    auto *backButton = new QPushButton(QStringLiteral("Back"), this);
     backButton->setObjectName(QStringLiteral("settingsBackButton"));
     backButton->setAccessibleName(QStringLiteral("Back to modes from settings"));
     auto *heading = new QLabel(QStringLiteral("Accessibility and preferences"), this);
     heading->setObjectName(QStringLiteral("settingsHeading"));
-    QFont headingFont = heading->font();
-    headingFont.setBold(true);
-    heading->setFont(headingFont);
+    theme::setTextRole(heading, theme::TextRole::Heading);
     header->addWidget(backButton);
     header->addWidget(heading);
     header->addStretch();
@@ -93,8 +95,20 @@ SettingsView::SettingsView(
     QWidget::setTabOrder(visualCheck, soundCheck);
     QWidget::setTabOrder(soundCheck, saveButton);
 
+    // A changed control makes "Settings saved." stale, so clear it until the next save.
+    const auto clearStatus = [this]() { saveStatusLabel_->clear(); };
+    connect(scaleCombo, &QComboBox::currentIndexChanged, this, clearStatus);
+    connect(contrastCheck, &QCheckBox::toggled, this, clearStatus);
+    connect(visualCheck, &QCheckBox::toggled, this, clearStatus);
+    connect(soundCheck, &QCheckBox::toggled, this, clearStatus);
     connect(backButton, &QPushButton::clicked, this, &SettingsView::backRequested);
     connect(saveButton, &QPushButton::clicked, this, &SettingsView::saveSettings);
+}
+
+void SettingsView::resizeEvent(QResizeEvent *event) {
+    QWidget::resizeEvent(event);
+    const int margin = theme::centeredMargin(width());
+    rootLayout_->setContentsMargins(margin, theme::metrics::pageMarginY, margin, theme::metrics::pageMarginY);
 }
 
 void SettingsView::saveSettings() {

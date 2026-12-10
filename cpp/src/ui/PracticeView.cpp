@@ -1,4 +1,5 @@
 #include "ui/PracticeView.h"
+#include "ui/Theme.h"
 
 #include "ui/LiveTypingWidget.h"
 #include "application/KeyboardLayout.h"
@@ -11,6 +12,7 @@
 #include <QHideEvent>
 #include <QLabel>
 #include <QPushButton>
+#include <QResizeEvent>
 #include <QProgressBar>
 #include <QFrame>
 #include <QTimer>
@@ -48,36 +50,29 @@ PracticeView::PracticeView(
       lessonRepository_(std::move(lessonRepository)),
       adaptiveGenerator_(std::make_unique<application::AdaptivePracticeGenerator>(
           contentRepository_)) {
-    setMaximumWidth(720);
-    auto *rootLayout = new QVBoxLayout(this);
-    rootLayout->setContentsMargins(32, 24, 32, 24);
-    rootLayout->setSpacing(12);
+    rootLayout_ = new QVBoxLayout(this);
+    rootLayout_->setContentsMargins(theme::metrics::pageMarginX, theme::metrics::pageMarginY,
+                                    theme::metrics::pageMarginX, theme::metrics::pageMarginY);
+    rootLayout_->setSpacing(theme::metrics::spacing);
+    auto *rootLayout = rootLayout_;
 
     auto *topBar = new QHBoxLayout();
     backButton_ = new QPushButton(QStringLiteral("Back"), this);
     backButton_->setObjectName(QStringLiteral("practiceBackButton"));
     auto *heading = new QLabel(QStringLiteral("Practice Mode"), this);
-    QFont headingFont = heading->font();
-    headingFont.setPointSize(16);
-    headingFont.setBold(true);
-    heading->setFont(headingFont);
+    theme::setTextRole(heading, theme::TextRole::Heading);
 
     topBar->addWidget(backButton_);
     topBar->addSpacing(12);
     topBar->addWidget(heading);
     topBar->addStretch();
-    auto *contextLabel = new QLabel(QStringLiteral("Practice"), this);
-    contextLabel->setObjectName(QStringLiteral("practiceContextLabel"));
-    topBar->addWidget(contextLabel);
 
     auto *progressLine = new QProgressBar(this);
     progressLine->setObjectName(QStringLiteral("practiceProgressLine"));
     progressLine->setTextVisible(false);
     progressLine->setFixedHeight(4);
     progressLine->setRange(0, 100);
-    progressLine->setStyleSheet(QStringLiteral(
-        "QProgressBar { border: 0; border-radius: 2px; background: palette(mid); }"
-        "QProgressBar::chunk { border-radius: 2px; background: palette(highlight); }"));
+    progressLine->setStyleSheet(theme::progressLineStyleSheet());
 
     auto *filterBar = new QHBoxLayout();
     filterBar->addWidget(new QLabel(QStringLiteral("Category:"), this));
@@ -110,10 +105,7 @@ PracticeView::PracticeView(
     promptMetaLabel_ = new QLabel(this);
 
     adaptiveDrillBox_ = new QGroupBox(QStringLiteral("Personalized practice"), this);
-    adaptiveDrillBox_->setStyleSheet(QStringLiteral(
-        "QGroupBox { border: 1px solid palette(mid); border-radius: 12px; "
-        "margin-top: 8px; padding: 10px; }"
-        "QGroupBox::title { subcontrol-origin: margin; left: 12px; padding: 0 4px; }"));
+    adaptiveDrillBox_->setStyleSheet(theme::groupBoxStyleSheet());
     auto *adaptiveLayout = new QHBoxLayout(adaptiveDrillBox_);
     adaptiveDrillLabel_ = new QLabel(
         QStringLiteral("Use saved typing results to find a short focused drill."), adaptiveDrillBox_);
@@ -150,11 +142,12 @@ PracticeView::PracticeView(
         auto *card = new QFrame(this);
         card->setObjectName(QStringLiteral("practiceMetricCard"));
         card->setFrameShape(QFrame::StyledPanel);
-        card->setStyleSheet(QStringLiteral("QFrame#practiceMetricCard { border: 1px solid palette(mid); border-radius: 10px; padding: 8px 12px; }"));
+        card->setStyleSheet(theme::cardStyleSheet(QStringLiteral("QFrame#practiceMetricCard"), 8, theme::metrics::smallRadius));
         auto *cardLayout = new QVBoxLayout(card);
         cardLayout->setContentsMargins(8, 4, 8, 4);
         auto *caption = new QLabel(name, card);
-        caption->setStyleSheet(QStringLiteral("color: palette(mid); border: none; padding: 0;"));
+        // Captions use the normal text colour: palette(mid) is a border grey and fails contrast.
+        caption->setStyleSheet(QStringLiteral("border: none; padding: 0; background: transparent;"));
         cardLayout->addWidget(caption);
         cardLayout->addWidget(label);
         metricsBar->addWidget(card, 1);
@@ -172,10 +165,7 @@ PracticeView::PracticeView(
     keyboardGuidanceLabel_->setWordWrap(true);
 
     summaryBox_ = new QGroupBox(QStringLiteral("Attempt Summary"), this);
-    summaryBox_->setStyleSheet(QStringLiteral(
-        "QGroupBox { border: 1px solid palette(mid); border-radius: 12px; "
-        "margin-top: 8px; padding: 10px; }"
-        "QGroupBox::title { subcontrol-origin: margin; left: 12px; padding: 0 4px; }"));
+    summaryBox_->setStyleSheet(theme::groupBoxStyleSheet());
     auto *summaryLayout = new QVBoxLayout(summaryBox_);
     summaryLabel_ = new QLabel(summaryBox_);
     summaryLabel_->setWordWrap(true);
@@ -436,6 +426,12 @@ void PracticeView::restartPrompt() {
     summaryLabel_->clear();
     typingWidget_->restart();
     typingWidget_->setFocus(Qt::OtherFocusReason);
+}
+
+void PracticeView::resizeEvent(QResizeEvent *event) {
+    QWidget::resizeEvent(event);
+    const int margin = theme::centeredMargin(width());
+    rootLayout_->setContentsMargins(margin, theme::metrics::pageMarginY, margin, theme::metrics::pageMarginY);
 }
 
 void PracticeView::hideEvent(QHideEvent *event) {

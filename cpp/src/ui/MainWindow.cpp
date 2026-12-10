@@ -1,4 +1,5 @@
 #include "ui/MainWindow.h"
+#include "ui/Theme.h"
 
 #include "application/PracticeContentPool.h"
 #include "application/ProgressService.h"
@@ -96,14 +97,11 @@ MainWindow::MainWindow(
 
     auto *titleLabel = new QLabel(QStringLiteral("FlowType"), homePage_);
     titleLabel->setObjectName(QStringLiteral("homeTitleLabel"));
-    QFont titleFont = titleLabel->font();
-    titleFont.setPointSize(22);
-    titleFont.setBold(true);
-    titleLabel->setFont(titleFont);
+    typing::ui::theme::setTextRole(titleLabel, typing::ui::theme::TextRole::Title);
     titleLabel->setAlignment(Qt::AlignCenter);
 
     auto *subtitleLabel = new QLabel(
-        QStringLiteral("Choose Practice to start typing with live character feedback."),
+        QStringLiteral("Practice with live feedback, or follow a guided course from the first key to full sentences."),
         homePage_);
     subtitleLabel->setAlignment(Qt::AlignCenter);
 
@@ -113,20 +111,17 @@ MainWindow::MainWindow(
     auto *practiceBox = new QFrame(homeContent);
     practiceBox->setObjectName(QStringLiteral("homePracticeCard"));
     practiceBox->setFrameShape(QFrame::StyledPanel);
-    practiceBox->setStyleSheet(QStringLiteral("QFrame#homePracticeCard { background: palette(base); border: 1px solid palette(mid); border-radius: 14px; }"));
+    practiceBox->setStyleSheet(typing::ui::theme::cardStyleSheet(QStringLiteral("QFrame#homePracticeCard"), 12));
     auto *practiceLayout = new QVBoxLayout(practiceBox);
     auto *practiceTitle = new QLabel(QStringLiteral("Practice"), practiceBox);
-    QFont cardTitleFont = practiceTitle->font();
-    cardTitleFont.setPointSize(15);
-    cardTitleFont.setBold(true);
-    practiceTitle->setFont(cardTitleFont);
+    typing::ui::theme::setTextRole(practiceTitle, typing::ui::theme::TextRole::Subheading);
     practiceLayout->addWidget(practiceTitle);
     practiceLayout->addWidget(new QLabel(
         QStringLiteral("Varied typing passages with immediate character-level feedback."),
         practiceBox));
     auto *practiceShortcut = new QLabel(QStringLiteral("Shortcut · Alt + P"), practiceBox);
     practiceLayout->addWidget(practiceShortcut);
-    auto *practiceButton = new QPushButton(QStringLiteral("Start Practice (Alt+P)"), practiceBox);
+    auto *practiceButton = new QPushButton(QStringLiteral("Start Practice"), practiceBox);
     practiceButton->setMinimumHeight(44);
     practiceButton->setObjectName(QStringLiteral("homePracticeButton"));
     practiceButton->setAccessibleName(QStringLiteral("Start Practice, Alt plus P"));
@@ -136,17 +131,17 @@ MainWindow::MainWindow(
     auto *teachingBox = new QFrame(homeContent);
     teachingBox->setObjectName(QStringLiteral("homeTeachingCard"));
     teachingBox->setFrameShape(QFrame::StyledPanel);
-    teachingBox->setStyleSheet(QStringLiteral("QFrame#homeTeachingCard { background: palette(base); border: 1px solid palette(mid); border-radius: 14px; }"));
+    teachingBox->setStyleSheet(typing::ui::theme::cardStyleSheet(QStringLiteral("QFrame#homeTeachingCard"), 12));
     auto *teachingLayout = new QVBoxLayout(teachingBox);
     auto *teachingTitle = new QLabel(QStringLiteral("Teaching"), teachingBox);
-    teachingTitle->setFont(cardTitleFont);
+    typing::ui::theme::setTextRole(teachingTitle, typing::ui::theme::TextRole::Subheading);
     teachingLayout->addWidget(teachingTitle);
     teachingLayout->addWidget(new QLabel(
         QStringLiteral("Short lessons with hand placement guidance and focused typing practice."),
         teachingBox));
     auto *teachingShortcut = new QLabel(QStringLiteral("Shortcut · Alt + T"), teachingBox);
     teachingLayout->addWidget(teachingShortcut);
-    auto *teachingButton = new QPushButton(QStringLiteral("Start Teaching (Alt+T)"), teachingBox);
+    auto *teachingButton = new QPushButton(QStringLiteral("Start Teaching"), teachingBox);
     teachingButton->setMinimumHeight(44);
     teachingButton->setObjectName(QStringLiteral("homeTeachingButton"));
     teachingButton->setAccessibleName(QStringLiteral("Start Teaching, Alt plus T"));
@@ -196,7 +191,7 @@ MainWindow::MainWindow(
     stack_->addWidget(teachingView_);
     stack_->addWidget(settingsView_);
 
-    auto *settingsButton = new QPushButton(QStringLiteral("Accessibility & Settings (Alt+S)"), homeContent);
+    auto *settingsButton = new QPushButton(QStringLiteral("Accessibility && Settings (Alt+S)"), homeContent);
     settingsButton->setObjectName(QStringLiteral("homeSettingsButton"));
     settingsButton->setAccessibleName(QStringLiteral("Accessibility and settings, Alt plus S"));
 

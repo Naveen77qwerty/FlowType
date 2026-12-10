@@ -4,6 +4,7 @@
 #include "ui/LiveTypingWidget.h"
 #include "application/KeyboardLayout.h"
 #include "ui/KeyboardWidget.h"
+#include "ui/Theme.h"
 
 #include <QEvent>
 #include <QFont>
@@ -14,6 +15,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QProgressBar>
+#include <QResizeEvent>
 #include <QStackedWidget>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -102,9 +104,10 @@ TeachingView::TeachingView(
     : QWidget(parent),
       runner_(std::move(lessonRepository)),
       progressService_(std::move(progressService)) {
-    setMaximumWidth(720);
-    auto *rootLayout = new QVBoxLayout(this);
-    rootLayout->setContentsMargins(32, 24, 32, 24);
+    rootLayout_ = new QVBoxLayout(this);
+    rootLayout_->setContentsMargins(theme::metrics::pageMarginX, theme::metrics::pageMarginY,
+                                    theme::metrics::pageMarginX, theme::metrics::pageMarginY);
+    auto *rootLayout = rootLayout_;
     pages_ = new QStackedWidget(this);
     buildCoursePage();
     buildLessonPage();
@@ -154,14 +157,11 @@ void TeachingView::buildCoursePage() {
     auto *layout = new QVBoxLayout(coursePage_);
 
     auto *topBar = new QHBoxLayout();
-    auto *backButton = new QPushButton(QStringLiteral("Back to modes"), coursePage_);
+    auto *backButton = new QPushButton(QStringLiteral("Back"), coursePage_);
     backButton->setObjectName(QStringLiteral("teachingBackButton"));
     backButton->setAccessibleName(QStringLiteral("Back to modes from Teaching"));
     auto *heading = new QLabel(QStringLiteral("Teaching Mode"), coursePage_);
-    QFont headingFont = heading->font();
-    headingFont.setPointSize(18);
-    headingFont.setBold(true);
-    heading->setFont(headingFont);
+    theme::setTextRole(heading, theme::TextRole::Heading);
     topBar->addWidget(backButton);
     topBar->addWidget(heading);
     topBar->addStretch();
@@ -176,9 +176,7 @@ void TeachingView::buildCoursePage() {
         "QListWidget::item:selected { background: palette(highlight); color: palette(highlighted-text); }"));
     courseDetailsLabel_ = new QLabel(coursePage_);
     courseDetailsLabel_->setWordWrap(true);
-    courseDetailsLabel_->setStyleSheet(QStringLiteral(
-        "QLabel { background: palette(base); border: 1px solid palette(mid); "
-        "border-radius: 12px; padding: 14px; }"));
+    courseDetailsLabel_->setStyleSheet(theme::cardStyleSheet(QStringLiteral("QLabel")));
     startButton_ = new QPushButton(QStringLiteral("Start lesson"), coursePage_);
     startButton_->setObjectName(QStringLiteral("lessonStartButton"));
 
@@ -201,14 +199,11 @@ void TeachingView::buildLessonPage() {
     auto *layout = new QVBoxLayout(lessonPage_);
 
     auto *topBar = new QHBoxLayout();
-    auto *backButton = new QPushButton(QStringLiteral("Back to lessons"), lessonPage_);
+    auto *backButton = new QPushButton(QStringLiteral("Back"), lessonPage_);
     backButton->setObjectName(QStringLiteral("backToCourseListButton"));
     backButton->setAccessibleName(QStringLiteral("Back to lessons"));
     lessonTitleLabel_ = new QLabel(lessonPage_);
-    QFont titleFont = lessonTitleLabel_->font();
-    titleFont.setPointSize(17);
-    titleFont.setBold(true);
-    lessonTitleLabel_->setFont(titleFont);
+    theme::setTextRole(lessonTitleLabel_, theme::TextRole::Heading);
     lessonTitleLabel_->setObjectName(QStringLiteral("lessonTitleLabel"));
     screenProgressLabel_ = new QLabel(lessonPage_);
     topBar->addWidget(backButton);
@@ -221,9 +216,7 @@ void TeachingView::buildLessonPage() {
     progressLine_->setTextVisible(false);
     progressLine_->setFixedHeight(4);
     progressLine_->setRange(0, 100);
-    progressLine_->setStyleSheet(QStringLiteral(
-        "QProgressBar { border: 0; border-radius: 2px; background: palette(mid); }"
-        "QProgressBar::chunk { border-radius: 2px; background: palette(highlight); }"));
+    progressLine_->setStyleSheet(theme::progressLineStyleSheet());
 
     lessonGuidanceLabel_ = new QLabel(lessonPage_);
     lessonGuidanceLabel_->setWordWrap(true);
@@ -235,9 +228,7 @@ void TeachingView::buildLessonPage() {
     screenContentStack_ = new QStackedWidget(lessonPage_);
     instructionPanelLabel_ = new QLabel(screenContentStack_);
     instructionPanelLabel_->setObjectName(QStringLiteral("lessonInstructionPanel"));
-    instructionPanelLabel_->setStyleSheet(QStringLiteral(
-        "QLabel { background: palette(base); border: 1px solid palette(mid); "
-        "border-radius: 14px; padding: 20px; }"));
+    instructionPanelLabel_->setStyleSheet(theme::cardStyleSheet(QStringLiteral("QLabel"), 20));
     instructionPanelLabel_->setWordWrap(true);
     typingWidget_ = new LiveTypingWidget(screenContentStack_);
     typingWidget_->setObjectName(QStringLiteral("lessonTypingWidget"));
@@ -254,9 +245,7 @@ void TeachingView::buildLessonPage() {
     freeLayout->addWidget(freeResponseCountLabel_);
     reflectionLabel_ = new QLabel(screenContentStack_);
     reflectionLabel_->setWordWrap(true);
-    reflectionLabel_->setStyleSheet(QStringLiteral(
-        "QLabel { background: palette(base); border: 1px solid palette(mid); "
-        "border-radius: 14px; padding: 20px; }"));
+    reflectionLabel_->setStyleSheet(theme::cardStyleSheet(QStringLiteral("QLabel"), 20));
     screenContentStack_->addWidget(instructionPanelLabel_);
     screenContentStack_->addWidget(typingWidget_);
     screenContentStack_->addWidget(reflectionLabel_);
@@ -281,9 +270,7 @@ void TeachingView::buildLessonPage() {
     screenFeedbackLabel_ = new QLabel(lessonPage_);
     screenFeedbackLabel_->setWordWrap(true);
     screenFeedbackLabel_->setObjectName(QStringLiteral("lessonResultFeedback"));
-    screenFeedbackLabel_->setStyleSheet(QStringLiteral(
-        "QLabel { background: palette(base); border: 1px solid palette(mid); "
-        "border-radius: 12px; padding: 10px 14px; }"));
+    screenFeedbackLabel_->setStyleSheet(theme::cardStyleSheet(QStringLiteral("QLabel"), 10, 12));
 
     auto *actions = new QHBoxLayout();
     pauseButton_ = new QPushButton(QStringLiteral("Pause"), lessonPage_);
@@ -345,10 +332,7 @@ void TeachingView::buildCompletionPage() {
     layout->addStretch();
 
     completionTitleLabel_ = new QLabel(completionPage_);
-    QFont titleFont = completionTitleLabel_->font();
-    titleFont.setPointSize(20);
-    titleFont.setBold(true);
-    completionTitleLabel_->setFont(titleFont);
+    theme::setTextRole(completionTitleLabel_, theme::TextRole::Title);
     completionTitleLabel_->setAlignment(Qt::AlignCenter);
 
     completionReviewLabel_ = new QLabel(completionPage_);
@@ -781,6 +765,12 @@ void TeachingView::updateFreeResponseState() {
     continueButton_->setText(runner_.currentScreenIndex() + 1 == runner_.currentLesson()->screens.size()
                                  ? QStringLiteral("Finish lesson")
                                  : QStringLiteral("Next screen"));
+}
+
+void TeachingView::resizeEvent(QResizeEvent *event) {
+    QWidget::resizeEvent(event);
+    const int margin = theme::centeredMargin(width());
+    rootLayout_->setContentsMargins(margin, theme::metrics::pageMarginY, margin, theme::metrics::pageMarginY);
 }
 
 bool TeachingView::eventFilter(QObject *watched, QEvent *event) {
