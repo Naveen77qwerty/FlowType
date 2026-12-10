@@ -1,6 +1,7 @@
 #pragma once
 
 #include "domain/CharacterStatus.h"
+#include "domain/KeyErrorSummary.h"
 
 #include <chrono>
 #include <cstddef>
@@ -82,6 +83,8 @@ public:
     [[nodiscard]] std::size_t incorrectCharacters() const noexcept;
     [[nodiscard]] std::size_t errorEvents() const noexcept { return errorEvents_; }
     [[nodiscard]] std::size_t backspaceCount() const noexcept { return backspaceCount_; }
+    /// Aggregates expected-key exposures, substitutions, misses, and corrected mistakes.
+    [[nodiscard]] std::vector<KeyErrorSummary> keyErrorSummaries() const;
 
     [[nodiscard]] std::optional<TimePoint> startTime() const noexcept { return startTime_; }
     [[nodiscard]] std::optional<TimePoint> endTime() const noexcept { return endTime_; }
@@ -100,6 +103,9 @@ private:
     Clock::duration pausedDuration_{};
     std::size_t errorEvents_ = 0;
     std::size_t backspaceCount_ = 0;
+    std::vector<std::size_t> substitutionsByPosition_;
+    std::vector<std::size_t> correctedByPosition_;
+    std::vector<std::vector<TypedKeyErrorSummary>> typedSubstitutionsByPosition_;
 };
 
 }  // namespace typing::domain

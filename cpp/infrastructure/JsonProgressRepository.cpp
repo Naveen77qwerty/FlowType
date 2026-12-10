@@ -55,6 +55,39 @@ domain::TestResult parseResultObject(const QJsonObject& obj) {
     result.errorEvents = static_cast<std::size_t>(
         std::max<qint64>(0, obj.value(QStringLiteral("errorEvents")).toInteger(0)));
 
+    const QJsonArray keyErrors = obj.value(QStringLiteral("keyErrors")).toArray();
+    for (const QJsonValue& value : keyErrors) {
+        if (!value.isObject()) {
+            continue;
+        }
+        const QJsonObject keyObj = value.toObject();
+        domain::KeyErrorSummary summary;
+        summary.expectedKey = keyObj.value(QStringLiteral("expectedKey")).toString().toStdString();
+        summary.exposures = static_cast<std::size_t>(
+            std::max<qint64>(0, keyObj.value(QStringLiteral("exposures")).toInteger(0)));
+        summary.substitutions = static_cast<std::size_t>(
+            std::max<qint64>(0, keyObj.value(QStringLiteral("substitutions")).toInteger(0)));
+        summary.misses = static_cast<std::size_t>(
+            std::max<qint64>(0, keyObj.value(QStringLiteral("misses")).toInteger(0)));
+        summary.correctedMistakes = static_cast<std::size_t>(
+            std::max<qint64>(0, keyObj.value(QStringLiteral("correctedMistakes")).toInteger(0)));
+        const QJsonArray typedKeys = keyObj.value(QStringLiteral("typedKeySubstitutions")).toArray();
+        for (const QJsonValue& typedValue : typedKeys) {
+            if (!typedValue.isObject()) {
+                continue;
+            }
+            const QJsonObject typedObj = typedValue.toObject();
+            domain::TypedKeyErrorSummary typed;
+            typed.typedKey = typedObj.value(QStringLiteral("typedKey")).toString().toStdString();
+            typed.substitutions = static_cast<std::size_t>(
+                std::max<qint64>(0, typedObj.value(QStringLiteral("substitutions")).toInteger(0)));
+            typed.correctedMistakes = static_cast<std::size_t>(
+                std::max<qint64>(0, typedObj.value(QStringLiteral("correctedMistakes")).toInteger(0)));
+            summary.typedKeySubstitutions.push_back(std::move(typed));
+        }
+        result.keyErrors.push_back(std::move(summary));
+    }
+
     const qint64 epochMs = obj.value(QStringLiteral("completedAtMs")).toInteger(-1);
     if (epochMs >= 0) {
         result.completedAt =
@@ -95,6 +128,29 @@ QJsonObject serializeResult(const domain::TestResult& result) {
     obj.insert(QStringLiteral("correctCharacters"), static_cast<qint64>(result.correctCharacters));
     obj.insert(QStringLiteral("incorrectCharacters"), static_cast<qint64>(result.incorrectCharacters));
     obj.insert(QStringLiteral("errorEvents"), static_cast<qint64>(result.errorEvents));
+
+    QJsonArray keyErrors;
+    for (const domain::KeyErrorSummary& summary : result.keyErrors) {
+        QJsonObject keyObj;
+        keyObj.insert(QStringLiteral("expectedKey"), QString::fromStdString(summary.expectedKey));
+        keyObj.insert(QStringLiteral("exposures"), static_cast<qint64>(summary.exposures));
+        keyObj.insert(QStringLiteral("substitutions"), static_cast<qint64>(summary.substitutions));
+        keyObj.insert(QStringLiteral("misses"), static_cast<qint64>(summary.misses));
+        keyObj.insert(QStringLiteral("correctedMistakes"),
+                      static_cast<qint64>(summary.correctedMistakes));
+        QJsonArray typedKeys;
+        for (const domain::TypedKeyErrorSummary& typed : summary.typedKeySubstitutions) {
+            QJsonObject typedObj;
+            typedObj.insert(QStringLiteral("typedKey"), QString::fromStdString(typed.typedKey));
+            typedObj.insert(QStringLiteral("substitutions"), static_cast<qint64>(typed.substitutions));
+            typedObj.insert(QStringLiteral("correctedMistakes"),
+                             static_cast<qint64>(typed.correctedMistakes));
+            typedKeys.append(typedObj);
+        }
+        keyObj.insert(QStringLiteral("typedKeySubstitutions"), typedKeys);
+        keyErrors.append(keyObj);
+    }
+    obj.insert(QStringLiteral("keyErrors"), keyErrors);
 
     const auto epochMs = std::chrono::duration_cast<std::chrono::milliseconds>(
                              result.completedAt.time_since_epoch())

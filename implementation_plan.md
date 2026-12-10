@@ -81,7 +81,7 @@ The phases can be done on separate days. Finish and commit each prompt before st
 
 ### Phase 3 — Personalization and AI learning
 
-11. `10-key-error-analysis.md` — compute transparent per-key mistake and omission counts.
+11. `10-key-error-analysis.md` — compute transparent per-key mistake and omission counts. **Complete.**
 12. `11-adaptive-practice.md` — create focused exercises from weak keys using local rules.
 13. `12-optional-ai-spike.md` — compare a small local model with an opt-in API adapter; document latency, memory, CPU, privacy, and setup before choosing one.
 
@@ -107,9 +107,10 @@ The phases can be done on separate days. Finish and commit each prompt before st
 - [x] Prompt 07 — versioned lesson format, validator, original home-row lessons, and cumulative review.
 - [x] Prompt 08 — guided lesson runner and first Teaching UI flow.
 - [x] Prompt 09 — local lesson progress, sequential/review unlocking, and retakes.
-- [ ] Prompt 10 — transparent per-key error analysis (next).
+- [x] Prompt 10 — persisted, explainable per-key error analysis.
+- [ ] Prompt 11 — offline adaptive practice generation from weak keys (next).
 
-This snapshot was checked against the source tree and build. The application builds and all ten automated tests pass. Coverage includes saved lesson attempts and accuracy summaries, schema migration, review lesson unlocks, retakes, and progress after reopening. Qt UI tests require clearing the local `QT_QPA_PLATFORMTHEME` override when run offscreen in this environment: `env -u QT_QPA_PLATFORMTHEME QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure`.
+This snapshot was checked against the source tree and build. The application builds and all eleven automated tests pass. Coverage includes persisted per-key substitutions, misses, corrections, normalization, recent-history windows, ranking tie-breaks, sample thresholds, and older save-file migration. Qt UI tests require clearing the local `QT_QPA_PLATFORMTHEME` override when run offscreen in this environment: `env -u QT_QPA_PLATFORMTHEME QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure`.
 
 ## Suggested day-sized batches
 

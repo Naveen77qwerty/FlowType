@@ -16,6 +16,8 @@ For each completed attempt, compare target and typed input and record:
 
 Normalize counts by exposure so frequently shown keys do not automatically dominate. Keep a configurable recent-history window and minimum sample count. The first implementation should use a transparent score such as error count divided by presentations, then choose the highest-scoring keys with a tie-breaker that favors recent mistakes. Display why a key was selected.
 
+The initial local analyzer uses the most recent 20 saved attempts and requires at least 3 presentations of a key. Both values are configurable. Its score is `(substitutions + misses) / presentations`; ties favor the key with the more recent error, then use alphabetical key order for a stable result. Each ranked item includes its counts and a plain-language reason. Saved results contain per-key aggregates, including which typed keys were substitutions, but do not retain the original prompt or typed passage. Older save files remain usable and simply have no per-key analysis until newer attempts are recorded.
+
 ## Adaptive drill generation
 
 Generate a short, local drill from the weakest one to three keys plus already learned keys. Use curated syllables/words/passages and controlled combinations; do not produce nonsensical strings when a valid word list can reinforce the same pattern. Feed drill results back into the same local key statistics. Let the user start a recommended drill, dismiss it, or choose another lesson.

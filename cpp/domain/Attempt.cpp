@@ -1,6 +1,7 @@
 #include "domain/Attempt.h"
 
 #include <algorithm>
+#include <map>
 #include <stdexcept>
 
 namespace typing::domain {
@@ -89,10 +90,24 @@ std::string encodeUtf8(const std::u32string& codePoints) {
     return out;
 }
 
+std::string keyName(char32_t codePoint) {
+    if (codePoint == U' ') {
+        return "space";
+    }
+    std::string key = encodeUtf8(std::u32string(1, codePoint));
+    if (key.size() == 1 && key.front() >= 'A' && key.front() <= 'Z') {
+        key.front() = static_cast<char>(key.front() - 'A' + 'a');
+    }
+    return key;
+}
+
 }  // namespace
 
 Attempt::Attempt(std::string_view utf8Prompt)
-    : prompt_(decodeUtf8(utf8Prompt)) {
+    : prompt_(decodeUtf8(utf8Prompt)),
+      substitutionsByPosition_(prompt_.size(), 0),
+      correctedByPosition_(prompt_.size(), 0),
+      typedSubstitutionsByPosition_(prompt_.size()) {
     if (prompt_.empty()) {
         throw std::invalid_argument("Attempt prompt cannot be empty");
     }
@@ -143,6 +158,17 @@ bool Attempt::applyInput(char32_t codePoint, TimePoint now) {
     const std::size_t index = input_.size();
     if (codePoint != prompt_[index]) {
         ++errorEvents_;
+        ++substitutionsByPosition_[index];
+        const std::string typedKey = keyName(codePoint);
+        auto& typedKeys = typedSubstitutionsByPosition_[index];
+        auto typed = std::find_if(typedKeys.begin(), typedKeys.end(), [&](const auto& item) {
+            return item.typedKey == typedKey;
+        });
+        if (typed == typedKeys.end()) {
+            typedKeys.push_back({typedKey, 1, 0});
+        } else {
+            ++typed->substitutions;
+        }
     }
     input_.push_back(codePoint);
 
@@ -167,6 +193,18 @@ std::size_t Attempt::applyUtf8Input(std::string_view utf8Text, TimePoint now) {
 bool Attempt::backspace() {
     if (state_ != AttemptState::InProgress || input_.empty()) {
         return false;
+    }
+    const std::size_t index = input_.size() - 1;
+    if (input_[index] != prompt_[index]) {
+        ++correctedByPosition_[index];
+        const std::string typedKey = keyName(input_[index]);
+        auto& typedKeys = typedSubstitutionsByPosition_[index];
+        const auto typed = std::find_if(typedKeys.begin(), typedKeys.end(), [&](const auto& item) {
+            return item.typedKey == typedKey;
+        });
+        if (typed != typedKeys.end()) {
+            ++typed->correctedMistakes;
+        }
     }
     input_.pop_back();
     ++backspaceCount_;
@@ -194,6 +232,44 @@ std::string Attempt::promptUtf8() const {
 
 std::string Attempt::typedUtf8() const {
     return encodeUtf8(input_);
+}
+
+std::vector<KeyErrorSummary> Attempt::keyErrorSummaries() const {
+    std::map<std::string, KeyErrorSummary> summaries;
+    for (std::size_t i = 0; i < prompt_.size(); ++i) {
+        const std::string key = keyName(prompt_[i]);
+
+        auto [it, inserted] = summaries.try_emplace(key);
+        KeyErrorSummary& summary = it->second;
+        if (inserted) {
+            summary.expectedKey = key;
+        }
+        ++summary.exposures;
+        summary.substitutions += substitutionsByPosition_[i];
+        summary.correctedMistakes += correctedByPosition_[i];
+        for (const TypedKeyErrorSummary& typed : typedSubstitutionsByPosition_[i]) {
+            auto existing = std::find_if(
+                summary.typedKeySubstitutions.begin(), summary.typedKeySubstitutions.end(),
+                [&](const auto& item) { return item.typedKey == typed.typedKey; });
+            if (existing == summary.typedKeySubstitutions.end()) {
+                summary.typedKeySubstitutions.push_back(typed);
+            } else {
+                existing->substitutions += typed.substitutions;
+                existing->correctedMistakes += typed.correctedMistakes;
+            }
+        }
+        if (i >= input_.size()) {
+            ++summary.misses;
+        }
+    }
+
+    std::vector<KeyErrorSummary> result;
+    result.reserve(summaries.size());
+    for (auto& [key, summary] : summaries) {
+        (void)key;
+        result.push_back(std::move(summary));
+    }
+    return result;
 }
 
 std::vector<CharacterStatus> Attempt::statuses() const {

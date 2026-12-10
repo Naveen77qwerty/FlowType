@@ -1,5 +1,7 @@
 add_library(typing_application STATIC
     ContentRepository.h
+    KeyErrorAnalyzer.cpp
+    KeyErrorAnalyzer.h
     LessonRepository.h
     LessonRunner.cpp
     LessonRunner.h

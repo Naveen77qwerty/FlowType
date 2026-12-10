@@ -4,6 +4,7 @@ add_library(typing_domain STATIC
     CharacterStatus.h
     Lesson.h
     LessonProgress.h
+    KeyErrorSummary.h
     PracticePrompt.h
     ScoreCalculator.cpp
     ScoreCalculator.h

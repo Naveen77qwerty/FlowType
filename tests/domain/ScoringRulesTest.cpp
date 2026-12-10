@@ -2,6 +2,7 @@
 #include "domain/ScoreCalculator.h"
 
 #include <cassert>
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 
@@ -152,6 +153,34 @@ void testCorrectedCharacters() {
     assert(m.correctedCharacters == 1);
     assert(approxEqual(m.accuracy, 100.0));
     assert(approxEqual(m.wpm, 6.0));  // (3/5) / 0.1 = 6.0
+
+    const auto result = ScoreCalculator::toTestResult(attempt);
+    assert(result.keyErrors.size() == 3);
+    const auto keyA = std::find_if(result.keyErrors.begin(), result.keyErrors.end(),
+                                   [](const auto& key) { return key.expectedKey == "a"; });
+    assert(keyA != result.keyErrors.end());
+    assert(keyA->exposures == 1);
+    assert(keyA->substitutions == 1);
+    assert(keyA->correctedMistakes == 1);
+    assert(keyA->misses == 0);
+    assert(keyA->typedKeySubstitutions.size() == 1);
+    assert(keyA->typedKeySubstitutions.front().typedKey == "x");
+    assert(keyA->typedKeySubstitutions.front().substitutions == 1);
+    assert(keyA->typedKeySubstitutions.front().correctedMistakes == 1);
+}
+
+void testKeyErrorsCountMissesAndNormalizeSpace() {
+    Attempt attempt("a b");
+    assert(attempt.applyInput(U'a'));
+    assert(attempt.finish());
+
+    const auto result = ScoreCalculator::toTestResult(attempt);
+    const auto space = std::find_if(result.keyErrors.begin(), result.keyErrors.end(),
+                                    [](const auto& key) { return key.expectedKey == "space"; });
+    const auto missingB = std::find_if(result.keyErrors.begin(), result.keyErrors.end(),
+                                       [](const auto& key) { return key.expectedKey == "b"; });
+    assert(space != result.keyErrors.end() && space->exposures == 1 && space->misses == 1);
+    assert(missingB != result.keyErrors.end() && missingB->exposures == 1 && missingB->misses == 1);
 }
 
 void testEmptyZeroAndNearZeroDuration() {
@@ -194,6 +223,7 @@ int main() {
     testMissingCharactersOnEarlyFinish();
     testExtraInputIgnored();
     testCorrectedCharacters();
+    testKeyErrorsCountMissesAndNormalizeSpace();
     testEmptyZeroAndNearZeroDuration();
     return 0;
 }

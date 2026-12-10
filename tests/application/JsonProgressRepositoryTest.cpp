@@ -51,6 +51,7 @@ void testRoundTripAndClear() {
     r1.correctCharacters = 77;
     r1.incorrectCharacters = 3;
     r1.errorEvents = 4;
+    r1.keyErrors = {{"a", 5, 2, 1, 1, {{"x", 2, 1}}}, {"space", 2, 0, 0, 0}};
     assert(service.recordResult(r1).ok);
     const auto lessonAttempt1 = std::chrono::system_clock::time_point(std::chrono::seconds(10));
     const auto lessonAttempt2 = std::chrono::system_clock::time_point(std::chrono::seconds(20));
@@ -73,6 +74,16 @@ void testRoundTripAndClear() {
     assert(std::abs(loadedResult.wpm - 52.5) < 1e-6);
     assert(std::abs(loadedResult.accuracy - 96.0) < 1e-6);
     assert(loadedResult.errorEvents == 4);
+    assert(loadedResult.keyErrors.size() == 2);
+    assert(loadedResult.keyErrors[0].expectedKey == "a");
+    assert(loadedResult.keyErrors[0].exposures == 5);
+    assert(loadedResult.keyErrors[0].substitutions == 2);
+    assert(loadedResult.keyErrors[0].misses == 1);
+    assert(loadedResult.keyErrors[0].correctedMistakes == 1);
+    assert(loadedResult.keyErrors[0].typedKeySubstitutions.size() == 1);
+    assert(loadedResult.keyErrors[0].typedKeySubstitutions[0].typedKey == "x");
+    assert(loadedResult.keyErrors[0].typedKeySubstitutions[0].substitutions == 2);
+    assert(loadedResult.keyErrors[0].typedKeySubstitutions[0].correctedMistakes == 1);
     assert(reloaded.profile.hasCompletedLesson("home-row"));
     const auto *lessonProgress = reloaded.profile.lessonProgressFor("home-row");
     assert(lessonProgress != nullptr);
@@ -168,6 +179,22 @@ void testSchemaVersionOneMigratesWithEmptyCourseProgress() {
     assert(loaded.profile.lessonProgress().empty());
 }
 
+void testSchemaVersionTwoMigratesWithoutPerKeySummaries() {
+    QTemporaryDir tempDir;
+    assert(tempDir.isValid());
+    const QString path = tempDir.filePath(QStringLiteral("progress-v2.json"));
+    QFile file(path);
+    assert(file.open(QIODevice::WriteOnly));
+    file.write(R"({"schemaVersion":2,"history":[{"contextId":"legacy","promptLength":3,"typedLength":3,"correctCharacters":3}]})");
+    file.close();
+
+    JsonProgressRepository repo(path.toStdString());
+    const auto loaded = repo.load();
+    assert(loaded.status == ProgressLoadStatus::MigratedFromOlderVersion);
+    assert(loaded.profile.totalAttempts() == 1);
+    assert(loaded.profile.history().front().keyErrors.empty());
+}
+
 void testSaveFailurePreservesSession() {
     QTemporaryDir tempDir;
     assert(tempDir.isValid());
@@ -207,6 +234,7 @@ int main() {
     testRoundTripAndClear();
     testMalformedAndSchemaVersions();
     testSchemaVersionOneMigratesWithEmptyCourseProgress();
+    testSchemaVersionTwoMigratesWithoutPerKeySummaries();
     testSaveFailurePreservesSession();
     return 0;
 }

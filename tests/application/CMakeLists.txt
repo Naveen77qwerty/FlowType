@@ -63,3 +63,14 @@ target_link_libraries(lesson_runner_tests
 )
 
 add_test(NAME lesson_runner_tests COMMAND lesson_runner_tests)
+
+add_executable(key_error_analyzer_tests
+    KeyErrorAnalyzerTest.cpp
+)
+
+target_link_libraries(key_error_analyzer_tests
+    PRIVATE
+        typing_application
+)
+
+add_test(NAME key_error_analyzer_tests COMMAND key_error_analyzer_tests)

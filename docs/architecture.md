@@ -29,8 +29,8 @@ Typing-Speed-Tester/
 ├── cpp/
 │   ├── CMakeLists.txt
 │   ├── app/                  # executable setup and app wiring
-│   ├── domain/               # Attempt, TestResult, LessonProgress
-│   ├── application/          # use cases and ports/interfaces
+│   ├── domain/               # Attempt, TestResult, per-key summaries, LessonProgress
+│   ├── application/          # use cases, key analysis, and ports/interfaces
 │   ├── infrastructure/      # JSON files, clocks, content repositories
 │   └── ui/                   # Qt windows, widgets, view models/controllers
 ├── resources/
@@ -87,7 +87,7 @@ Initial names are guidance; keep each interface small and stable:
 
 ## Local data and privacy
 
-Use local storage with a schema version and atomic writes. Store lesson progress, preferences, and attempt summaries; avoid retaining full typed text unless it is needed for a feature and the user can clear it. Content and history should work offline. Remote AI must be opt-in, show what data is sent, and avoid sending raw passage text by default.
+Use local storage with a schema version and atomic writes. Store lesson progress, preferences, and attempt summaries, including aggregate expected-key errors and typed-key substitutions; avoid retaining full typed text unless it is needed for a feature and the user can clear it. Content and history should work offline. Remote AI must be opt-in, show what data is sent, and avoid sending raw passage text by default.
 
 ## Content model
 

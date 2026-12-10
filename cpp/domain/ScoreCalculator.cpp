@@ -71,6 +71,7 @@ TestResult ScoreCalculator::toTestResult(
     result.correctCharacters = metrics.correctCharacters;
     result.incorrectCharacters = metrics.incorrectCharacters;
     result.errorEvents = metrics.errorEvents;
+    result.keyErrors = attempt.keyErrorSummaries();
     result.completedAt = std::chrono::system_clock::now();
     result.normalize();
     return result;

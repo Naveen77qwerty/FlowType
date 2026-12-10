@@ -1,11 +1,13 @@
 #pragma once
 
 #include "domain/CharacterStatus.h"
+#include "domain/KeyErrorSummary.h"
 
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <string>
+#include <vector>
 
 namespace typing::domain {
 
@@ -30,6 +32,7 @@ struct TestResult {
     std::size_t correctCharacters = 0;
     std::size_t incorrectCharacters = 0;
     std::size_t errorEvents = 0;
+    std::vector<KeyErrorSummary> keyErrors;
 
     std::chrono::system_clock::time_point completedAt = std::chrono::system_clock::now();
 
@@ -41,6 +44,21 @@ struct TestResult {
         typedLength = std::min(typedLength, promptLength);
         correctCharacters = std::min(correctCharacters, typedLength);
         incorrectCharacters = std::min(incorrectCharacters, typedLength - correctCharacters);
+        for (KeyErrorSummary& key : keyErrors) {
+            key.misses = std::min(key.misses, key.exposures);
+            key.correctedMistakes = std::min(key.correctedMistakes, key.substitutions);
+            for (TypedKeyErrorSummary& typed : key.typedKeySubstitutions) {
+                typed.correctedMistakes = std::min(typed.correctedMistakes, typed.substitutions);
+            }
+            key.typedKeySubstitutions.erase(
+                std::remove_if(key.typedKeySubstitutions.begin(), key.typedKeySubstitutions.end(),
+                               [](const TypedKeyErrorSummary& typed) { return typed.typedKey.empty(); }),
+                key.typedKeySubstitutions.end());
+        }
+        keyErrors.erase(
+            std::remove_if(keyErrors.begin(), keyErrors.end(),
+                           [](const KeyErrorSummary& key) { return key.expectedKey.empty(); }),
+            keyErrors.end());
     }
 };
 
