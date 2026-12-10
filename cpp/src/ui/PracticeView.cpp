@@ -1,6 +1,8 @@
 #include "ui/PracticeView.h"
 
 #include "ui/LiveTypingWidget.h"
+#include "application/KeyboardLayout.h"
+#include "ui/KeyboardWidget.h"
 
 #include <QComboBox>
 #include <QFont>
@@ -9,6 +11,8 @@
 #include <QHideEvent>
 #include <QLabel>
 #include <QPushButton>
+#include <QProgressBar>
+#include <QFrame>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -44,9 +48,10 @@ PracticeView::PracticeView(
       lessonRepository_(std::move(lessonRepository)),
       adaptiveGenerator_(std::make_unique<application::AdaptivePracticeGenerator>(
           contentRepository_)) {
+    setMaximumWidth(720);
     auto *rootLayout = new QVBoxLayout(this);
-    rootLayout->setContentsMargins(24, 24, 24, 24);
-    rootLayout->setSpacing(14);
+    rootLayout->setContentsMargins(32, 24, 32, 24);
+    rootLayout->setSpacing(12);
 
     auto *topBar = new QHBoxLayout();
     backButton_ = new QPushButton(QStringLiteral("Back"), this);
@@ -61,6 +66,18 @@ PracticeView::PracticeView(
     topBar->addSpacing(12);
     topBar->addWidget(heading);
     topBar->addStretch();
+    auto *contextLabel = new QLabel(QStringLiteral("Practice"), this);
+    contextLabel->setObjectName(QStringLiteral("practiceContextLabel"));
+    topBar->addWidget(contextLabel);
+
+    auto *progressLine = new QProgressBar(this);
+    progressLine->setObjectName(QStringLiteral("practiceProgressLine"));
+    progressLine->setTextVisible(false);
+    progressLine->setFixedHeight(4);
+    progressLine->setRange(0, 100);
+    progressLine->setStyleSheet(QStringLiteral(
+        "QProgressBar { border: 0; border-radius: 2px; background: palette(mid); }"
+        "QProgressBar::chunk { border-radius: 2px; background: palette(highlight); }"));
 
     auto *filterBar = new QHBoxLayout();
     filterBar->addWidget(new QLabel(QStringLiteral("Category:"), this));
@@ -93,6 +110,10 @@ PracticeView::PracticeView(
     promptMetaLabel_ = new QLabel(this);
 
     adaptiveDrillBox_ = new QGroupBox(QStringLiteral("Personalized practice"), this);
+    adaptiveDrillBox_->setStyleSheet(QStringLiteral(
+        "QGroupBox { border: 1px solid palette(mid); border-radius: 12px; "
+        "margin-top: 8px; padding: 10px; }"
+        "QGroupBox::title { subcontrol-origin: margin; left: 12px; padding: 0 4px; }"));
     auto *adaptiveLayout = new QHBoxLayout(adaptiveDrillBox_);
     adaptiveDrillLabel_ = new QLabel(
         QStringLiteral("Use saved typing results to find a short focused drill."), adaptiveDrillBox_);
@@ -112,7 +133,7 @@ PracticeView::PracticeView(
     adaptiveLayout->addWidget(adaptiveDismissButton_);
 
     auto *metricsBar = new QHBoxLayout();
-    metricsBar->setSpacing(20);
+    metricsBar->setSpacing(10);
     wpmLabel_ = new QLabel(this);
     accuracyLabel_ = new QLabel(this);
     errorsLabel_ = new QLabel(this);
@@ -125,15 +146,36 @@ PracticeView::PracticeView(
     errorsLabel_->setFont(metricFont);
     timeLabel_->setFont(metricFont);
 
-    metricsBar->addWidget(wpmLabel_);
-    metricsBar->addWidget(accuracyLabel_);
-    metricsBar->addWidget(errorsLabel_);
-    metricsBar->addWidget(timeLabel_);
-    metricsBar->addStretch();
+    const auto addMetricCard = [this, metricsBar](QLabel *label, const QString& name) {
+        auto *card = new QFrame(this);
+        card->setObjectName(QStringLiteral("practiceMetricCard"));
+        card->setFrameShape(QFrame::StyledPanel);
+        card->setStyleSheet(QStringLiteral("QFrame#practiceMetricCard { border: 1px solid palette(mid); border-radius: 10px; padding: 8px 12px; }"));
+        auto *cardLayout = new QVBoxLayout(card);
+        cardLayout->setContentsMargins(8, 4, 8, 4);
+        auto *caption = new QLabel(name, card);
+        caption->setStyleSheet(QStringLiteral("color: palette(mid); border: none; padding: 0;"));
+        cardLayout->addWidget(caption);
+        cardLayout->addWidget(label);
+        metricsBar->addWidget(card, 1);
+    };
+    addMetricCard(wpmLabel_, QStringLiteral("Speed"));
+    addMetricCard(accuracyLabel_, QStringLiteral("Accuracy"));
+    addMetricCard(errorsLabel_, QStringLiteral("Errors"));
+    addMetricCard(timeLabel_, QStringLiteral("Time"));
 
     typingWidget_ = new LiveTypingWidget(this);
+    keyboardWidget_ = new KeyboardWidget(this);
+    keyboardGuidanceLabel_ = new QLabel(this);
+    keyboardGuidanceLabel_->setObjectName(QStringLiteral("practiceKeyboardGuidance"));
+    keyboardGuidanceLabel_->setAlignment(Qt::AlignCenter);
+    keyboardGuidanceLabel_->setWordWrap(true);
 
     summaryBox_ = new QGroupBox(QStringLiteral("Attempt Summary"), this);
+    summaryBox_->setStyleSheet(QStringLiteral(
+        "QGroupBox { border: 1px solid palette(mid); border-radius: 12px; "
+        "margin-top: 8px; padding: 10px; }"
+        "QGroupBox::title { subcontrol-origin: margin; left: 12px; padding: 0 4px; }"));
     auto *summaryLayout = new QVBoxLayout(summaryBox_);
     summaryLabel_ = new QLabel(summaryBox_);
     summaryLabel_->setWordWrap(true);
@@ -164,11 +206,14 @@ PracticeView::PracticeView(
     metricsTimer_->setInterval(100);
 
     rootLayout->addLayout(topBar);
+    rootLayout->addWidget(progressLine);
     rootLayout->addLayout(filterBar);
     rootLayout->addWidget(promptMetaLabel_);
     rootLayout->addWidget(adaptiveDrillBox_);
     rootLayout->addLayout(metricsBar);
     rootLayout->addWidget(typingWidget_, 1);
+    rootLayout->addWidget(keyboardWidget_);
+    rootLayout->addWidget(keyboardGuidanceLabel_);
     rootLayout->addWidget(summaryBox_);
     rootLayout->addLayout(historyBar);
 
@@ -191,6 +236,27 @@ PracticeView::PracticeView(
     connect(difficultyCombo_, &QComboBox::currentIndexChanged, this, &PracticeView::loadNextPrompt);
 
     connect(typingWidget_, &LiveTypingWidget::attemptUpdated, this, &PracticeView::onAttemptUpdated);
+    connect(typingWidget_, &LiveTypingWidget::attemptUpdated, this, [this, progressLine]() {
+        const auto& attempt = typingWidget_->attempt();
+        const int value = attempt && attempt->promptLength() > 0
+            ? static_cast<int>(100 * attempt->typedLength() / attempt->promptLength()) : 0;
+        progressLine->setValue(value);
+        const char32_t expected = typingWidget_->currentExpected();
+        keyboardWidget_->setTarget(expected);
+        if (expected == 0) {
+            keyboardGuidanceLabel_->setText(QStringLiteral("Practice passage"));
+        } else {
+            const auto& layout = application::KeyboardLayout::usQwerty();
+            const auto* key = layout.find(expected);
+            const QString keyName = key ? QString::fromUtf8(key->label) : QString::fromUcs4(&expected, 1);
+            keyboardGuidanceLabel_->setText(QStringLiteral("Next: %1 · %2")
+                .arg(keyName, QString::fromStdString(layout.fingerLabel(expected))));
+        }
+    });
+    connect(typingWidget_, &LiveTypingWidget::keyJudged, this,
+            [this](char32_t typed, char32_t, bool correct) {
+                correct ? keyboardWidget_->flashPressed(typed) : keyboardWidget_->flashWrong(typed);
+            });
     connect(typingWidget_, &LiveTypingWidget::attemptCompleted, this, &PracticeView::onAttemptCompleted);
     connect(metricsTimer_, &QTimer::timeout, this, &PracticeView::refreshLiveMetrics);
 

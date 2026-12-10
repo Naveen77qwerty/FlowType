@@ -2,12 +2,15 @@
 
 #include "domain/ScoreCalculator.h"
 #include "ui/LiveTypingWidget.h"
+#include "application/KeyboardLayout.h"
+#include "ui/KeyboardWidget.h"
 
 #include <QFont>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QListWidget>
 #include <QPushButton>
+#include <QProgressBar>
 #include <QStackedWidget>
 #include <QVBoxLayout>
 
@@ -63,8 +66,9 @@ TeachingView::TeachingView(
     : QWidget(parent),
       runner_(std::move(lessonRepository)),
       progressService_(std::move(progressService)) {
+    setMaximumWidth(720);
     auto *rootLayout = new QVBoxLayout(this);
-    rootLayout->setContentsMargins(20, 20, 20, 20);
+    rootLayout->setContentsMargins(32, 24, 32, 24);
     pages_ = new QStackedWidget(this);
     buildCoursePage();
     buildLessonPage();
@@ -129,8 +133,16 @@ void TeachingView::buildCoursePage() {
     lessonList_ = new QListWidget(coursePage_);
     lessonList_->setObjectName(QStringLiteral("lessonList"));
     lessonList_->setMinimumHeight(180);
+    lessonList_->setStyleSheet(QStringLiteral(
+        "QListWidget { background: palette(base); border: 1px solid palette(mid); "
+        "border-radius: 12px; padding: 6px; }"
+        "QListWidget::item { padding: 12px 10px; border-radius: 7px; }"
+        "QListWidget::item:selected { background: palette(highlight); color: palette(highlighted-text); }"));
     courseDetailsLabel_ = new QLabel(coursePage_);
     courseDetailsLabel_->setWordWrap(true);
+    courseDetailsLabel_->setStyleSheet(QStringLiteral(
+        "QLabel { background: palette(base); border: 1px solid palette(mid); "
+        "border-radius: 12px; padding: 14px; }"));
     startButton_ = new QPushButton(QStringLiteral("Start lesson"), coursePage_);
     startButton_->setObjectName(QStringLiteral("lessonStartButton"));
 
@@ -161,11 +173,21 @@ void TeachingView::buildLessonPage() {
     titleFont.setPointSize(17);
     titleFont.setBold(true);
     lessonTitleLabel_->setFont(titleFont);
+    lessonTitleLabel_->setObjectName(QStringLiteral("lessonTitleLabel"));
     screenProgressLabel_ = new QLabel(lessonPage_);
     topBar->addWidget(backButton);
     topBar->addWidget(lessonTitleLabel_);
     topBar->addStretch();
     topBar->addWidget(screenProgressLabel_);
+
+    progressLine_ = new QProgressBar(lessonPage_);
+    progressLine_->setObjectName(QStringLiteral("lessonProgressLine"));
+    progressLine_->setTextVisible(false);
+    progressLine_->setFixedHeight(4);
+    progressLine_->setRange(0, 100);
+    progressLine_->setStyleSheet(QStringLiteral(
+        "QProgressBar { border: 0; border-radius: 2px; background: palette(mid); }"
+        "QProgressBar::chunk { border-radius: 2px; background: palette(highlight); }"));
 
     lessonGuidanceLabel_ = new QLabel(lessonPage_);
     lessonGuidanceLabel_->setWordWrap(true);
@@ -176,17 +198,33 @@ void TeachingView::buildLessonPage() {
 
     screenContentStack_ = new QStackedWidget(lessonPage_);
     instructionPanelLabel_ = new QLabel(screenContentStack_);
+    instructionPanelLabel_->setStyleSheet(QStringLiteral(
+        "QLabel { background: palette(base); border: 1px solid palette(mid); "
+        "border-radius: 14px; padding: 20px; }"));
     instructionPanelLabel_->setWordWrap(true);
     typingWidget_ = new LiveTypingWidget(screenContentStack_);
     typingWidget_->setObjectName(QStringLiteral("lessonTypingWidget"));
     reflectionLabel_ = new QLabel(screenContentStack_);
     reflectionLabel_->setWordWrap(true);
+    reflectionLabel_->setStyleSheet(QStringLiteral(
+        "QLabel { background: palette(base); border: 1px solid palette(mid); "
+        "border-radius: 14px; padding: 20px; }"));
     screenContentStack_->addWidget(instructionPanelLabel_);
     screenContentStack_->addWidget(typingWidget_);
     screenContentStack_->addWidget(reflectionLabel_);
+    keyboardWidget_ = new KeyboardWidget(lessonPage_);
+    keyboardWidget_->setVisible(false);
+    keyboardGuidanceLabel_ = new QLabel(lessonPage_);
+    keyboardGuidanceLabel_->setObjectName(QStringLiteral("lessonKeyboardGuidance"));
+    keyboardGuidanceLabel_->setAlignment(Qt::AlignCenter);
+    keyboardGuidanceLabel_->setWordWrap(true);
 
     screenFeedbackLabel_ = new QLabel(lessonPage_);
     screenFeedbackLabel_->setWordWrap(true);
+    screenFeedbackLabel_->setObjectName(QStringLiteral("lessonResultFeedback"));
+    screenFeedbackLabel_->setStyleSheet(QStringLiteral(
+        "QLabel { background: palette(base); border: 1px solid palette(mid); "
+        "border-radius: 12px; padding: 10px 14px; }"));
 
     auto *actions = new QHBoxLayout();
     pauseButton_ = new QPushButton(QStringLiteral("Pause"), lessonPage_);
@@ -201,10 +239,13 @@ void TeachingView::buildLessonPage() {
     actions->addWidget(continueButton_);
 
     layout->addLayout(topBar);
+    layout->addWidget(progressLine_);
     layout->addWidget(lessonGuidanceLabel_);
     layout->addWidget(fingerGuidanceLabel_);
     layout->addWidget(screenInstructionLabel_);
     layout->addWidget(screenContentStack_, 1);
+    layout->addWidget(keyboardWidget_);
+    layout->addWidget(keyboardGuidanceLabel_);
     layout->addWidget(screenFeedbackLabel_);
     layout->addLayout(actions);
 
@@ -216,6 +257,26 @@ void TeachingView::buildLessonPage() {
     connect(backButton, &QPushButton::clicked, this, &TeachingView::returnToCourseList);
     connect(typingWidget_, &LiveTypingWidget::attemptCompleted,
             this, &TeachingView::onTypingScreenCompleted);
+    connect(typingWidget_, &LiveTypingWidget::attemptUpdated, this, [this]() {
+        const auto& attempt = typingWidget_->attempt();
+        progressLine_->setValue(attempt && attempt->promptLength() > 0
+            ? static_cast<int>(100 * attempt->typedLength() / attempt->promptLength()) : 0);
+        const char32_t expected = typingWidget_->currentExpected();
+        keyboardWidget_->setTarget(expected);
+        if (expected == 0) {
+            keyboardGuidanceLabel_->setText(QStringLiteral("Passage complete"));
+        } else {
+            const auto& layout = application::KeyboardLayout::usQwerty();
+            const auto* key = layout.find(expected);
+            const QString keyName = key ? QString::fromStdString(key->label) : QString::fromUcs4(&expected, 1);
+            keyboardGuidanceLabel_->setText(QStringLiteral("Next: %1 · %2")
+                .arg(keyName, QString::fromStdString(layout.fingerLabel(expected))));
+        }
+    });
+    connect(typingWidget_, &LiveTypingWidget::keyJudged, this,
+            [this](char32_t typed, char32_t, bool correct) {
+                correct ? keyboardWidget_->flashPressed(typed) : keyboardWidget_->flashWrong(typed);
+            });
 }
 
 void TeachingView::buildCompletionPage() {
@@ -271,6 +332,10 @@ void TeachingView::populateLessons(const std::string& selectedLessonId) {
             state = QStringLiteral("Complete · %1 attempts · best %2%")
                         .arg(progress->attempts)
                         .arg(QString::number(progress->bestAccuracy, 'f', 0));
+            const int stars = progress->bestAccuracy >= 98.0 ? 3 :
+                              progress->bestAccuracy >= 95.0 ? 2 :
+                              progress->bestAccuracy >= lesson.completion.minimumAccuracyPercent ? 1 : 0;
+            state += QStringLiteral(" · %1/3 stars").arg(stars);
         } else if (unlocked) {
             state = QStringLiteral("Ready");
         }
@@ -426,17 +491,20 @@ void TeachingView::onTypingScreenCompleted() {
     const double threshold = lesson->completion.minimumAccuracyPercent;
     if (metrics.accuracy >= threshold) {
         screenFeedbackLabel_->setText(
-            QStringLiteral("Screen complete — %1% accuracy. Continue when you're ready.")
-                .arg(QString::number(metrics.accuracy, 'f', 1)));
+            QStringLiteral("Screen complete · %1 WPM · %2% accuracy · %3 errors. Continue when you're ready.")
+                .arg(QString::number(metrics.wpm, 'f', 1),
+                     QString::number(metrics.accuracy, 'f', 1))
+                .arg(metrics.incorrectCharacters));
         continueButton_->setEnabled(true);
         const bool lastScreen = runner_.currentScreenIndex() + 1 == lesson->screens.size();
         continueButton_->setText(lastScreen ? QStringLiteral("Finish lesson")
                                             : QStringLiteral("Next screen"));
     } else {
         screenFeedbackLabel_->setText(
-            QStringLiteral("You reached %1% accuracy. This screen needs %2%. Restart it and try again.")
-                .arg(QString::number(metrics.accuracy, 'f', 1),
-                     QString::number(threshold, 'f', 0)));
+            QStringLiteral("You reached %1% accuracy with %2 errors. This screen needs %3%. Restart it and try again.")
+                .arg(QString::number(metrics.accuracy, 'f', 1))
+                .arg(metrics.incorrectCharacters)
+                .arg(QString::number(threshold, 'f', 0)));
         continueButton_->setEnabled(false);
     }
     pauseButton_->setEnabled(false);
@@ -456,6 +524,7 @@ void TeachingView::renderCurrentScreen() {
     if (!lesson || !screen) {
         return;
     }
+    progressLine_->setValue(0);
     if (screen->kind != domain::LessonScreenKind::Typing) {
         typingWidget_->setPaused(false);
         typingWidget_->setPrompt(QString());
@@ -468,6 +537,7 @@ void TeachingView::renderCurrentScreen() {
             .arg(lesson->screens.size())
             .arg(screenKindLabel(screen->kind)));
     lessonGuidanceLabel_->setText(QString::fromStdString(lesson->instruction));
+    keyboardWidget_->setLessonKeys(lesson->targetKeys);
     fingerGuidanceLabel_->setText(
         QStringLiteral("Hand and finger guidance: %1")
             .arg(QString::fromStdString(lesson->fingerGuidance)));
@@ -485,19 +555,28 @@ void TeachingView::renderCurrentScreen() {
 
     switch (screen->kind) {
         case domain::LessonScreenKind::Instruction:
+            keyboardWidget_->setVisible(false);
+            keyboardGuidanceLabel_->setVisible(false);
+            keyboardWidget_->setTarget(0);
             screenInstructionLabel_->setVisible(false);
             screenContentStack_->setCurrentWidget(instructionPanelLabel_);
             continueButton_->setFocus(Qt::OtherFocusReason);
             break;
         case domain::LessonScreenKind::Typing:
+            keyboardWidget_->setVisible(true);
+            keyboardGuidanceLabel_->setVisible(true);
             screenInstructionLabel_->setVisible(true);
             screenContentStack_->setCurrentWidget(typingWidget_);
             typingWidget_->setPrompt(QString::fromStdString(screen->text));
+            keyboardWidget_->setTarget(typingWidget_->currentExpected());
             typingWidget_->setFocus(Qt::OtherFocusReason);
             continueButton_->setVisible(true);
             continueButton_->setEnabled(false);
             break;
         case domain::LessonScreenKind::Reflection:
+            keyboardWidget_->setVisible(false);
+            keyboardGuidanceLabel_->setVisible(false);
+            keyboardWidget_->setTarget(0);
             screenInstructionLabel_->setVisible(false);
             screenContentStack_->setCurrentWidget(reflectionLabel_);
             continueButton_->setFocus(Qt::OtherFocusReason);
@@ -526,6 +605,10 @@ void TeachingView::showCompletionPage() {
                                       .arg(QString::number(progress->bestAccuracy, 'f', 1))
                                       .arg(QString::number(progress->latestAccuracy, 'f', 1))
                                 : QStringLiteral("Lesson complete.");
+    const double bestAccuracy = progress ? progress->bestAccuracy : runner_.lessonAccuracy();
+    const int stars = bestAccuracy >= 98.0 ? 3 : bestAccuracy >= 95.0 ? 2 :
+                      bestAccuracy >= lesson->completion.minimumAccuracyPercent ? 1 : 0;
+    savedProgress += QStringLiteral(" · %1 of 3 stars").arg(stars);
     if (!saveResult.ok) {
         savedProgress += QStringLiteral("\nProgress save warning: %1")
                              .arg(QString::fromStdString(saveResult.errorMessage));

@@ -19,6 +19,7 @@ SettingsView::SettingsView(
     : QWidget(parent),
       progressService_(std::move(progressService)) {
     setObjectName(QStringLiteral("settingsView"));
+    setMaximumWidth(720);
 
     auto *layout = new QVBoxLayout(this);
     auto *header = new QHBoxLayout();

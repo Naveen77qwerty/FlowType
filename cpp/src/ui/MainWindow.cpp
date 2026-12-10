@@ -6,6 +6,7 @@
 #include "infrastructure/JsonPracticeContentRepository.h"
 #include "infrastructure/JsonProgressRepository.h"
 #include "ui/LiveTypingWidget.h"
+#include "ui/KeyboardWidget.h"
 #include "ui/SettingsView.h"
 #include "ui/PracticeView.h"
 #include "ui/TeachingView.h"
@@ -16,6 +17,7 @@
 #include <QFileInfo>
 #include <QFont>
 #include <QGroupBox>
+#include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
@@ -75,15 +77,22 @@ MainWindow::MainWindow(
       progressService_(std::move(progressService)),
       standardPalette_(QApplication::palette()) {
     setWindowTitle(QStringLiteral("FlowType"));
-    resize(860, 560);
-    setMinimumSize(600, 420);
+    resize(960, 700);
+    setMinimumSize(720, 560);
 
     stack_ = new QStackedWidget(this);
 
     homePage_ = new QWidget(stack_);
-    auto *rootLayout = new QVBoxLayout(homePage_);
-    rootLayout->setContentsMargins(32, 32, 32, 32);
+    auto *homeOuterLayout = new QHBoxLayout(homePage_);
+    homeOuterLayout->setContentsMargins(32, 28, 32, 28);
+    auto *homeContent = new QWidget(homePage_);
+    homeContent->setMaximumWidth(720);
+    auto *rootLayout = new QVBoxLayout(homeContent);
+    rootLayout->setContentsMargins(0, 0, 0, 0);
     rootLayout->setSpacing(20);
+    homeOuterLayout->addStretch();
+    homeOuterLayout->addWidget(homeContent, 0, Qt::AlignVCenter);
+    homeOuterLayout->addStretch();
 
     auto *titleLabel = new QLabel(QStringLiteral("FlowType"), homePage_);
     titleLabel->setObjectName(QStringLiteral("homeTitleLabel"));
@@ -101,23 +110,44 @@ MainWindow::MainWindow(
     auto *modesRow = new QHBoxLayout();
     modesRow->setSpacing(16);
 
-    auto *practiceBox = new QGroupBox(QStringLiteral("Practice Mode"), homePage_);
+    auto *practiceBox = new QFrame(homeContent);
+    practiceBox->setObjectName(QStringLiteral("homePracticeCard"));
+    practiceBox->setFrameShape(QFrame::StyledPanel);
+    practiceBox->setStyleSheet(QStringLiteral("QFrame#homePracticeCard { background: palette(base); border: 1px solid palette(mid); border-radius: 14px; }"));
     auto *practiceLayout = new QVBoxLayout(practiceBox);
+    auto *practiceTitle = new QLabel(QStringLiteral("Practice"), practiceBox);
+    QFont cardTitleFont = practiceTitle->font();
+    cardTitleFont.setPointSize(15);
+    cardTitleFont.setBold(true);
+    practiceTitle->setFont(cardTitleFont);
+    practiceLayout->addWidget(practiceTitle);
     practiceLayout->addWidget(new QLabel(
         QStringLiteral("Varied typing passages with immediate character-level feedback."),
         practiceBox));
+    auto *practiceShortcut = new QLabel(QStringLiteral("Shortcut · Alt + P"), practiceBox);
+    practiceLayout->addWidget(practiceShortcut);
     auto *practiceButton = new QPushButton(QStringLiteral("Start Practice (Alt+P)"), practiceBox);
+    practiceButton->setMinimumHeight(44);
     practiceButton->setObjectName(QStringLiteral("homePracticeButton"));
     practiceButton->setAccessibleName(QStringLiteral("Start Practice, Alt plus P"));
     practiceLayout->addWidget(practiceButton);
     practiceLayout->addStretch();
 
-    auto *teachingBox = new QGroupBox(QStringLiteral("Teaching Mode"), homePage_);
+    auto *teachingBox = new QFrame(homeContent);
+    teachingBox->setObjectName(QStringLiteral("homeTeachingCard"));
+    teachingBox->setFrameShape(QFrame::StyledPanel);
+    teachingBox->setStyleSheet(QStringLiteral("QFrame#homeTeachingCard { background: palette(base); border: 1px solid palette(mid); border-radius: 14px; }"));
     auto *teachingLayout = new QVBoxLayout(teachingBox);
+    auto *teachingTitle = new QLabel(QStringLiteral("Teaching"), teachingBox);
+    teachingTitle->setFont(cardTitleFont);
+    teachingLayout->addWidget(teachingTitle);
     teachingLayout->addWidget(new QLabel(
         QStringLiteral("Short lessons with hand placement guidance and focused typing practice."),
         teachingBox));
+    auto *teachingShortcut = new QLabel(QStringLiteral("Shortcut · Alt + T"), teachingBox);
+    teachingLayout->addWidget(teachingShortcut);
     auto *teachingButton = new QPushButton(QStringLiteral("Start Teaching (Alt+T)"), teachingBox);
+    teachingButton->setMinimumHeight(44);
     teachingButton->setObjectName(QStringLiteral("homeTeachingButton"));
     teachingButton->setAccessibleName(QStringLiteral("Start Teaching, Alt plus T"));
     teachingLayout->addWidget(teachingButton);
@@ -166,7 +196,7 @@ MainWindow::MainWindow(
     stack_->addWidget(teachingView_);
     stack_->addWidget(settingsView_);
 
-    auto *settingsButton = new QPushButton(QStringLiteral("Accessibility & Settings (Alt+S)"), homePage_);
+    auto *settingsButton = new QPushButton(QStringLiteral("Accessibility & Settings (Alt+S)"), homeContent);
     settingsButton->setObjectName(QStringLiteral("homeSettingsButton"));
     settingsButton->setAccessibleName(QStringLiteral("Accessibility and settings, Alt plus S"));
 
@@ -270,6 +300,14 @@ void MainWindow::applyPreferences() {
         preferences.showCharacterFeedback, preferences.soundEnabled, preferences.highContrast);
     teachingView_->typingWidget()->setAccessibilityPreferences(
         preferences.showCharacterFeedback, preferences.soundEnabled, preferences.highContrast);
+    if (auto *practiceKeyboard = practiceView_->findChild<typing::ui::KeyboardWidget *>(
+            QStringLiteral("onScreenKeyboard"))) {
+        practiceKeyboard->setHighContrast(preferences.highContrast);
+    }
+    if (auto *teachingKeyboard = teachingView_->findChild<typing::ui::KeyboardWidget *>(
+            QStringLiteral("onScreenKeyboard"))) {
+        teachingKeyboard->setHighContrast(preferences.highContrast);
+    }
 }
 
 void MainWindow::navigateBack() {

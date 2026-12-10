@@ -11,11 +11,13 @@
 class QLabel;
 class QListWidget;
 class QPushButton;
+class QProgressBar;
 class QStackedWidget;
 
 namespace typing::ui {
 
 class LiveTypingWidget;
+class KeyboardWidget;
 
 /// Course selection and guided screen flow for Teaching mode.
 class TeachingView final : public QWidget {
@@ -81,6 +83,9 @@ private:
     QLabel *instructionPanelLabel_ = nullptr;
     QLabel *reflectionLabel_ = nullptr;
     LiveTypingWidget *typingWidget_ = nullptr;
+    KeyboardWidget *keyboardWidget_ = nullptr;
+    QLabel *keyboardGuidanceLabel_ = nullptr;
+    QProgressBar *progressLine_ = nullptr;
     QPushButton *pauseButton_ = nullptr;
     QPushButton *restartButton_ = nullptr;
     QPushButton *continueButton_ = nullptr;

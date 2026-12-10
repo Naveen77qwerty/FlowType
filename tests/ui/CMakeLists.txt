@@ -29,6 +29,8 @@ add_executable(practice_view_tests
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/LiveTypingWidget.h
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/PracticeView.cpp
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/PracticeView.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/KeyboardWidget.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/KeyboardWidget.h
 )
 
 target_include_directories(practice_view_tests
@@ -55,6 +57,8 @@ add_executable(teaching_view_tests
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/LiveTypingWidget.h
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/TeachingView.cpp
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/TeachingView.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/KeyboardWidget.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/KeyboardWidget.h
 )
 
 target_include_directories(teaching_view_tests
@@ -118,6 +122,8 @@ add_executable(main_window_accessibility_tests
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/LiveTypingWidget.h
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/SettingsView.cpp
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/SettingsView.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/KeyboardWidget.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/KeyboardWidget.h
 )
 
 target_include_directories(main_window_accessibility_tests

@@ -12,6 +12,7 @@ class QFocusEvent;
 class QInputMethodEvent;
 class QKeyEvent;
 class QLabel;
+class QTimer;
 class QTextEdit;
 
 namespace typing::ui {
@@ -44,10 +45,12 @@ public:
     }
 
     [[nodiscard]] QString lastNotice() const;
+    [[nodiscard]] char32_t currentExpected() const noexcept;
 
 signals:
     void attemptUpdated();
     void attemptCompleted();
+    void keyJudged(char32_t typed, char32_t expected, bool correct);
 
 protected:
     void keyPressEvent(QKeyEvent *event) override;
@@ -61,13 +64,16 @@ private:
     void renderPrompt();
     void updateStatusBanner(const QString &notice = {});
     void applyCommittedText(const QString &text);
+    void pauseIfIdle();
 
     QTextEdit *promptDisplay_ = nullptr;
     QLabel *statusBanner_ = nullptr;
     QLabel *statusLegendLabel_ = nullptr;
+    QTimer *idlePauseTimer_ = nullptr;
     QString currentPrompt_;
     std::optional<domain::Attempt> attempt_;
     bool inputPaused_ = false;
+    bool idlePaused_ = false;
     bool showCharacterFeedback_ = true;
     bool soundEnabled_ = false;
     bool highContrast_ = false;

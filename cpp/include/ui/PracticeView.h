@@ -23,6 +23,7 @@ class QTimer;
 namespace typing::ui {
 
 class LiveTypingWidget;
+class KeyboardWidget;
 
 /// Practice mode screen: category/difficulty selection, live scoring metrics,
 /// live typing widget, completion summary, and local progress integration.
@@ -97,6 +98,8 @@ private:
     QLabel *timeLabel_ = nullptr;
 
     LiveTypingWidget *typingWidget_ = nullptr;
+    KeyboardWidget *keyboardWidget_ = nullptr;
+    QLabel *keyboardGuidanceLabel_ = nullptr;
 
     QGroupBox *summaryBox_ = nullptr;
     QLabel *summaryLabel_ = nullptr;

@@ -12,6 +12,7 @@
 #include <QTextCharFormat>
 #include <QTextCursor>
 #include <QTextEdit>
+#include <QTimer>
 #include <QVBoxLayout>
 
 #include <string>
@@ -72,8 +73,8 @@ LiveTypingWidget::LiveTypingWidget(QWidget *parent)
     statusBanner_->setAccessibleName(QStringLiteral("Live typing status"));
     statusBanner_->setWordWrap(true);
     statusLegendLabel_ = new QLabel(
-        QStringLiteral("Status key: underlined = correct; crossed wave underline = incorrect; "
-                       "dashed underline = current; plain = upcoming."), this);
+        QStringLiteral("Underlined = correct · crossed underline = incorrect · "
+                       "dashed underline = next · plain = upcoming."), this);
     statusLegendLabel_->setObjectName(QStringLiteral("typingStatusLegend"));
     statusLegendLabel_->setAccessibleName(QStringLiteral("Typing status key"));
     statusLegendLabel_->setWordWrap(true);
@@ -82,11 +83,18 @@ LiveTypingWidget::LiveTypingWidget(QWidget *parent)
     layout->addWidget(statusLegendLabel_);
     layout->addWidget(statusBanner_);
 
+    idlePauseTimer_ = new QTimer(this);
+    idlePauseTimer_->setSingleShot(true);
+    idlePauseTimer_->setInterval(6000);
+    connect(idlePauseTimer_, &QTimer::timeout, this, &LiveTypingWidget::pauseIfIdle);
+
     updateStatusBanner();
 }
 
 void LiveTypingWidget::setPrompt(const QString &promptText) {
+    idlePauseTimer_->stop();
     inputPaused_ = false;
+    idlePaused_ = false;
     lastInputNotice_.clear();
     currentPrompt_ = promptText;
     if (currentPrompt_.isEmpty()) {
@@ -115,15 +123,19 @@ void LiveTypingWidget::setPaused(bool paused) {
     }
 
     if (paused) {
+        idlePauseTimer_->stop();
         if (attempt_->state() == domain::AttemptState::InProgress) {
             attempt_->pause();
         }
+        idlePaused_ = false;
         inputPaused_ = true;
     } else {
         if (attempt_->state() == domain::AttemptState::Paused) {
             attempt_->resume();
         }
+        idlePaused_ = false;
         inputPaused_ = false;
+        idlePauseTimer_->start();
     }
     updateStatusBanner();
     emit attemptUpdated();
@@ -142,6 +154,13 @@ void LiveTypingWidget::setAccessibilityPreferences(
 
 QString LiveTypingWidget::lastNotice() const {
     return statusBanner_->text();
+}
+
+char32_t LiveTypingWidget::currentExpected() const noexcept {
+    if (!attempt_.has_value() || attempt_->isComplete()) return 0;
+    const auto prompt = currentPrompt_.toUcs4();
+    const auto position = static_cast<qsizetype>(attempt_->typedLength());
+    return position >= 0 && position < prompt.size() ? prompt.at(position) : 0;
 }
 
 void LiveTypingWidget::keyPressEvent(QKeyEvent *event) {
@@ -207,15 +226,21 @@ void LiveTypingWidget::applyCommittedText(const QString &text) {
             break;
         }
         const char32_t expected = targetCodePoints.at(static_cast<qsizetype>(position));
+        if (idlePaused_) {
+            attempt_->resume();
+            idlePaused_ = false;
+        }
         if (attempt_->applyInput(cp)) {
             changed = true;
             const QString typedCharacter = QString::fromUcs4(&cp, 1);
             if (cp == expected) {
                 lastInputNotice_ = QStringLiteral("Correct: typed %1.").arg(typedCharacter);
+                emit keyJudged(cp, expected, true);
             } else {
                 const QString expectedCharacter = QString::fromUcs4(&expected, 1);
                 lastInputNotice_ = QStringLiteral("Incorrect: typed %1; expected %2.")
                                        .arg(typedCharacter, expectedCharacter);
+                emit keyJudged(cp, expected, false);
                 if (soundEnabled_) {
                     QApplication::beep();
                 }
@@ -224,6 +249,11 @@ void LiveTypingWidget::applyCommittedText(const QString &text) {
     }
 
     if (changed) {
+        if (attempt_->state() == domain::AttemptState::InProgress && !inputPaused_) {
+            idlePauseTimer_->start();
+        } else {
+            idlePauseTimer_->stop();
+        }
         renderPrompt();
         updateStatusBanner(lastInputNotice_);
         emit attemptUpdated();
@@ -350,7 +380,7 @@ void LiveTypingWidget::renderPrompt() {
                                     ? pal.color(QPalette::Highlight).name()
                                     : pal.color(QPalette::Mid).name();
     promptDisplay_->setStyleSheet(
-        QStringLiteral("QTextEdit { border: 2px solid %1; border-radius: 6px; padding: 10px; }")
+        QStringLiteral("QTextEdit { border: 2px solid %1; border-radius: 14px; padding: 10px; }")
             .arg(borderColor));
 }
 
@@ -365,6 +395,10 @@ void LiveTypingWidget::updateStatusBanner(const QString &notice) {
     }
     if (inputPaused_) {
         statusBanner_->setText(QStringLiteral("Paused. Press Resume to continue this screen."));
+        return;
+    }
+    if (idlePaused_) {
+        statusBanner_->setText(QStringLiteral("Paused after 6 seconds · start typing to continue."));
         return;
     }
     if (attempt_->isComplete()) {
@@ -385,6 +419,18 @@ void LiveTypingWidget::updateStatusBanner(const QString &notice) {
     statusBanner_->setText(
         QStringLiteral("Focused — type directly. Correct and incorrect keys are also named here; "
                        "Backspace corrects."));
+}
+
+void LiveTypingWidget::pauseIfIdle() {
+    if (!attempt_.has_value() || inputPaused_ || attempt_->isComplete() ||
+        attempt_->state() != domain::AttemptState::InProgress) {
+        return;
+    }
+    idlePaused_ = attempt_->pause();
+    if (idlePaused_) {
+        updateStatusBanner();
+        emit attemptUpdated();
+    }
 }
 
 }  // namespace typing::ui

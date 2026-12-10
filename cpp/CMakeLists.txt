@@ -18,6 +18,7 @@ target_compile_features(typing_domain PUBLIC cxx_std_20)
 
 add_library(typing_application STATIC
     src/application/AdaptivePracticeGenerator.cpp
+    src/application/KeyboardLayout.cpp
     src/application/KeyErrorAnalyzer.cpp
     src/application/LessonRunner.cpp
     src/application/PracticeContentPool.cpp
@@ -25,6 +26,7 @@ add_library(typing_application STATIC
     include/application/AdaptivePracticeGenerator.h
     include/application/ContentRepository.h
     include/application/KeyErrorAnalyzer.h
+    include/application/KeyboardLayout.h
     include/application/LessonRepository.h
     include/application/LessonRunner.h
     include/application/ProgressRepository.h
@@ -52,14 +54,17 @@ target_compile_features(typing_infrastructure PUBLIC cxx_std_20)
 qt_add_executable(flowtype
     src/app/main.cpp
     src/ui/LiveTypingWidget.cpp
+    src/ui/KeyboardWidget.cpp
     src/ui/MainWindow.cpp
     src/ui/PracticeView.cpp
     src/ui/SettingsView.cpp
     src/ui/TeachingView.cpp
     include/ui/LiveTypingWidget.h
+    include/ui/KeyboardWidget.h
     include/ui/MainWindow.h
     include/ui/PracticeView.h
     include/ui/SettingsView.h
+    include/ui/Theme.h
     include/ui/TeachingView.h
 )
 
