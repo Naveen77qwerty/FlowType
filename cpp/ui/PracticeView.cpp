@@ -50,6 +50,7 @@ PracticeView::PracticeView(
 
     auto *topBar = new QHBoxLayout();
     backButton_ = new QPushButton(QStringLiteral("Back"), this);
+    backButton_->setObjectName(QStringLiteral("practiceBackButton"));
     auto *heading = new QLabel(QStringLiteral("Practice Mode"), this);
     QFont headingFont = heading->font();
     headingFont.setPointSize(16);
@@ -139,7 +140,9 @@ PracticeView::PracticeView(
 
     auto *summaryButtons = new QHBoxLayout();
     summaryRetryButton_ = new QPushButton(QStringLiteral("Retry Prompt"), summaryBox_);
+    summaryRetryButton_->setObjectName(QStringLiteral("summaryRetryButton"));
     summaryNewPromptButton_ = new QPushButton(QStringLiteral("New Prompt"), summaryBox_);
+    summaryNewPromptButton_->setObjectName(QStringLiteral("summaryNewPromptButton"));
     summaryButtons->addWidget(summaryRetryButton_);
     summaryButtons->addWidget(summaryNewPromptButton_);
     summaryButtons->addStretch();
@@ -190,6 +193,18 @@ PracticeView::PracticeView(
     connect(typingWidget_, &LiveTypingWidget::attemptUpdated, this, &PracticeView::onAttemptUpdated);
     connect(typingWidget_, &LiveTypingWidget::attemptCompleted, this, &PracticeView::onAttemptCompleted);
     connect(metricsTimer_, &QTimer::timeout, this, &PracticeView::refreshLiveMetrics);
+
+    QWidget::setTabOrder(backButton_, categoryCombo_);
+    QWidget::setTabOrder(categoryCombo_, difficultyCombo_);
+    QWidget::setTabOrder(difficultyCombo_, restartButton_);
+    QWidget::setTabOrder(restartButton_, newPromptButton_);
+    QWidget::setTabOrder(newPromptButton_, adaptiveRecommendButton_);
+    QWidget::setTabOrder(adaptiveRecommendButton_, adaptiveStartButton_);
+    QWidget::setTabOrder(adaptiveStartButton_, adaptiveDismissButton_);
+    QWidget::setTabOrder(adaptiveDismissButton_, typingWidget_);
+    QWidget::setTabOrder(typingWidget_, summaryRetryButton_);
+    QWidget::setTabOrder(summaryRetryButton_, summaryNewPromptButton_);
+    QWidget::setTabOrder(summaryNewPromptButton_, clearHistoryButton_);
 
     refreshHistorySummary();
     loadNextPrompt();

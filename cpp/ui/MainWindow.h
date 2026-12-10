@@ -1,30 +1,46 @@
 #pragma once
 
 #include <QMainWindow>
+#include <QPalette>
+
+#include <memory>
 
 class QCloseEvent;
 class QLabel;
 class QStackedWidget;
 
+namespace typing::application {
+class ProgressService;
+}
+
 namespace typing::ui {
 class PracticeView;
 class TeachingView;
+class SettingsView;
 }
 
 class MainWindow final : public QMainWindow {
     Q_OBJECT
 
 public:
-    explicit MainWindow(QWidget *parent = nullptr);
+    explicit MainWindow(
+        QWidget *parent = nullptr,
+        std::shared_ptr<typing::application::ProgressService> progressService = {});
     ~MainWindow() override = default;
 
 protected:
     void closeEvent(QCloseEvent *event) override;
 
 private:
+    void applyPreferences();
+    void navigateBack();
+
     QStackedWidget *stack_ = nullptr;
     QWidget *homePage_ = nullptr;
     typing::ui::PracticeView *practiceView_ = nullptr;
     typing::ui::TeachingView *teachingView_ = nullptr;
+    typing::ui::SettingsView *settingsView_ = nullptr;
+    std::shared_ptr<typing::application::ProgressService> progressService_;
+    QPalette standardPalette_;
     QLabel *homeStatusLabel_ = nullptr;
 };

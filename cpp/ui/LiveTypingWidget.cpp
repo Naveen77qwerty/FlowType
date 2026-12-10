@@ -1,6 +1,7 @@
 #include "ui/LiveTypingWidget.h"
 
 #include <QFocusEvent>
+#include <QApplication>
 #include <QFont>
 #include <QInputMethodEvent>
 #include <QKeyEvent>
@@ -31,8 +32,6 @@ bool isNavigationOrControlKey(int key) {
         case Qt::Key_PageDown:
         case Qt::Key_Insert:
         case Qt::Key_Delete:
-        case Qt::Key_Tab:
-        case Qt::Key_Backtab:
         case Qt::Key_Escape:
         case Qt::Key_Return:
         case Qt::Key_Enter:
@@ -48,6 +47,9 @@ LiveTypingWidget::LiveTypingWidget(QWidget *parent)
     : QWidget(parent) {
     setFocusPolicy(Qt::StrongFocus);
     setAttribute(Qt::WA_InputMethodEnabled, true);
+    setAccessibleName(QStringLiteral("Typing passage input"));
+    setAccessibleDescription(
+        QStringLiteral("Type the passage one character at a time. Backspace corrects the previous character."));
 
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -67,9 +69,17 @@ LiveTypingWidget::LiveTypingWidget(QWidget *parent)
     promptDisplay_->setFont(monoFont);
 
     statusBanner_ = new QLabel(this);
+    statusBanner_->setAccessibleName(QStringLiteral("Live typing status"));
     statusBanner_->setWordWrap(true);
+    statusLegendLabel_ = new QLabel(
+        QStringLiteral("Status key: underlined = correct; crossed wave underline = incorrect; "
+                       "dashed underline = current; plain = upcoming."), this);
+    statusLegendLabel_->setObjectName(QStringLiteral("typingStatusLegend"));
+    statusLegendLabel_->setAccessibleName(QStringLiteral("Typing status key"));
+    statusLegendLabel_->setWordWrap(true);
 
     layout->addWidget(promptDisplay_, 1);
+    layout->addWidget(statusLegendLabel_);
     layout->addWidget(statusBanner_);
 
     updateStatusBanner();
@@ -77,6 +87,7 @@ LiveTypingWidget::LiveTypingWidget(QWidget *parent)
 
 void LiveTypingWidget::setPrompt(const QString &promptText) {
     inputPaused_ = false;
+    lastInputNotice_.clear();
     currentPrompt_ = promptText;
     if (currentPrompt_.isEmpty()) {
         attempt_.reset();
@@ -118,6 +129,17 @@ void LiveTypingWidget::setPaused(bool paused) {
     emit attemptUpdated();
 }
 
+void LiveTypingWidget::setAccessibilityPreferences(
+    bool showCharacterFeedback,
+    bool soundEnabled,
+    bool highContrast) {
+    showCharacterFeedback_ = showCharacterFeedback;
+    soundEnabled_ = soundEnabled;
+    highContrast_ = highContrast;
+    statusLegendLabel_->setVisible(showCharacterFeedback_);
+    renderPrompt();
+}
+
 QString LiveTypingWidget::lastNotice() const {
     return statusBanner_->text();
 }
@@ -139,10 +161,16 @@ void LiveTypingWidget::keyPressEvent(QKeyEvent *event) {
         return;
     }
 
+    if (event->key() == Qt::Key_Tab || event->key() == Qt::Key_Backtab) {
+        QWidget::keyPressEvent(event);
+        return;
+    }
+
     if (event->key() == Qt::Key_Backspace) {
         if (attempt_->backspace()) {
+            lastInputNotice_ = QStringLiteral("Backspace: the previous character was removed.");
             renderPrompt();
-            updateStatusBanner();
+            updateStatusBanner(lastInputNotice_);
             emit attemptUpdated();
         }
         event->accept();
@@ -162,26 +190,47 @@ void LiveTypingWidget::keyPressEvent(QKeyEvent *event) {
         return;
     }
 
+    applyCommittedText(text);
+    event->accept();
+}
+
+void LiveTypingWidget::applyCommittedText(const QString &text) {
     const auto ucs4 = text.toUcs4();
     bool changed = false;
+    const auto targetCodePoints = currentPrompt_.toUcs4();
     for (char32_t cp : ucs4) {
         if (cp < 0x20U) {
             continue;
         }
+        const std::size_t position = attempt_->typedLength();
+        if (position >= static_cast<std::size_t>(targetCodePoints.size())) {
+            break;
+        }
+        const char32_t expected = targetCodePoints.at(static_cast<qsizetype>(position));
         if (attempt_->applyInput(cp)) {
             changed = true;
+            const QString typedCharacter = QString::fromUcs4(&cp, 1);
+            if (cp == expected) {
+                lastInputNotice_ = QStringLiteral("Correct: typed %1.").arg(typedCharacter);
+            } else {
+                const QString expectedCharacter = QString::fromUcs4(&expected, 1);
+                lastInputNotice_ = QStringLiteral("Incorrect: typed %1; expected %2.")
+                                       .arg(typedCharacter, expectedCharacter);
+                if (soundEnabled_) {
+                    QApplication::beep();
+                }
+            }
         }
     }
 
     if (changed) {
         renderPrompt();
-        updateStatusBanner();
+        updateStatusBanner(lastInputNotice_);
         emit attemptUpdated();
         if (attempt_->isComplete()) {
             emit attemptCompleted();
         }
     }
-    event->accept();
 }
 
 void LiveTypingWidget::inputMethodEvent(QInputMethodEvent *event) {
@@ -197,24 +246,7 @@ void LiveTypingWidget::inputMethodEvent(QInputMethodEvent *event) {
 
     const QString committed = event->commitString();
     if (!committed.isEmpty()) {
-        const auto ucs4 = committed.toUcs4();
-        bool changed = false;
-        for (char32_t cp : ucs4) {
-            if (cp < 0x20U) {
-                continue;
-            }
-            if (attempt_->applyInput(cp)) {
-                changed = true;
-            }
-        }
-        if (changed) {
-            renderPrompt();
-            updateStatusBanner();
-            emit attemptUpdated();
-            if (attempt_->isComplete()) {
-                emit attemptCompleted();
-            }
-        }
+        applyCommittedText(committed);
     }
     event->accept();
 }
@@ -251,9 +283,12 @@ void LiveTypingWidget::renderPrompt() {
     const QPalette pal = palette();
     const bool isDark = pal.color(QPalette::Window).lightness() < 128;
 
-    const QColor correctFg = isDark ? QColor(125, 226, 150) : QColor(17, 110, 47);
-    const QColor incorrectFg = isDark ? QColor(255, 138, 138) : QColor(175, 25, 25);
-    const QColor incorrectBg = isDark ? QColor(90, 28, 28) : QColor(255, 224, 224);
+    const QColor correctFg = highContrast_ ? Qt::white
+                                           : (isDark ? QColor(125, 226, 150) : QColor(17, 110, 47));
+    const QColor incorrectFg = highContrast_ ? Qt::yellow
+                                             : (isDark ? QColor(255, 138, 138) : QColor(175, 25, 25));
+    const QColor incorrectBg = highContrast_ ? QColor(55, 55, 0)
+                                             : (isDark ? QColor(90, 28, 28) : QColor(255, 224, 224));
     const QColor currentFg = pal.color(QPalette::HighlightedText);
     const QColor currentBg = pal.color(QPalette::Highlight);
     const QColor pendingFg = isDark ? QColor(175, 182, 194) : QColor(95, 102, 114);
@@ -275,13 +310,22 @@ void LiveTypingWidget::renderPrompt() {
         cursor.setPosition(utf16Pos + cpWidth, QTextCursor::KeepAnchor);
 
         QTextCharFormat fmt;
+        if (!showCharacterFeedback_) {
+            cursor.setCharFormat(fmt);
+            utf16Pos += cpWidth;
+            continue;
+        }
         switch (statuses[static_cast<std::size_t>(cpIdx)]) {
             case domain::CharacterStatus::Correct:
                 fmt.setForeground(correctFg);
+                fmt.setFontWeight(QFont::DemiBold);
+                fmt.setFontUnderline(true);
+                fmt.setUnderlineStyle(QTextCharFormat::SingleUnderline);
                 break;
             case domain::CharacterStatus::Incorrect:
                 fmt.setForeground(incorrectFg);
                 fmt.setBackground(incorrectBg);
+                fmt.setFontStrikeOut(true);
                 fmt.setFontUnderline(true);
                 fmt.setUnderlineStyle(QTextCharFormat::WaveUnderline);
                 break;
@@ -290,6 +334,7 @@ void LiveTypingWidget::renderPrompt() {
                 fmt.setBackground(currentBg);
                 fmt.setFontWeight(QFont::Bold);
                 fmt.setFontUnderline(true);
+                fmt.setUnderlineStyle(QTextCharFormat::DashUnderline);
                 break;
             case domain::CharacterStatus::Pending:
                 fmt.setForeground(pendingFg);
@@ -327,14 +372,18 @@ void LiveTypingWidget::updateStatusBanner(const QString &notice) {
             QStringLiteral("Passage complete! Press Restart or choose New Prompt."));
         return;
     }
+    if (!lastInputNotice_.isEmpty()) {
+        statusBanner_->setText(lastInputNotice_);
+        return;
+    }
     if (!hasFocus()) {
         statusBanner_->setText(
-            QStringLiteral("Click the passage area to focus, then start typing. "
-                           "(Incorrect characters are underlined; Backspace corrects.)"));
+            QStringLiteral("Use Tab to reach the passage area, then type. "
+                           "Correct and incorrect keys are named here; Backspace corrects."));
         return;
     }
     statusBanner_->setText(
-        QStringLiteral("Focused — type directly. Errors appear immediately (underlined); "
+        QStringLiteral("Focused — type directly. Correct and incorrect keys are also named here; "
                        "Backspace corrects."));
 }
 

@@ -1,8 +1,10 @@
 #include "ui/LiveTypingWidget.h"
 
 #include <QApplication>
+#include <QLabel>
 #include <QInputMethodEvent>
 #include <QKeyEvent>
+#include <QTextEdit>
 #include <QTest>
 
 #include <cassert>
@@ -44,6 +46,18 @@ void testLiveTypingBackspaceNavigationPasteAndIme() {
     assert(widget.attempt()->incorrectCharacters() == 1);
     assert(widget.attempt()->errorEvents() == 1);
     assert(widget.attempt()->statuses()[1] == CharacterStatus::Incorrect);
+    assert(widget.lastNotice().contains(QStringLiteral("Incorrect"), Qt::CaseInsensitive));
+    assert(widget.lastNotice().contains(QStringLiteral("expected"), Qt::CaseInsensitive));
+    auto *renderedPrompt = widget.findChild<QTextEdit *>();
+    assert(renderedPrompt != nullptr);
+    QTextCursor wrongCharacter(renderedPrompt->document());
+    wrongCharacter.setPosition(1);
+    wrongCharacter.movePosition(QTextCursor::NextCharacter, QTextCursor::KeepAnchor);
+    assert(wrongCharacter.charFormat().fontStrikeOut());
+
+    widget.setAccessibilityPreferences(false, false, true);
+    assert(!widget.findChild<QLabel *>(QStringLiteral("typingStatusLegend"))->isVisible());
+    assert(widget.lastNotice().contains(QStringLiteral("Incorrect"), Qt::CaseInsensitive));
 
     // 3. Navigation keys and Enter do not corrupt the attempt.
     sendKey(&widget, Qt::Key_Left);

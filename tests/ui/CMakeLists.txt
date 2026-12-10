@@ -80,3 +80,66 @@ add_test(NAME teaching_view_tests COMMAND teaching_view_tests)
 set_tests_properties(teaching_view_tests PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
+
+add_executable(settings_view_tests
+    SettingsViewTest.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/ui/SettingsView.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/ui/SettingsView.h
+)
+
+target_include_directories(settings_view_tests
+    PRIVATE
+        ${CMAKE_SOURCE_DIR}/cpp
+)
+
+target_link_libraries(settings_view_tests
+    PRIVATE
+        typing_application
+        typing_infrastructure
+        typing_domain
+        Qt6::Widgets
+        Qt6::Test
+)
+
+add_test(NAME settings_view_tests COMMAND settings_view_tests)
+set_tests_properties(settings_view_tests PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+)
+
+add_executable(main_window_accessibility_tests
+    MainWindowAccessibilityTest.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/ui/MainWindow.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/ui/MainWindow.h
+    ${CMAKE_SOURCE_DIR}/cpp/ui/PracticeView.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/ui/PracticeView.h
+    ${CMAKE_SOURCE_DIR}/cpp/ui/TeachingView.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/ui/TeachingView.h
+    ${CMAKE_SOURCE_DIR}/cpp/ui/LiveTypingWidget.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/ui/LiveTypingWidget.h
+    ${CMAKE_SOURCE_DIR}/cpp/ui/SettingsView.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/ui/SettingsView.h
+)
+
+target_include_directories(main_window_accessibility_tests
+    PRIVATE
+        ${CMAKE_SOURCE_DIR}/cpp
+)
+
+target_compile_definitions(main_window_accessibility_tests
+    PRIVATE
+        TYPING_RESOURCES_DIR="${CMAKE_SOURCE_DIR}/resources"
+)
+
+target_link_libraries(main_window_accessibility_tests
+    PRIVATE
+        typing_application
+        typing_infrastructure
+        typing_domain
+        Qt6::Widgets
+        Qt6::Test
+)
+
+add_test(NAME main_window_accessibility_tests COMMAND main_window_accessibility_tests)
+set_tests_properties(main_window_accessibility_tests PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+)

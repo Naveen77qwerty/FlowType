@@ -24,6 +24,8 @@ Generate a short, local drill from up to the three weakest eligible keys plus al
 
 ## AI experiment boundary
 
+**Current status:** AI integration is on hold pending the user's personal review. The deterministic analyzer and drill generator remain active. Do not add a local model or API provider until the user resumes this work.
+
 The optional AI task should first compare two providers behind one interface:
 
 1. **Local small model:** explore a quantized model with a constrained runtime such as ONNX Runtime only if it can fit an explicitly measured memory/CPU budget and package legally for each target OS.

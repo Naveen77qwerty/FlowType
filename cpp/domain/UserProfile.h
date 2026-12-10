@@ -17,6 +17,10 @@ namespace typing::domain {
 struct ProfilePreferences {
     std::string preferredCategory;
     std::string preferredDifficulty;
+    int textScalePercent = 100;
+    bool highContrast = false;
+    bool showCharacterFeedback = true;
+    bool soundEnabled = false;
 };
 
 /// Smallest local profile and attempt history value needed by later tasks.

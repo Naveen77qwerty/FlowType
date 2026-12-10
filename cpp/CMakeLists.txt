@@ -10,6 +10,8 @@ qt_add_executable(typing_speed_tester
     ui/MainWindow.h
     ui/PracticeView.cpp
     ui/PracticeView.h
+    ui/SettingsView.cpp
+    ui/SettingsView.h
     ui/TeachingView.cpp
     ui/TeachingView.h
 )

@@ -5,10 +5,13 @@
 #include "infrastructure/JsonLessonContentRepository.h"
 #include "infrastructure/JsonPracticeContentRepository.h"
 #include "infrastructure/JsonProgressRepository.h"
+#include "ui/LiveTypingWidget.h"
+#include "ui/SettingsView.h"
 #include "ui/PracticeView.h"
 #include "ui/TeachingView.h"
 
 #include <QCloseEvent>
+#include <QApplication>
 #include <QCoreApplication>
 #include <QFileInfo>
 #include <QFont>
@@ -16,7 +19,11 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QPalette>
+#include <QShortcut>
 #include <QStackedWidget>
+#include <QKeySequence>
+#include <QListWidget>
 #include <QVBoxLayout>
 #include <QWidget>
 
@@ -61,8 +68,12 @@ std::shared_ptr<const typing::application::LessonRepository> createLessonReposit
 
 }  // namespace
 
-MainWindow::MainWindow(QWidget *parent)
-    : QMainWindow(parent) {
+MainWindow::MainWindow(
+    QWidget *parent,
+    std::shared_ptr<typing::application::ProgressService> progressService)
+    : QMainWindow(parent),
+      progressService_(std::move(progressService)),
+      standardPalette_(QApplication::palette()) {
     setWindowTitle(QStringLiteral("Typing Speed Tester"));
     resize(860, 560);
     setMinimumSize(600, 420);
@@ -75,6 +86,7 @@ MainWindow::MainWindow(QWidget *parent)
     rootLayout->setSpacing(20);
 
     auto *titleLabel = new QLabel(QStringLiteral("Typing Speed Tester"), homePage_);
+    titleLabel->setObjectName(QStringLiteral("homeTitleLabel"));
     QFont titleFont = titleLabel->font();
     titleFont.setPointSize(22);
     titleFont.setBold(true);
@@ -94,7 +106,9 @@ MainWindow::MainWindow(QWidget *parent)
     practiceLayout->addWidget(new QLabel(
         QStringLiteral("Varied typing passages with immediate character-level feedback."),
         practiceBox));
-    auto *practiceButton = new QPushButton(QStringLiteral("Start Practice"), practiceBox);
+    auto *practiceButton = new QPushButton(QStringLiteral("Start Practice (Alt+P)"), practiceBox);
+    practiceButton->setObjectName(QStringLiteral("homePracticeButton"));
+    practiceButton->setAccessibleName(QStringLiteral("Start Practice, Alt plus P"));
     practiceLayout->addWidget(practiceButton);
     practiceLayout->addStretch();
 
@@ -103,7 +117,9 @@ MainWindow::MainWindow(QWidget *parent)
     teachingLayout->addWidget(new QLabel(
         QStringLiteral("Short lessons with hand placement guidance and focused typing practice."),
         teachingBox));
-    auto *teachingButton = new QPushButton(QStringLiteral("Start Teaching"), teachingBox);
+    auto *teachingButton = new QPushButton(QStringLiteral("Start Teaching (Alt+T)"), teachingBox);
+    teachingButton->setObjectName(QStringLiteral("homeTeachingButton"));
+    teachingButton->setAccessibleName(QStringLiteral("Start Teaching, Alt plus T"));
     teachingLayout->addWidget(teachingButton);
     teachingLayout->addStretch();
 
@@ -119,16 +135,18 @@ MainWindow::MainWindow(QWidget *parent)
     QString lessonLoadError;
     auto lessonRepo = createLessonRepository(lessonLoadError);
 
-    auto progressRepo = std::make_shared<typing::infrastructure::JsonProgressRepository>();
-    auto progressService = std::make_shared<typing::application::ProgressService>(progressRepo);
+    if (!progressService_) {
+        auto progressRepo = std::make_shared<typing::infrastructure::JsonProgressRepository>();
+        progressService_ = std::make_shared<typing::application::ProgressService>(progressRepo);
+    }
 
     QStringList warnings;
     if (!loadError.isEmpty()) {
         warnings << QStringLiteral("Practice prompts: %1").arg(loadError);
     }
-    if (!progressService->lastWarning().empty()) {
+    if (!progressService_->lastWarning().empty()) {
         warnings << QStringLiteral("Saved progress: %1")
-                        .arg(QString::fromStdString(progressService->lastWarning()));
+                        .arg(QString::fromStdString(progressService_->lastWarning()));
     }
     if (!lessonLoadError.isEmpty()) {
         warnings << QStringLiteral("Teaching lessons: %1").arg(lessonLoadError);
@@ -139,12 +157,18 @@ MainWindow::MainWindow(QWidget *parent)
     }
 
     practiceView_ = new typing::ui::PracticeView(
-        std::move(contentRepo), progressService, lessonRepo, stack_);
-    teachingView_ = new typing::ui::TeachingView(std::move(lessonRepo), progressService, stack_);
+        std::move(contentRepo), progressService_, lessonRepo, stack_);
+    teachingView_ = new typing::ui::TeachingView(std::move(lessonRepo), progressService_, stack_);
+    settingsView_ = new typing::ui::SettingsView(progressService_, stack_);
 
     stack_->addWidget(homePage_);
     stack_->addWidget(practiceView_);
     stack_->addWidget(teachingView_);
+    stack_->addWidget(settingsView_);
+
+    auto *settingsButton = new QPushButton(QStringLiteral("Accessibility & Settings (Alt+S)"), homePage_);
+    settingsButton->setObjectName(QStringLiteral("homeSettingsButton"));
+    settingsButton->setAccessibleName(QStringLiteral("Accessibility and settings, Alt plus S"));
 
     connect(practiceButton, &QPushButton::clicked, this, [this]() {
         stack_->setCurrentWidget(practiceView_);
@@ -152,24 +176,116 @@ MainWindow::MainWindow(QWidget *parent)
     });
     connect(teachingButton, &QPushButton::clicked, this, [this]() {
         stack_->setCurrentWidget(teachingView_);
+        if (auto *lessonList = teachingView_->findChild<QListWidget *>(QStringLiteral("lessonList"))) {
+            lessonList->setFocus(Qt::OtherFocusReason);
+        }
+    });
+    connect(settingsButton, &QPushButton::clicked, this, [this]() {
+        stack_->setCurrentWidget(settingsView_);
+        settingsView_->findChild<QPushButton *>(QStringLiteral("settingsBackButton"))
+            ->setFocus(Qt::OtherFocusReason);
     });
     connect(practiceView_, &typing::ui::PracticeView::backRequested, this, [this]() {
         stack_->setCurrentWidget(homePage_);
+        findChild<QPushButton *>(QStringLiteral("homePracticeButton"))->setFocus(Qt::OtherFocusReason);
     });
     connect(teachingView_, &typing::ui::TeachingView::backRequested, this, [this]() {
         stack_->setCurrentWidget(homePage_);
+        findChild<QPushButton *>(QStringLiteral("homeTeachingButton"))->setFocus(Qt::OtherFocusReason);
     });
+    connect(settingsView_, &typing::ui::SettingsView::backRequested, this, [this]() {
+        stack_->setCurrentWidget(homePage_);
+        findChild<QPushButton *>(QStringLiteral("homeSettingsButton"))->setFocus(Qt::OtherFocusReason);
+    });
+    connect(settingsView_, &typing::ui::SettingsView::settingsSaved,
+            this, &MainWindow::applyPreferences);
+
+    const auto addNavigationShortcut = [this](const QString &sequence, QPushButton *button) {
+        auto *shortcut = new QShortcut(QKeySequence(sequence), this);
+        shortcut->setContext(Qt::WindowShortcut);
+        connect(shortcut, &QShortcut::activated, button, &QPushButton::click);
+    };
+    addNavigationShortcut(QStringLiteral("Alt+P"), practiceButton);
+    addNavigationShortcut(QStringLiteral("Alt+T"), teachingButton);
+    addNavigationShortcut(QStringLiteral("Alt+S"), settingsButton);
 
     rootLayout->addStretch();
     rootLayout->addWidget(titleLabel);
     rootLayout->addWidget(subtitleLabel);
     rootLayout->addLayout(modesRow);
+    rootLayout->addWidget(settingsButton, 0, Qt::AlignHCenter);
     rootLayout->addWidget(homeStatusLabel_);
     rootLayout->addStretch();
 
     setCentralWidget(stack_);
+
+    QWidget::setTabOrder(practiceButton, teachingButton);
+    QWidget::setTabOrder(teachingButton, settingsButton);
+    applyPreferences();
+    auto *escapeShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), this);
+    escapeShortcut->setContext(Qt::WindowShortcut);
+    connect(escapeShortcut, &QShortcut::activated, this, &MainWindow::navigateBack);
 }
 
 void MainWindow::closeEvent(QCloseEvent *event) {
     event->accept();
+}
+
+void MainWindow::applyPreferences() {
+    if (!progressService_) {
+        return;
+    }
+    const auto &preferences = progressService_->profile().preferences();
+    const qreal scale = static_cast<qreal>(preferences.textScalePercent) / 100.0;
+    const auto widgets = findChildren<QWidget *>();
+    for (QWidget *widget : widgets) {
+        if (!widget->property("baseFontPointSize").isValid()) {
+            widget->setProperty("baseFontPointSize", widget->font().pointSizeF());
+        }
+    }
+    for (QWidget *widget : widgets) {
+        QFont font = widget->font();
+        font.setPointSizeF(widget->property("baseFontPointSize").toReal() * scale);
+        widget->setFont(font);
+    }
+
+    QPalette palette = standardPalette_;
+    if (preferences.highContrast) {
+        palette.setColor(QPalette::Window, Qt::black);
+        palette.setColor(QPalette::WindowText, Qt::yellow);
+        palette.setColor(QPalette::Base, Qt::black);
+        palette.setColor(QPalette::AlternateBase, QColor(24, 24, 24));
+        palette.setColor(QPalette::Text, Qt::yellow);
+        palette.setColor(QPalette::Button, Qt::black);
+        palette.setColor(QPalette::ButtonText, Qt::yellow);
+        palette.setColor(QPalette::Highlight, Qt::cyan);
+        palette.setColor(QPalette::HighlightedText, Qt::black);
+        palette.setColor(QPalette::Mid, Qt::yellow);
+        palette.setColor(QPalette::ToolTipBase, Qt::yellow);
+        palette.setColor(QPalette::ToolTipText, Qt::black);
+    }
+    QApplication::setPalette(palette);
+    setPalette(palette);
+    practiceView_->typingWidget()->setAccessibilityPreferences(
+        preferences.showCharacterFeedback, preferences.soundEnabled, preferences.highContrast);
+    teachingView_->typingWidget()->setAccessibilityPreferences(
+        preferences.showCharacterFeedback, preferences.soundEnabled, preferences.highContrast);
+}
+
+void MainWindow::navigateBack() {
+    QWidget *current = stack_->currentWidget();
+    if (current == practiceView_) {
+        stack_->setCurrentWidget(homePage_);
+        findChild<QPushButton *>(QStringLiteral("homePracticeButton"))->setFocus(Qt::OtherFocusReason);
+    } else if (current == settingsView_) {
+        stack_->setCurrentWidget(homePage_);
+        findChild<QPushButton *>(QStringLiteral("homeSettingsButton"))->setFocus(Qt::OtherFocusReason);
+    } else if (current == teachingView_) {
+        if (!teachingView_->isCoursePageVisible()) {
+            teachingView_->returnToCourseList();
+        } else {
+            stack_->setCurrentWidget(homePage_);
+            findChild<QPushButton *>(QStringLiteral("homeTeachingButton"))->setFocus(Qt::OtherFocusReason);
+        }
+    }
 }

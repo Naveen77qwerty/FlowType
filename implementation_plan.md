@@ -83,17 +83,17 @@ The phases can be done on separate days. Finish and commit each prompt before st
 
 11. `10-key-error-analysis.md` — compute transparent per-key mistake and omission counts. **Complete.**
 12. `11-adaptive-practice.md` — create focused exercises from weak keys using local rules. **Complete.**
-13. `12-optional-ai-spike.md` — compare a small local model with an opt-in API adapter; document latency, memory, CPU, privacy, and setup before choosing one. **Complete; local candidate rejected, API deferred.**
+13. `12-optional-ai-spike.md` — compare a small local model with an opt-in API adapter; document latency, memory, CPU, privacy, and setup before choosing one. **Spike complete; further AI work is on hold pending the user's review.**
 
 **Milestone:** personalized drills work offline; AI remains a replaceable experiment until measurements justify shipping it.
 
 ### Phase 4 — Finish and distribute
 
-14. `13-accessibility-and-preferences.md` — add keyboard navigation, readable themes, and user preferences.
-15. `14-platform-packaging.md` — package and smoke-check supported desktop targets, including Wayland and Hyprland.
-16. `15-documentation-and-release-checklist.md` — update user/developer docs and prepare release notes.
+14. `13-accessibility-and-preferences.md` — add keyboard navigation, readable themes, and user preferences. **Complete.**
+15. `14-platform-packaging.md` — package and smoke-check supported desktop targets, including Wayland and Hyprland. **On hold per user; do not start until requested.**
+16. `15-documentation-and-release-checklist.md` — update user/developer docs and prepare release notes. **On hold; do not prepare a version release until the AI review is complete and the user resumes release work.**
 
-**Milestone:** the app has a documented build path and tested packages for the operating systems selected for the first release.
+**Milestone (on hold):** after the user resumes release work, choose supported operating systems and verify their packages.
 
 ## Progress snapshot — 2026-12-10
 
@@ -110,9 +110,11 @@ The phases can be done on separate days. Finish and commit each prompt before st
 - [x] Prompt 10 — persisted, explainable per-key error analysis.
 - [x] Prompt 11 — offline focused drills with preview, start/dismiss, and saved results.
 - [x] Prompt 12 — measured local model and documented API candidate; local model rejected, API deferred.
-- [ ] Prompt 13 — accessibility and user preferences (next).
+- [x] Prompt 13 — keyboard access, text scaling, high contrast, and configurable typing feedback.
+- [ ] Prompt 14 — platform packaging (on hold per user).
+- [ ] Prompt 15 — release documentation/checklist (on hold per user; no release prep).
 
-This snapshot was checked against the source tree and build. The application builds and all twelve automated tests pass. Coverage includes offline recommendations, regular-practice fallback, weak-key and learned-key targeting, repeat avoidance, unavailable content, preview dismissal/start, saved drill results, and per-key analysis persistence. Qt UI tests require clearing the local `QT_QPA_PLATFORMTHEME` override when run offscreen in this environment: `env -u QT_QPA_PLATFORMTHEME QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure`.
+This snapshot was checked against the source tree and build. The application builds and all fourteen automated tests pass. Coverage includes offline recommendations and fallback, saved drills and per-key analysis, keyboard access to the main screens and retry, persisted accessibility preferences, text scaling, high contrast, and text-based typing status. Qt UI tests require clearing the local `QT_QPA_PLATFORMTHEME` override when run offscreen in this environment: `env -u QT_QPA_PLATFORMTHEME QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure`.
 
 ## Suggested day-sized batches
 
@@ -123,7 +125,7 @@ These are planning suggestions, not deadlines:
 - Day 3: prompts 06–08
 - Day 4: prompts 09–11
 - Later learning session: review prompt 12 findings before any live API experiment
-- Release sessions: prompts 13–15
+- Prompts 14–15 and version release: on hold until the user reviews the AI findings and resumes release work.
 
 ## Current repository and migration rule
 

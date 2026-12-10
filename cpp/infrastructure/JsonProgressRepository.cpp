@@ -232,6 +232,14 @@ application::ProgressLoadResult JsonProgressRepository::load() {
         prefsObj.value(QStringLiteral("preferredCategory")).toString().toStdString();
     prefs.preferredDifficulty =
         prefsObj.value(QStringLiteral("preferredDifficulty")).toString().toStdString();
+    const int textScalePercent = prefsObj.value(QStringLiteral("textScalePercent")).toInt(100);
+    prefs.textScalePercent = (textScalePercent == 125 || textScalePercent == 150)
+                                 ? textScalePercent
+                                 : 100;
+    prefs.highContrast = prefsObj.value(QStringLiteral("highContrast")).toBool(false);
+    prefs.showCharacterFeedback =
+        prefsObj.value(QStringLiteral("showCharacterFeedback")).toBool(true);
+    prefs.soundEnabled = prefsObj.value(QStringLiteral("soundEnabled")).toBool(false);
     profile.setPreferences(std::move(prefs));
 
     const QJsonArray historyArr = root.value(QStringLiteral("history")).toArray();
@@ -279,6 +287,11 @@ application::ProgressSaveResult JsonProgressRepository::save(const domain::UserP
     prefsObj.insert(
         QStringLiteral("preferredDifficulty"),
         QString::fromStdString(profile.preferences().preferredDifficulty));
+    prefsObj.insert(QStringLiteral("textScalePercent"), profile.preferences().textScalePercent);
+    prefsObj.insert(QStringLiteral("highContrast"), profile.preferences().highContrast);
+    prefsObj.insert(QStringLiteral("showCharacterFeedback"),
+                    profile.preferences().showCharacterFeedback);
+    prefsObj.insert(QStringLiteral("soundEnabled"), profile.preferences().soundEnabled);
 
     QJsonArray historyArr;
     for (const auto& result : profile.history()) {

@@ -35,6 +35,8 @@ public:
     /// Temporarily stops input and freezes attempt time. Resuming retains typed input.
     void setPaused(bool paused);
 
+    void setAccessibilityPreferences(bool showCharacterFeedback, bool soundEnabled, bool highContrast);
+
     [[nodiscard]] bool isPaused() const noexcept { return inputPaused_; }
 
     [[nodiscard]] const std::optional<domain::Attempt> &attempt() const noexcept {
@@ -58,12 +60,18 @@ protected:
 private:
     void renderPrompt();
     void updateStatusBanner(const QString &notice = {});
+    void applyCommittedText(const QString &text);
 
     QTextEdit *promptDisplay_ = nullptr;
     QLabel *statusBanner_ = nullptr;
+    QLabel *statusLegendLabel_ = nullptr;
     QString currentPrompt_;
     std::optional<domain::Attempt> attempt_;
     bool inputPaused_ = false;
+    bool showCharacterFeedback_ = true;
+    bool soundEnabled_ = false;
+    bool highContrast_ = false;
+    QString lastInputNotice_;
 };
 
 }  // namespace typing::ui

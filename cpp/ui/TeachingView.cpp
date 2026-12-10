@@ -116,6 +116,7 @@ void TeachingView::buildCoursePage() {
     auto *topBar = new QHBoxLayout();
     auto *backButton = new QPushButton(QStringLiteral("Back to modes"), coursePage_);
     backButton->setObjectName(QStringLiteral("teachingBackButton"));
+    backButton->setAccessibleName(QStringLiteral("Back to modes from Teaching"));
     auto *heading = new QLabel(QStringLiteral("Teaching Mode"), coursePage_);
     QFont headingFont = heading->font();
     headingFont.setPointSize(18);
@@ -141,6 +142,9 @@ void TeachingView::buildCoursePage() {
     layout->addWidget(courseDetailsLabel_);
     layout->addWidget(startButton_);
 
+    QWidget::setTabOrder(backButton, lessonList_);
+    QWidget::setTabOrder(lessonList_, startButton_);
+
     connect(backButton, &QPushButton::clicked, this, &TeachingView::backRequested);
 }
 
@@ -151,6 +155,7 @@ void TeachingView::buildLessonPage() {
     auto *topBar = new QHBoxLayout();
     auto *backButton = new QPushButton(QStringLiteral("Back to lessons"), lessonPage_);
     backButton->setObjectName(QStringLiteral("backToCourseListButton"));
+    backButton->setAccessibleName(QStringLiteral("Back to lessons"));
     lessonTitleLabel_ = new QLabel(lessonPage_);
     QFont titleFont = lessonTitleLabel_->font();
     titleFont.setPointSize(17);
@@ -203,6 +208,11 @@ void TeachingView::buildLessonPage() {
     layout->addWidget(screenFeedbackLabel_);
     layout->addLayout(actions);
 
+    QWidget::setTabOrder(backButton, typingWidget_);
+    QWidget::setTabOrder(typingWidget_, pauseButton_);
+    QWidget::setTabOrder(pauseButton_, restartButton_);
+    QWidget::setTabOrder(restartButton_, continueButton_);
+
     connect(backButton, &QPushButton::clicked, this, &TeachingView::returnToCourseList);
     connect(typingWidget_, &LiveTypingWidget::attemptCompleted,
             this, &TeachingView::onTypingScreenCompleted);
@@ -229,6 +239,8 @@ void TeachingView::buildCompletionPage() {
     repeatButton->setObjectName(QStringLiteral("repeatLessonButton"));
     auto *returnButton = new QPushButton(QStringLiteral("Return to lessons"), completionPage_);
     returnButton->setObjectName(QStringLiteral("returnToLessonsButton"));
+    repeatButton->setAccessibleName(QStringLiteral("Repeat this lesson"));
+    returnButton->setAccessibleName(QStringLiteral("Return to the lesson list"));
     actions->addStretch();
     actions->addWidget(repeatButton);
     actions->addWidget(returnButton);
@@ -238,6 +250,8 @@ void TeachingView::buildCompletionPage() {
     layout->addWidget(completionReviewLabel_);
     layout->addLayout(actions);
     layout->addStretch();
+
+    QWidget::setTabOrder(repeatButton, returnButton);
 
     connect(repeatButton, &QPushButton::clicked, this, &TeachingView::repeatCurrentLesson);
     connect(returnButton, &QPushButton::clicked, this, &TeachingView::returnToCourseList);
@@ -473,6 +487,7 @@ void TeachingView::renderCurrentScreen() {
         case domain::LessonScreenKind::Instruction:
             screenInstructionLabel_->setVisible(false);
             screenContentStack_->setCurrentWidget(instructionPanelLabel_);
+            continueButton_->setFocus(Qt::OtherFocusReason);
             break;
         case domain::LessonScreenKind::Typing:
             screenInstructionLabel_->setVisible(true);
@@ -485,6 +500,7 @@ void TeachingView::renderCurrentScreen() {
         case domain::LessonScreenKind::Reflection:
             screenInstructionLabel_->setVisible(false);
             screenContentStack_->setCurrentWidget(reflectionLabel_);
+            continueButton_->setFocus(Qt::OtherFocusReason);
             break;
     }
 }
@@ -523,6 +539,8 @@ void TeachingView::showCompletionPage() {
                  QString::fromStdString(lesson->instruction),
                  QString::fromStdString(lesson->fingerGuidance)));
     pages_->setCurrentWidget(completionPage_);
+    completionPage_->findChild<QPushButton *>(QStringLiteral("repeatLessonButton"))
+        ->setFocus(Qt::OtherFocusReason);
 }
 
 }  // namespace typing::ui
