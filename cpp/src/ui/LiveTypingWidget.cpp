@@ -181,6 +181,13 @@ char32_t LiveTypingWidget::currentExpected() const noexcept {
     return position >= 0 && position < prompt.size() ? prompt.at(position) : 0;
 }
 
+bool LiveTypingWidget::focusNextPrevChild(bool next) {
+    if (next && attempt_.has_value() && !inputPaused_ && currentExpected() == U'\t') {
+        return false;  // let keyPressEvent receive the Tab key
+    }
+    return QWidget::focusNextPrevChild(next);
+}
+
 void LiveTypingWidget::keyPressEvent(QKeyEvent *event) {
     if (!attempt_.has_value()) {
         QWidget::keyPressEvent(event);

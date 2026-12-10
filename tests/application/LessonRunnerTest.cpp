@@ -142,6 +142,8 @@ void testUngatedScreensAdvanceRegardlessOfAccuracy() {
     assert(ungated.completeCurrentScreen(0.0) == ScreenTransition::Advanced);
     assert(ungated.completeCurrentScreen() == ScreenTransition::Completed);
     assert(ungated.completedTypingScreens() == 0);
+    // Timed and personalised screens are averaged; free writing adds nothing.
+    assert(ungated.lessonAccuracy() == 5.0);
 }
 
 void testUnknownLessonDoesNotStart() {

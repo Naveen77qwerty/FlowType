@@ -182,7 +182,11 @@ std::vector<domain::LessonScreen> parseScreens(
                              screen.kind == domain::LessonScreenKind::TimedTest ||
                              screen.kind == domain::LessonScreenKind::PersonalizedPractice;
         if (hasText) {
-            if (!textValue.isString() || textValue.toString().trimmed().isEmpty()) {
+            // Enter and Tab are real keys, so a drill made only of them is valid; only empty or
+            // all-space text is rejected.
+            const QString rawText = textValue.toString();
+            if (!textValue.isString() || rawText.isEmpty() ||
+                rawText.count(QLatin1Char(' ')) == rawText.size()) {
                 throw std::runtime_error(screenLabel + " is missing non-empty 'text'");
             }
             screen.text = textValue.toString().toStdString();

@@ -27,15 +27,19 @@ void testLoadsStarterCurriculum() {
     std::unique_ptr<typing::application::LessonRepository> repo =
         std::make_unique<JsonLessonContentRepository>(path);
 
-    assert(repo->lessons().size() == 6);
-    assert(repo->lessons().front().id == "home-fj-space");
+    // Course 1 (18 lessons) and Course 2 (10 lessons).
+    assert(repo->lessons().size() == 28);
+    assert(repo->lessons().front().id == "lk1-01-j-f-space");
     assert(repo->lessons().front().targetKeys.size() == 3);
+    assert(repo->lessons().back().id == "lk2-28-assessment-2");
+    assert(repo->lessons().back().kind == LessonKind::Assessment);
 
-    const auto review = repo->lessons().at(4);
-    assert(review.id == "home-row-review");
-    assert(repo->lessons().back().id == "shift-capitalization");
+    const auto& review = repo->lessons().at(4);
+    assert(review.id == "lk1-05-review-1");
     assert(review.kind == LessonKind::CumulativeReview);
-    assert(review.reviewOf.size() >= 4);
+    assert(review.reviewOf.size() == 4);
+    assert(repo->lessons().at(17).kind == LessonKind::Assessment);
+    assert(!repo->lessons().front().chapterTitle.empty());
 }
 
 void testParsesValidLessonSet() {

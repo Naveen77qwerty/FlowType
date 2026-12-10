@@ -45,6 +45,8 @@ private:
     std::size_t currentScreenIndex_ = 0;
     int completedTypingScreens_ = 0;
     double typingAccuracyTotal_ = 0.0;
+    int ungatedTypedScreens_ = 0;
+    double ungatedAccuracyTotal_ = 0.0;
     bool finished_ = false;
 };
 

@@ -2,349 +2,3612 @@
   "schemaVersion": 1,
   "lessons": [
     {
-      "id": "home-fj-space",
-      "title": "J, F, and Space Keys",
+      "id": "lk1-01-j-f-space",
+      "title": "J, F, and Space",
       "order": 1,
-      "unitId": "home-row",
+      "unitId": "learn-the-keys-1",
+      "chapterId": "c1-starting-out",
+      "chapterTitle": "Course 1 · Starting Out",
       "kind": "focusedPractice",
-      "targetKeys": ["f", "j", "space"],
+      "targetKeys": [
+        "j",
+        "f",
+        "space"
+      ],
       "previouslyLearnedKeys": [],
-      "instruction": "Begin with the index fingers on F and J, then introduce Space with a thumb. Return each reaching finger to the home row.",
-      "fingerGuidance": "Use the right index finger for J, the left index finger for F, and either thumb for Space.",
+      "instruction": "Meet the two home keys under your index fingers, then add the space bar with your thumb.",
+      "fingerGuidance": "Rest your left index finger on F and your right index finger on J. Both keys have a small bump. Use either thumb for Space.",
       "screens": [
         {
-          "id": "j-key-finding-and-drill",
-          "kind": "typing",
-          "instruction": "Find J with the right index finger, then repeat it while returning to the home position.",
-          "text": "j jjjjjjjj"
-        },
-        {
-          "id": "f-key-finding-and-drill",
-          "kind": "typing",
-          "instruction": "Find F with the left index finger, then alternate short F and J groups.",
-          "text": "f fffjfffjfffjfffj"
-        },
-        {
-          "id": "falling-f-and-j-sequence",
-          "kind": "typing",
-          "instruction": "Type the F and J sequence in order, keeping your hands near their home positions.",
-          "text": "jjffjjffjjjfffjfjffjjfjfffjjffjjfffjjjjffjffjfjff"
-        },
-        {
-          "id": "f-and-j-combinations",
-          "kind": "typing",
-          "instruction": "Type each short combination, pausing briefly between groups.",
-          "text": "jjj fff jjf ffj jfj fjf ffjj jjff"
-        },
-        {
-          "id": "spacebar-thumb-drill",
-          "kind": "typing",
-          "instruction": "Find Space with a thumb, then alternate Space and J while your index fingers stay near F and J.",
-          "text": " j j j j j j j j"
-        },
-        {
-          "id": "grouped-home-row-practice",
-          "kind": "typing",
-          "instruction": "Practice the F and J groups. Spaces separate the groups.",
-          "text": "jjj fff fff jjj ff jj ff"
-        },
-        {
-          "id": "three-line-home-row-practice",
-          "kind": "typing",
-          "instruction": "Type each group in order. Use a space where the rows change.",
-          "text": "jjf jjf jjf jjf jj ff jj"
-        },
-        {
-          "id": "falling-f-j-patterns",
-          "kind": "typing",
-          "instruction": "Keep a steady rhythm through the repeated F and J patterns.",
-          "text": "jfjjfjjfjjfjjfjjfjjfjjfjfjffjffjffjffjffjffjffjf"
-        },
-        {
-          "id": "mixed-f-j-lines",
-          "kind": "typing",
-          "instruction": "Type both groups in order, keeping each space between groups.",
-          "text": "jjff fffjj fjjfjfj fjfjfjjf ffjjf fff ffjjj jfjjjf ffjf"
-        },
-        {
-          "id": "unrecorded-screen-10",
+          "id": "01-welcome",
           "kind": "instruction",
-          "instruction": "This screen's exercise was not captured in the lesson notes. Continue to the final F and J review."
+          "instruction": "Welcome to your first lesson. You will type with only three keys today: J, F, and Space. Rest your index fingers on the small bumps of F and J."
         },
         {
-          "id": "final-f-j-review",
-          "kind": "typing",
-          "instruction": "Finish with the final home-row sequence, using a space between the recorded groups.",
-          "text": "jjfjff ffjfjj jffjf jfjf ffjffj ffjjjffj fjfjfjfj"
-        }
-      ],
-      "completion": {"minimumAccuracyPercent": 80, "minimumTypingScreens": 10},
-      "reviewOf": []
-    },
-    {
-      "id": "home-dk",
-      "title": "Reach D and K",
-      "order": 2,
-      "unitId": "home-row",
-      "kind": "focusedPractice",
-      "targetKeys": ["d", "k"],
-      "previouslyLearnedKeys": ["f", "j", "space"],
-      "instruction": "Move the middle fingers one key inward from F and J to D and K. Return to the home position after each reach.",
-      "fingerGuidance": "Left middle finger presses D and right middle finger presses K. Keep the index fingers near F and J.",
-      "screens": [
-        {
-          "id": "middle-fingers",
+          "id": "02-find-j",
           "kind": "instruction",
-          "instruction": "Feel D and K beside the index-finger home keys, then relax back to F and J."
+          "instruction": "Use your right index finger to press the J key. Stay on the home row and press it with a light tap.",
+          "targetKey": "j"
         },
         {
-          "id": "dk-patterns",
+          "id": "03-first-j",
           "kind": "typing",
-          "instruction": "Practice the new reaches, returning your hands to the home row between groups.",
-          "text": "ddd kkk dk kd d k"
+          "instruction": "Tap J eight times with your right index finger.",
+          "text": "jjjjjjjj",
+          "presentation": "tiles"
         },
         {
-          "id": "home-row-mix",
-          "kind": "typing",
-          "instruction": "Mix the new keys with F and J at a steady pace.",
-          "text": "df jk fd kj d f j k"
-        }
-      ],
-      "completion": {"minimumAccuracyPercent": 80, "minimumTypingScreens": 2},
-      "reviewOf": []
-    },
-    {
-      "id": "home-sl",
-      "title": "Reach S and L",
-      "order": 3,
-      "unitId": "home-row",
-      "kind": "focusedPractice",
-      "targetKeys": ["s", "l"],
-      "previouslyLearnedKeys": ["f", "j", "space", "d", "k"],
-      "instruction": "Reach S with the left ring finger and L with the right ring finger. Let each finger return to its home-row position.",
-      "fingerGuidance": "Left ring finger presses S; right ring finger presses L. Index fingers stay near F and J.",
-      "screens": [
-        {
-          "id": "ring-fingers",
+          "id": "04-find-f",
           "kind": "instruction",
-          "instruction": "Reach one key outward from D and K, then return without sliding the whole hand."
+          "instruction": "Use your left index finger to press the F key. Stay on the home row and press it with a light tap.",
+          "targetKey": "f"
         },
         {
-          "id": "sl-patterns",
+          "id": "05-first-f",
           "kind": "typing",
-          "instruction": "Practice S and L in short groups.",
-          "text": "sss lll sl ls s l"
+          "instruction": "Tap F eight times with your left index finger.",
+          "text": "ffffffff",
+          "presentation": "tiles"
         },
         {
-          "id": "home-row-sequence",
+          "id": "06-fj-box",
           "kind": "typing",
-          "instruction": "Mix S and L with the keys already introduced.",
-          "text": "sl fj dk ls jf kd"
-        }
-      ],
-      "completion": {"minimumAccuracyPercent": 82, "minimumTypingScreens": 2},
-      "reviewOf": []
-    },
-    {
-      "id": "home-a-semicolon",
-      "title": "Complete the Home Row",
-      "order": 4,
-      "unitId": "home-row",
-      "kind": "focusedPractice",
-      "targetKeys": ["a", "semicolon"],
-      "previouslyLearnedKeys": ["f", "j", "space", "d", "k", "s", "l"],
-      "instruction": "Reach A with the left little finger and semicolon with the right little finger, then return to the home row.",
-      "fingerGuidance": "Left little finger presses A; right little finger presses semicolon. Keep the other fingers resting lightly on the home row.",
-      "screens": [
+          "instruction": "Alternate F and J. Keep every other finger resting.",
+          "text": "fffjfffjfffjfffj"
+        },
         {
-          "id": "little-fingers",
+          "id": "07-falling-1",
+          "kind": "typing",
+          "instruction": "Each letter lines up with its key. Type them from the bottom up.",
+          "text": "jffjfffjjjfjjfffjfjfjjjfjjjfffjfjjjfjjfjjjfffjjf",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "08-groups-1",
+          "kind": "typing",
+          "instruction": "Short groups of J and F. Land on each key with a light tap.",
+          "text": "jjj fff jjf ffj jfj fjf ffjj jjff",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "09-find-space",
           "kind": "instruction",
-          "instruction": "Move only the little finger for A and semicolon. Keep both hands relaxed."
+          "instruction": "Tap the space bar with either thumb. Space is a keypress, so it counts like any other key.",
+          "targetKey": "space"
         },
         {
-          "id": "little-finger-patterns",
+          "id": "10-space-j",
           "kind": "typing",
-          "instruction": "Practice the outer home-row keys and return to the home position.",
-          "text": "aaa ;;; a; ;a a ;"
+          "instruction": "Space after every J. Your thumb taps lightly and lifts.",
+          "text": "j j j j j j j j"
         },
         {
-          "id": "home-row-words",
+          "id": "11-space-f",
           "kind": "typing",
-          "instruction": "Type short words and phrases using only keys introduced so far.",
-          "text": "ask a lad; a flask; ask"
-        }
-      ],
-      "completion": {"minimumAccuracyPercent": 82, "minimumTypingScreens": 2},
-      "reviewOf": []
-    },
-    {
-      "id": "home-row-review",
-      "title": "Review the Home Row",
-      "order": 5,
-      "unitId": "home-row",
-      "kind": "cumulativeReview",
-      "targetKeys": ["a", "s", "d", "f", "j", "k", "l", "semicolon", "space"],
-      "previouslyLearnedKeys": [],
-      "instruction": "Bring the whole home row together. Keep your fingers close to their resting positions and use a steady rhythm.",
-      "fingerGuidance": "Use the assigned finger for each home-row key and a thumb for Space.",
-      "screens": [
-        {
-          "id": "home-row-mix",
-          "kind": "typing",
-          "instruction": "Practice a mixed sequence without lifting your hands from the home row.",
-          "text": "asdf jkl; fj dk sl a;"
+          "instruction": "Space after every F.",
+          "text": "f f f f f f f f"
         },
         {
-          "id": "home-row-phrases",
+          "id": "12-groups-2",
           "kind": "typing",
-          "instruction": "Type short original phrases using the full home row.",
-          "text": "ask a lad; a flask; a sad lad"
+          "instruction": "Groups of J and F separated by spaces.",
+          "text": "jjj fff fff jjj ff jj ff jj"
         },
         {
-          "id": "home-row-reflection",
+          "id": "13-lines-1",
+          "kind": "typing",
+          "instruction": "Two short lines of J and F.",
+          "text": "jjf jjf jjf jjf jj ff jj ff"
+        },
+        {
+          "id": "14-falling-2",
+          "kind": "typing",
+          "instruction": "Another stream of letters. Look for the rhythm.",
+          "text": "fjjfjffjjfffjjjffjffjjffjjfffjjffjjjfffjfjjjfjjj",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "15-mixed-1",
+          "kind": "typing",
+          "instruction": "Mixed groups. Keep your eyes on the screen.",
+          "text": "jjff fffjj fjjfjfj fjfjfjjf ffjjf fff ffjjj jfjjjf"
+        },
+        {
+          "id": "16-mixed-2",
+          "kind": "typing",
+          "instruction": "A last pass. Fingers light, wrists relaxed.",
+          "text": "jfjf fjfj jjff ffjj jfff fjjj jjfj ffjf"
+        },
+        {
+          "id": "17-reflect",
           "kind": "reflection",
-          "instruction": "Notice which keys felt easy and which keys need another round. You can repeat any lesson from this unit."
+          "instruction": "Notice which finger felt more natural, left or right. Rest your hands for a moment before the next lesson."
         }
       ],
-      "completion": {"minimumAccuracyPercent": 85, "minimumTypingScreens": 2},
-      "reviewOf": ["home-fj-space", "home-dk", "home-sl", "home-a-semicolon"]
+      "completion": {
+        "minimumAccuracyPercent": 80,
+        "minimumTypingScreens": 12
+      },
+      "reviewOf": []
     },
     {
-      "id": "shift-capitalization",
-      "title": "Shift and Capital Letters",
-      "order": 6,
-      "unitId": "capitalization",
+      "id": "lk1-02-u-r-k",
+      "title": "U, R, and K",
+      "order": 2,
+      "unitId": "learn-the-keys-1",
+      "chapterId": "c1-starting-out",
+      "chapterTitle": "Course 1 · Starting Out",
       "kind": "focusedPractice",
-      "targetKeys": ["shift", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"],
-      "previouslyLearnedKeys": ["a", "s", "d", "f", "j", "k", "l", "semicolon", "space"],
-      "instruction": "Use Shift with the opposite hand to type capital letters. Keep the other fingers near their usual home-row positions.",
-      "fingerGuidance": "Hold Shift with one little finger and press the letter with the other hand. Release Shift after each capital.",
+      "targetKeys": [
+        "u",
+        "r",
+        "k"
+      ],
+      "previouslyLearnedKeys": [
+        "j",
+        "f",
+        "space"
+      ],
+      "instruction": "Your index fingers reach up to U and R, and your right middle finger takes K.",
+      "fingerGuidance": "Right index finger reaches up to U. Left index finger reaches up to R. Right middle finger rests on K. Return to the home row each time.",
       "screens": [
         {
-          "id": "capital-j-row-1",
-          "kind": "typing",
-          "instruction": "Practice lowercase and capital J. Keep each line as its own short round.",
-          "text": "Jjjj Jjjj Jjjj Jjjj Jjjj"
-        },
-        {
-          "id": "capital-f-row-1",
-          "kind": "typing",
-          "instruction": "Practice lowercase and capital F.",
-          "text": "Ffff Ffff Ffff Ffff Ffff"
-        },
-        {
-          "id": "capital-j-mix-1",
-          "kind": "typing",
-          "instruction": "Alternate uppercase and lowercase J in each group.",
-          "text": "jJj jJj jJj jJj jJj jJj"
-        },
-        {
-          "id": "capital-f-mix-1",
-          "kind": "typing",
-          "instruction": "Alternate uppercase and lowercase F in each group.",
-          "text": "fFf fFf fFf fFf fFf fFf"
-        },
-        {
-          "id": "capital-home-row-lower-first",
-          "kind": "typing",
-          "instruction": "Practice mixed lower and uppercase pairs from the home row.",
-          "text": "jJ fF jJ fF kK dD kK dD lL sS hH gG aA"
-        },
-        {
-          "id": "capital-home-row-upper-first",
-          "kind": "typing",
-          "instruction": "Continue with the same home-row letters, beginning each pair with a capital.",
-          "text": "Jj Ff Jj Ff Kk Dd Kk Dd Ll Ss Hh Gg Aa"
-        },
-        {
-          "id": "capital-upper-row-lower-first-a",
-          "kind": "typing",
-          "instruction": "Practice capital and lowercase pairs from the upper row.",
-          "text": "uU rR uU rR iI eE iI eE"
-        },
-        {
-          "id": "capital-upper-row-lower-first-b",
-          "kind": "typing",
-          "instruction": "Continue the upper-row pairs from left to right.",
-          "text": "oO wW oO wW pP qQ pP qQ"
-        },
-        {
-          "id": "capital-upper-row-upper-first-a",
-          "kind": "typing",
-          "instruction": "Reverse the letter order in each upper-row pair.",
-          "text": "Uu Rr Uu Rr Ii Ee Ii Ee"
-        },
-        {
-          "id": "capital-upper-row-upper-first-b",
-          "kind": "typing",
-          "instruction": "Finish the upper-row pairs with capitals first.",
-          "text": "Oo Ww Oo Ww Pp Qq Pp Qq"
-        },
-        {
-          "id": "capital-lower-row-lower-first-a",
-          "kind": "typing",
-          "instruction": "Practice lowercase and uppercase pairs from the lower row.",
-          "text": "mM vV mM vV cC nN cC"
-        },
-        {
-          "id": "capital-lower-row-lower-first-b",
-          "kind": "typing",
-          "instruction": "Continue the lower-row pairs, including the outer keys.",
-          "text": "nN xX bB xX bB zZ zZ"
-        },
-        {
-          "id": "capital-lower-row-upper-first-a",
-          "kind": "typing",
-          "instruction": "Reverse the letter order in each lower-row pair.",
-          "text": "Mm Vv Mm Vv Cc Nn Cc"
-        },
-        {
-          "id": "capital-lower-row-upper-first-b",
-          "kind": "typing",
-          "instruction": "Finish the letter-pair drills with capital letters first.",
-          "text": "Nn Xx Bb Xx Bb Zz Zz"
-        },
-        {
-          "id": "capitalization-name-guidance",
+          "id": "01-tip",
           "kind": "instruction",
-          "instruction": "Names begin with a capital letter. Continue when you are ready to practice names."
+          "instruction": "Keep your wrists relaxed and slightly raised. Tension slows you down and tires your hands."
         },
         {
-          "id": "capitalized-names",
-          "kind": "typing",
-          "instruction": "Type each name with its first letter capitalized.",
-          "text": "Charlotte Kiyana Fernando Liam Elsa Daniel Theodore Isabelle Malik"
-        },
-        {
-          "id": "capitalization-place-guidance",
+          "id": "02-find-u",
           "kind": "instruction",
-          "instruction": "Place names also begin with capitals. Continue to practice places and cities."
+          "instruction": "Use your right index finger to press the U key. Reach up one row from the home row, press, and come straight back.",
+          "targetKey": "u"
         },
         {
-          "id": "capitalized-places",
+          "id": "03-first-u",
           "kind": "typing",
-          "instruction": "Type each place name with its first letter capitalized.",
-          "text": "Mexico Morocco Nepal Kenya Ukraine London Sydney Budapest Tokyo Singapore Barcelona"
+          "instruction": "Tap U three times, three times, three times. Return to the home row after each reach.",
+          "text": "uuu uuu uuu",
+          "presentation": "tiles"
         },
         {
-          "id": "capitalization-sentence-guidance",
+          "id": "04-box-u",
+          "kind": "typing",
+          "instruction": "Alternate between U and J. Keep every other finger resting.",
+          "text": "uuuuuuuujjjjuuuujjuujjuu"
+        },
+        {
+          "id": "05-find-r",
           "kind": "instruction",
-          "instruction": "Start each new sentence with a capital letter. Continue to the sentence practice."
+          "instruction": "Use your left index finger to press the R key. Reach up one row from the home row, press, and come straight back.",
+          "targetKey": "r"
         },
         {
-          "id": "capitalized-sentences-1",
+          "id": "06-first-r",
           "kind": "typing",
-          "instruction": "Type the sentences, using capitals at the beginning of each sentence and for names.",
-          "text": "Sofia and Josiah love waffles. They eat waffles every Wednesday. Strawberries and syrup are their favorite toppings."
+          "instruction": "Tap R three times, three times, three times. Return to the home row after each reach.",
+          "text": "rrr rrr rrr",
+          "presentation": "tiles"
         },
         {
-          "id": "capitalized-sentences-2",
+          "id": "07-box-r",
           "kind": "typing",
-          "instruction": "Finish by typing these sentences with their capital letters.",
-          "text": "There are many types of vegetables. Broccoli is my favorite. It looks like a little tree."
+          "instruction": "Alternate between R and F. Keep every other finger resting.",
+          "text": "rrrrrrrrffffrrrrffrrffrr"
+        },
+        {
+          "id": "08-falling-2",
+          "kind": "typing",
+          "instruction": "Each letter lines up with its key. Type them from the bottom up.",
+          "text": "uuurruufkfruuurfururjrrjjfjkuurrruukrjfjrfuuurju",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "09-find-k",
+          "kind": "instruction",
+          "instruction": "Use your right middle finger to press the K key. Stay on the home row and press it with a light tap.",
+          "targetKey": "k"
+        },
+        {
+          "id": "10-first-k",
+          "kind": "typing",
+          "instruction": "Tap K three times, three times, three times. Return to the home row after each reach.",
+          "text": "kkk kkk kkk",
+          "presentation": "tiles"
+        },
+        {
+          "id": "11-box-k",
+          "kind": "typing",
+          "instruction": "Alternate between K and J. Keep every other finger resting.",
+          "text": "kkkkkkkkjjjjkkkkjjkkjjkk"
+        },
+        {
+          "id": "12-falling-3",
+          "kind": "typing",
+          "instruction": "Each letter lines up with its key. Type them from the bottom up.",
+          "text": "uuujrjfrjrrjkkuurfurkjukkuufrjjkuukrjkukrrffkuur",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "13-groups",
+          "kind": "typing",
+          "instruction": "Short groups with the new keys. Tap lightly and return home.",
+          "text": "uru kur rur ur uk ku ufu kuk uju uj",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "14-words-1",
+          "kind": "typing",
+          "instruction": "Words from the keys you know. Type them from the nearest to the farthest.",
+          "text": "ukur ukuru jufu ruf fur ruff kukuk juk uru fur",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "15-lines-1",
+          "kind": "typing",
+          "instruction": "Two short lines of words. Keep an even rhythm.",
+          "text": "uku uru ukur juruf uruj juj fufuf ruff fur ruj"
+        },
+        {
+          "id": "16-falling-final",
+          "kind": "typing",
+          "instruction": "Another stream of letters.",
+          "text": "urkkfrrjjkkfrukfurjjrrjurjruuujrrukrrkurkurkrrfr",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "17-lines-2",
+          "kind": "typing",
+          "instruction": "Three lines of words. Type steadily and fix mistakes with Backspace.",
+          "text": "juru fur kukur jufu ukuf fuj fuju uju ujufu ufuru kukuf ruff"
         }
       ],
-      "completion": {"minimumAccuracyPercent": 80, "minimumTypingScreens": 18},
+      "completion": {
+        "minimumAccuracyPercent": 80,
+        "minimumTypingScreens": 13
+      },
+      "reviewOf": []
+    },
+    {
+      "id": "lk1-03-d-e-i",
+      "title": "D, E, and I",
+      "order": 3,
+      "unitId": "learn-the-keys-1",
+      "chapterId": "c1-starting-out",
+      "chapterTitle": "Course 1 · Starting Out",
+      "kind": "focusedPractice",
+      "targetKeys": [
+        "d",
+        "e",
+        "i"
+      ],
+      "previouslyLearnedKeys": [
+        "j",
+        "f",
+        "u",
+        "r",
+        "k",
+        "space"
+      ],
+      "instruction": "Left middle finger types D and reaches up to E. Right middle finger reaches up to I.",
+      "fingerGuidance": "Left middle finger rests on D. Reach up to E. Right middle finger reaches up from K to I.",
+      "screens": [
+        {
+          "id": "01-tip",
+          "kind": "instruction",
+          "instruction": "Tap each key and bounce off it. Do not press down or hold the key."
+        },
+        {
+          "id": "02-find-d",
+          "kind": "instruction",
+          "instruction": "Use your left middle finger to press the D key. Stay on the home row and press it with a light tap.",
+          "targetKey": "d"
+        },
+        {
+          "id": "03-first-d",
+          "kind": "typing",
+          "instruction": "Tap D three times, three times, three times. Return to the home row after each reach.",
+          "text": "ddd ddd ddd",
+          "presentation": "tiles"
+        },
+        {
+          "id": "04-box-d",
+          "kind": "typing",
+          "instruction": "Alternate between D and F. Keep every other finger resting.",
+          "text": "ddddddddffffddddffddffdd"
+        },
+        {
+          "id": "05-find-e",
+          "kind": "instruction",
+          "instruction": "Use your left middle finger to press the E key. Reach up one row from the home row, press, and come straight back.",
+          "targetKey": "e"
+        },
+        {
+          "id": "06-first-e",
+          "kind": "typing",
+          "instruction": "Tap E three times, three times, three times. Return to the home row after each reach.",
+          "text": "eee eee eee",
+          "presentation": "tiles"
+        },
+        {
+          "id": "07-box-e",
+          "kind": "typing",
+          "instruction": "Alternate between E and D. Keep every other finger resting.",
+          "text": "eeeeeeeeddddeeeeddeeddee"
+        },
+        {
+          "id": "08-falling-2",
+          "kind": "typing",
+          "instruction": "Each letter lines up with its key. Type them from the bottom up.",
+          "text": "eereeededeeuudiddedjeddededeeideeueeeddredfdkdre",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "09-find-i",
+          "kind": "instruction",
+          "instruction": "Use your right middle finger to press the I key. Reach up one row from the home row, press, and come straight back.",
+          "targetKey": "i"
+        },
+        {
+          "id": "10-first-i",
+          "kind": "typing",
+          "instruction": "Tap I three times, three times, three times. Return to the home row after each reach.",
+          "text": "iii iii iii",
+          "presentation": "tiles"
+        },
+        {
+          "id": "11-box-i",
+          "kind": "typing",
+          "instruction": "Alternate between I and K. Keep every other finger resting.",
+          "text": "iiiiiiiikkkkiiiikkiikkii"
+        },
+        {
+          "id": "12-falling-3",
+          "kind": "typing",
+          "instruction": "Each letter lines up with its key. Type them from the bottom up.",
+          "text": "eideiddidiiideerfkeidfideieeieideijidjkkdekedddr",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "13-groups",
+          "kind": "typing",
+          "instruction": "Short groups with the new keys. Tap lightly and return home.",
+          "text": "ded ir ki ej ide fud fid ede re ke",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "14-words-1",
+          "kind": "typing",
+          "instruction": "Words from the keys you know. Type them from the nearest to the farthest.",
+          "text": "free fried deer reef fed ride red rude feed fire",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "15-lines-1",
+          "kind": "typing",
+          "instruction": "Two short lines of words. Keep an even rhythm.",
+          "text": "kid did fed feed ride rude rid free red fire"
+        },
+        {
+          "id": "16-falling-final",
+          "kind": "typing",
+          "instruction": "Another stream of letters.",
+          "text": "dddjdureeddeeeduedueeedjkeidirffekujeidiikddfeee",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "17-lines-2",
+          "kind": "typing",
+          "instruction": "Three lines of words. Type steadily and fix mistakes with Backspace.",
+          "text": "kid rude reef rid did ride fed fried fire free deer red"
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 80,
+        "minimumTypingScreens": 13
+      },
+      "reviewOf": []
+    },
+    {
+      "id": "lk1-04-c-g-n",
+      "title": "C, G, and N",
+      "order": 4,
+      "unitId": "learn-the-keys-1",
+      "chapterId": "c1-starting-out",
+      "chapterTitle": "Course 1 · Starting Out",
+      "kind": "focusedPractice",
+      "targetKeys": [
+        "c",
+        "g",
+        "n"
+      ],
+      "previouslyLearnedKeys": [
+        "j",
+        "f",
+        "u",
+        "r",
+        "k",
+        "d",
+        "e",
+        "i",
+        "space"
+      ],
+      "instruction": "Add C below D, G beside F, and N below and left of J.",
+      "fingerGuidance": "Left middle finger reaches down to C. Left index finger slides right to G. Right index finger reaches down and left to N.",
+      "screens": [
+        {
+          "id": "01-tip",
+          "kind": "instruction",
+          "instruction": "Only the finger that needs to move should leave the home row. The others rest lightly in place."
+        },
+        {
+          "id": "02-find-c",
+          "kind": "instruction",
+          "instruction": "Use your left middle finger to press the C key. Reach down one row from the home row, press, and come straight back.",
+          "targetKey": "c"
+        },
+        {
+          "id": "03-first-c",
+          "kind": "typing",
+          "instruction": "Tap C three times, three times, three times. Return to the home row after each reach.",
+          "text": "ccc ccc ccc",
+          "presentation": "tiles"
+        },
+        {
+          "id": "04-box-c",
+          "kind": "typing",
+          "instruction": "Alternate between C and D. Keep every other finger resting.",
+          "text": "ccccccccddddccccddccddcc"
+        },
+        {
+          "id": "05-find-g",
+          "kind": "instruction",
+          "instruction": "Use your left index finger to press the G key. Stay on the home row and press it with a light tap.",
+          "targetKey": "g"
+        },
+        {
+          "id": "06-first-g",
+          "kind": "typing",
+          "instruction": "Tap G three times, three times, three times. Return to the home row after each reach.",
+          "text": "ggg ggg ggg",
+          "presentation": "tiles"
+        },
+        {
+          "id": "07-box-g",
+          "kind": "typing",
+          "instruction": "Alternate between G and F. Keep every other finger resting.",
+          "text": "ggggggggffffggggffggffgg"
+        },
+        {
+          "id": "08-falling-2",
+          "kind": "typing",
+          "instruction": "Each letter lines up with its key. Type them from the bottom up.",
+          "text": "ggccgcgggedfcgugjgcccggugccgcccgicfggciekikigcgc",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "09-find-n",
+          "kind": "instruction",
+          "instruction": "Use your right index finger to press the N key. Reach down one row from the home row, press, and come straight back.",
+          "targetKey": "n"
+        },
+        {
+          "id": "10-first-n",
+          "kind": "typing",
+          "instruction": "Tap N three times, three times, three times. Return to the home row after each reach.",
+          "text": "nnn nnn nnn",
+          "presentation": "tiles"
+        },
+        {
+          "id": "11-box-n",
+          "kind": "typing",
+          "instruction": "Alternate between N and J. Keep every other finger resting.",
+          "text": "nnnnnnnnjjjjnnnnjjnnjjnn"
+        },
+        {
+          "id": "12-falling-3",
+          "kind": "typing",
+          "instruction": "Each letter lines up with its key. Type them from the bottom up.",
+          "text": "gncnnnccgciininkcrgfccjnngcgngcggccngrncgegggnkn",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "13-groups",
+          "kind": "typing",
+          "instruction": "Short groups with the new keys. Tap lightly and return home.",
+          "text": "ug ce gek reg ni kin nid run guk nu",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "14-words-1",
+          "kind": "typing",
+          "instruction": "Words from the keys you know. Type them from the nearest to the farthest.",
+          "text": "inn nine june grind judge rug end under dine drink",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "15-lines-1",
+          "kind": "typing",
+          "instruction": "Two short lines of words. Keep an even rhythm.",
+          "text": "creek run neck nine edge rug egg duck fine inn"
+        },
+        {
+          "id": "16-falling-final",
+          "kind": "typing",
+          "instruction": "Another stream of letters.",
+          "text": "nrigeeccfjdgggnrngjccingcngcdicncgnndeercrcfnjjc",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "17-lines-2",
+          "kind": "typing",
+          "instruction": "Three lines of words. Type steadily and fix mistakes with Backspace.",
+          "text": "knee dig green fine run duck inn dice urge cried egg juice"
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 80,
+        "minimumTypingScreens": 13
+      },
+      "reviewOf": []
+    },
+    {
+      "id": "lk1-05-review-1",
+      "title": "Beginner Review 1",
+      "order": 5,
+      "unitId": "learn-the-keys-1",
+      "chapterId": "c1-starting-out",
+      "chapterTitle": "Course 1 · Starting Out",
+      "kind": "cumulativeReview",
+      "targetKeys": [
+        "j",
+        "f",
+        "u",
+        "r",
+        "k",
+        "d",
+        "e",
+        "i",
+        "c",
+        "g",
+        "n",
+        "space"
+      ],
+      "previouslyLearnedKeys": [],
+      "instruction": "Review J, F, U, R, K, D, E, I, C, G, N, and Space.",
+      "fingerGuidance": "Keep your fingers on the home row and reach back each time.",
+      "screens": [
+        {
+          "id": "01-review-intro",
+          "kind": "instruction",
+          "instruction": "Time to review. Everything here is built from keys you have already learned. Stretch your wrists and fingers first."
+        },
+        {
+          "id": "02-pairs",
+          "kind": "typing",
+          "instruction": "Key pairs. Switch between two keys and keep your fingers light.",
+          "text": "jjj fff jjj fff jj ff jjf ffj uuu rrr uuu rrr uu rr uur rru kkk ddd kkk ddd kk dd kkd ddk eee iii eee iii ee ii eei iie ccc ggg ccc ggg cc gg ccg ggc nnn jjj nnn jjj nn jj nnj jjn"
+        },
+        {
+          "id": "03-falling-1",
+          "kind": "typing",
+          "instruction": "A stream of every key so far.",
+          "text": "jedndkickudcgeicunucnggkderfieeugerendueucinckeg",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "04-groups",
+          "kind": "typing",
+          "instruction": "Short groups from every lesson.",
+          "text": "gi idu egi ir nid uke in ker fi ni ec ij",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "05-words-1",
+          "kind": "typing",
+          "instruction": "Three and four letter words.",
+          "text": "grid rice find jug need rid fed fur ruff cure nice end",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "06-lines-1",
+          "kind": "typing",
+          "instruction": "Two lines of words.",
+          "text": "need dune cure cried end run find egg did fine deer ruff"
+        },
+        {
+          "id": "07-lines-2",
+          "kind": "typing",
+          "instruction": "Two more lines. Fix mistakes with Backspace.",
+          "text": "drink dinner rice feed rung grind diner knife edge knee deck deer"
+        },
+        {
+          "id": "08-words-2",
+          "kind": "typing",
+          "instruction": "Longer words. Take your time.",
+          "text": "creek free drink june fire cure knee kick rung need",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "09-lines-3",
+          "kind": "typing",
+          "instruction": "Three lines of words. Keep an even rhythm.",
+          "text": "under friend nice jug deer rude rug knife fire junk judge duck kid juice ride"
+        },
+        {
+          "id": "10-falling-2",
+          "kind": "typing",
+          "instruction": "One more stream of letters.",
+          "text": "gnfckrkunicnunkcirfneffjjfndkedcuinifeckcdiguknu",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "11-reflect",
+          "kind": "reflection",
+          "instruction": "Which keys still make you pause? Make a note, then continue. You can repeat any earlier lesson at any time."
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 85,
+        "minimumTypingScreens": 9
+      },
+      "reviewOf": [
+        "lk1-01-j-f-space",
+        "lk1-02-u-r-k",
+        "lk1-03-d-e-i",
+        "lk1-04-c-g-n"
+      ]
+    },
+    {
+      "id": "lk1-06-personalized-1",
+      "title": "Personalized Practice 1",
+      "order": 6,
+      "unitId": "learn-the-keys-1",
+      "chapterId": "c1-starting-out",
+      "chapterTitle": "Course 1 · Starting Out",
+      "kind": "focusedPractice",
+      "targetKeys": [
+        "j",
+        "f",
+        "u",
+        "r",
+        "k",
+        "d",
+        "e",
+        "i",
+        "c",
+        "g",
+        "n",
+        "space"
+      ],
+      "previouslyLearnedKeys": [],
+      "instruction": "A timed practice session that focuses on the keys that need the most work.",
+      "fingerGuidance": "Keep your fingers on the home row and reach only as far as you must.",
+      "screens": [
+        {
+          "id": "01-intro",
+          "kind": "instruction",
+          "instruction": "This is a timed practice session of 2 minutes. The clock starts with your first keystroke and pauses when you pause. Weak keys come from your recent attempts; this session uses a built-in passage."
+        },
+        {
+          "id": "02-personal",
+          "kind": "personalizedPractice",
+          "instruction": "Type the passage at an even pace. Accuracy matters more than speed.",
+          "text": "knife nice find kid kind creek kick guide ride dune end fur king rung friend cried green dice egg knee jug juice diner ridge finger fence dine rug iju free rude grid ruff duck uder ufeju neck fed judge run fire dinner june deer dig grind red junk ring deck kuki did nine under fine reef inn jig drink fun rid urge edge fried need feed rice cure eduru ice",
+          "timeLimitSeconds": 120
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 80,
+        "minimumTypingScreens": 0
+      },
+      "reviewOf": []
+    },
+    {
+      "id": "lk1-07-t-s-l",
+      "title": "T, S, and L",
+      "order": 7,
+      "unitId": "learn-the-keys-1",
+      "chapterId": "c1-reaching-out",
+      "chapterTitle": "Course 1 · Reaching Out",
+      "kind": "focusedPractice",
+      "targetKeys": [
+        "t",
+        "s",
+        "l"
+      ],
+      "previouslyLearnedKeys": [
+        "j",
+        "f",
+        "u",
+        "r",
+        "k",
+        "d",
+        "e",
+        "i",
+        "c",
+        "g",
+        "n",
+        "space"
+      ],
+      "instruction": "Left index finger reaches up to T. Left ring finger takes S. Right ring finger takes L.",
+      "fingerGuidance": "Reach up to T with your left index finger. Left ring finger rests on S. Right ring finger rests on L. Raise your wrists slightly if the T reach feels long.",
+      "screens": [
+        {
+          "id": "01-tip",
+          "kind": "instruction",
+          "instruction": "Look at the screen, not at your hands. If you lose track of a key, check the keyboard guide below."
+        },
+        {
+          "id": "02-find-t",
+          "kind": "instruction",
+          "instruction": "Use your left index finger to press the T key. Reach up one row from the home row, press, and come straight back.",
+          "targetKey": "t"
+        },
+        {
+          "id": "03-first-t",
+          "kind": "typing",
+          "instruction": "Tap T three times, three times, three times. Return to the home row after each reach.",
+          "text": "ttt ttt ttt",
+          "presentation": "tiles"
+        },
+        {
+          "id": "04-box-t",
+          "kind": "typing",
+          "instruction": "Alternate between T and F. Keep every other finger resting.",
+          "text": "ttttttttffffttttffttfftt"
+        },
+        {
+          "id": "05-find-s",
+          "kind": "instruction",
+          "instruction": "Use your left ring finger to press the S key. Stay on the home row and press it with a light tap.",
+          "targetKey": "s"
+        },
+        {
+          "id": "06-first-s",
+          "kind": "typing",
+          "instruction": "Tap S three times, three times, three times. Return to the home row after each reach.",
+          "text": "sss sss sss",
+          "presentation": "tiles"
+        },
+        {
+          "id": "07-box-s",
+          "kind": "typing",
+          "instruction": "Alternate between S and D. Keep every other finger resting.",
+          "text": "ssssssssddddssssddssddss"
+        },
+        {
+          "id": "08-falling-2",
+          "kind": "typing",
+          "instruction": "Each letter lines up with its key. Type them from the bottom up.",
+          "text": "stgsitssuttjgitfksskstnfustsdcstutttsnuktttrttss",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "09-find-l",
+          "kind": "instruction",
+          "instruction": "Use your right ring finger to press the L key. Stay on the home row and press it with a light tap.",
+          "targetKey": "l"
+        },
+        {
+          "id": "10-first-l",
+          "kind": "typing",
+          "instruction": "Tap L three times, three times, three times. Return to the home row after each reach.",
+          "text": "lll lll lll",
+          "presentation": "tiles"
+        },
+        {
+          "id": "11-box-l",
+          "kind": "typing",
+          "instruction": "Alternate between L and K. Keep every other finger resting.",
+          "text": "llllllllkkkkllllkkllkkll"
+        },
+        {
+          "id": "12-falling-3",
+          "kind": "typing",
+          "instruction": "Each letter lines up with its key. Type them from the bottom up.",
+          "text": "lniseslttstlsrllgglctrsnssjtlicstsctlkssttlskfis",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "13-groups",
+          "kind": "typing",
+          "instruction": "Short groups with the new keys. Tap lightly and return home.",
+          "text": "rit ili et su le esu ulu si tik te",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "14-words-1",
+          "kind": "typing",
+          "instruction": "Words from the keys you know. Type them from the nearest to the farthest.",
+          "text": "fill lift cute slice left use sell dust cliff sun",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "15-lines-1",
+          "kind": "typing",
+          "instruction": "Two short lines of words. Keep an even rhythm.",
+          "text": "less kite lens steel fill left guess like dress knit"
+        },
+        {
+          "id": "16-falling-final",
+          "kind": "typing",
+          "instruction": "Another stream of letters.",
+          "text": "ldssjtetildllrlsfriscjtliltneftnltsciutlusllsdkl",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "17-lines-2",
+          "kind": "typing",
+          "instruction": "Three lines of words. Type steadily and fix mistakes with Backspace.",
+          "text": "send line true sick sit sudden tiger jungle slice feel enter kiss"
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 80,
+        "minimumTypingScreens": 13
+      },
+      "reviewOf": []
+    },
+    {
+      "id": "lk1-08-o-b-a",
+      "title": "O, B, and A",
+      "order": 8,
+      "unitId": "learn-the-keys-1",
+      "chapterId": "c1-reaching-out",
+      "chapterTitle": "Course 1 · Reaching Out",
+      "kind": "focusedPractice",
+      "targetKeys": [
+        "o",
+        "b",
+        "a"
+      ],
+      "previouslyLearnedKeys": [
+        "j",
+        "f",
+        "u",
+        "r",
+        "k",
+        "d",
+        "e",
+        "i",
+        "c",
+        "g",
+        "n",
+        "space",
+        "t",
+        "s",
+        "l"
+      ],
+      "instruction": "Right ring finger reaches up to O. Left index finger reaches down to B. Left pinky takes A.",
+      "fingerGuidance": "Right ring finger reaches up from L to O. Left index finger reaches down and right to B. Your left pinky rests on A, the last finger to join the home row.",
+      "screens": [
+        {
+          "id": "01-tip",
+          "kind": "instruction",
+          "instruction": "Accuracy comes first. Speed arrives on its own once your fingers know where to go."
+        },
+        {
+          "id": "02-find-o",
+          "kind": "instruction",
+          "instruction": "Use your right ring finger to press the O key. Reach up one row from the home row, press, and come straight back.",
+          "targetKey": "o"
+        },
+        {
+          "id": "03-first-o",
+          "kind": "typing",
+          "instruction": "Tap O three times, three times, three times. Return to the home row after each reach.",
+          "text": "ooo ooo ooo",
+          "presentation": "tiles"
+        },
+        {
+          "id": "04-box-o",
+          "kind": "typing",
+          "instruction": "Alternate between O and L. Keep every other finger resting.",
+          "text": "oooooooolllloooolloolloo"
+        },
+        {
+          "id": "05-find-b",
+          "kind": "instruction",
+          "instruction": "Use your left index finger to press the B key. Reach down one row from the home row, press, and come straight back.",
+          "targetKey": "b"
+        },
+        {
+          "id": "06-first-b",
+          "kind": "typing",
+          "instruction": "Tap B three times, three times, three times. Return to the home row after each reach.",
+          "text": "bbb bbb bbb",
+          "presentation": "tiles"
+        },
+        {
+          "id": "07-box-b",
+          "kind": "typing",
+          "instruction": "Alternate between B and F. Keep every other finger resting.",
+          "text": "bbbbbbbbffffbbbbffbbffbb"
+        },
+        {
+          "id": "08-falling-2",
+          "kind": "typing",
+          "instruction": "Each letter lines up with its key. Type them from the bottom up.",
+          "text": "fjbgfioaofarosktsbobbfbkobuobooobobroebibuobrbri",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "09-find-a",
+          "kind": "instruction",
+          "instruction": "Use your left pinky to press the A key. Stay on the home row and press it with a light tap.",
+          "targetKey": "a"
+        },
+        {
+          "id": "10-first-a",
+          "kind": "typing",
+          "instruction": "Tap A three times, three times, three times. Return to the home row after each reach.",
+          "text": "aaa aaa aaa",
+          "presentation": "tiles"
+        },
+        {
+          "id": "11-box-a",
+          "kind": "typing",
+          "instruction": "Alternate between A and S. Keep every other finger resting.",
+          "text": "aaaaaaaassssaaaassaassaa"
+        },
+        {
+          "id": "12-falling-3",
+          "kind": "typing",
+          "instruction": "Each letter lines up with its key. Type them from the bottom up.",
+          "text": "oiaoagiaairbutolaaarkabikcobcicgaaboakkaibjobgod",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "13-groups",
+          "kind": "typing",
+          "instruction": "Short groups with the new keys. Tap lightly and return home.",
+          "text": "fo ga to coc faf nos oli bat ban fof",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "14-words-1",
+          "kind": "typing",
+          "instruction": "Words from the keys you know. Type them from the nearest to the farthest.",
+          "text": "oak base none fall east table roof act ago sail",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "15-lines-1",
+          "kind": "typing",
+          "instruction": "Two short lines of words. Keep an even rhythm.",
+          "text": "fork bean goal bake coin gold jacket can toast and"
+        },
+        {
+          "id": "16-falling-final",
+          "kind": "typing",
+          "instruction": "Another stream of letters.",
+          "text": "cabbokkoobbkgnbkocialjaebaokfbigtaobbjactctojobb",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "17-lines-2",
+          "kind": "typing",
+          "instruction": "Three lines of words. Type steadily and fix mistakes with Backspace.",
+          "text": "note age loud dock cross boot eat road learn all bring cot"
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 80,
+        "minimumTypingScreens": 13
+      },
+      "reviewOf": []
+    },
+    {
+      "id": "lk1-09-v-h-m",
+      "title": "V, H, and M",
+      "order": 9,
+      "unitId": "learn-the-keys-1",
+      "chapterId": "c1-reaching-out",
+      "chapterTitle": "Course 1 · Reaching Out",
+      "kind": "focusedPractice",
+      "targetKeys": [
+        "v",
+        "h",
+        "m"
+      ],
+      "previouslyLearnedKeys": [
+        "j",
+        "f",
+        "u",
+        "r",
+        "k",
+        "d",
+        "e",
+        "i",
+        "c",
+        "g",
+        "n",
+        "space",
+        "t",
+        "s",
+        "l",
+        "o",
+        "b",
+        "a"
+      ],
+      "instruction": "Left index finger reaches down to V. Right index finger slides left to H and down to M.",
+      "fingerGuidance": "Left index finger reaches down to V. Right index finger slides one key left to H, and reaches down to M.",
+      "screens": [
+        {
+          "id": "01-tip",
+          "kind": "instruction",
+          "instruction": "Take a short stretch break if your hands feel stiff. Slow, steady practice beats rushing."
+        },
+        {
+          "id": "02-find-v",
+          "kind": "instruction",
+          "instruction": "Use your left index finger to press the V key. Reach down one row from the home row, press, and come straight back.",
+          "targetKey": "v"
+        },
+        {
+          "id": "03-first-v",
+          "kind": "typing",
+          "instruction": "Tap V three times, three times, three times. Return to the home row after each reach.",
+          "text": "vvv vvv vvv",
+          "presentation": "tiles"
+        },
+        {
+          "id": "04-box-v",
+          "kind": "typing",
+          "instruction": "Alternate between V and F. Keep every other finger resting.",
+          "text": "vvvvvvvvffffvvvvffvvffvv"
+        },
+        {
+          "id": "05-find-h",
+          "kind": "instruction",
+          "instruction": "Use your right index finger to press the H key. Stay on the home row and press it with a light tap.",
+          "targetKey": "h"
+        },
+        {
+          "id": "06-first-h",
+          "kind": "typing",
+          "instruction": "Tap H three times, three times, three times. Return to the home row after each reach.",
+          "text": "hhh hhh hhh",
+          "presentation": "tiles"
+        },
+        {
+          "id": "07-box-h",
+          "kind": "typing",
+          "instruction": "Alternate between H and J. Keep every other finger resting.",
+          "text": "hhhhhhhhjjjjhhhhjjhhjjhh"
+        },
+        {
+          "id": "08-falling-2",
+          "kind": "typing",
+          "instruction": "Each letter lines up with its key. Type them from the bottom up.",
+          "text": "dhrvvivhhmfvkvhvsrvhvsvkvtmhvvvhvhhlvrvhvdvhjvtv",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "09-find-m",
+          "kind": "instruction",
+          "instruction": "Use your right index finger to press the M key. Reach down one row from the home row, press, and come straight back.",
+          "targetKey": "m"
+        },
+        {
+          "id": "10-first-m",
+          "kind": "typing",
+          "instruction": "Tap M three times, three times, three times. Return to the home row after each reach.",
+          "text": "mmm mmm mmm",
+          "presentation": "tiles"
+        },
+        {
+          "id": "11-box-m",
+          "kind": "typing",
+          "instruction": "Alternate between M and J. Keep every other finger resting.",
+          "text": "mmmmmmmmjjjjmmmmjjmmjjmm"
+        },
+        {
+          "id": "12-falling-3",
+          "kind": "typing",
+          "instruction": "Each letter lines up with its key. Type them from the bottom up.",
+          "text": "mvvhhvvvmmvuchgluoamhmorhmvibvihchmoiohmvhvjjrvh",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "13-groups",
+          "kind": "typing",
+          "instruction": "Short groups with the new keys. Tap lightly and return home.",
+          "text": "mi fom mim iva ho gev imi ma nuh ram",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "14-words-1",
+          "kind": "typing",
+          "instruction": "Words from the keys you know. Type them from the nearest to the farthest.",
+          "text": "shut image melon hunt glove made ham thing man ever",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "15-lines-1",
+          "kind": "typing",
+          "instruction": "Two short lines of words. Keep an even rhythm.",
+          "text": "hood earth frame mother hall smoke time catch have violin"
+        },
+        {
+          "id": "16-falling-final",
+          "kind": "typing",
+          "instruction": "Another stream of letters.",
+          "text": "numhbmmvjhbhehvhvvcjuvsunojrsvehhkhhlhverhvhmmmr",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "17-lines-2",
+          "kind": "typing",
+          "instruction": "Three lines of words. Type steadily and fix mistakes with Backspace.",
+          "text": "herb feather dash chill over nothing thin save stream his her same"
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 80,
+        "minimumTypingScreens": 13
+      },
+      "reviewOf": []
+    },
+    {
+      "id": "lk1-10-period-comma",
+      "title": "Period and Comma",
+      "order": 10,
+      "unitId": "learn-the-keys-1",
+      "chapterId": "c1-reaching-out",
+      "chapterTitle": "Course 1 · Reaching Out",
+      "kind": "focusedPractice",
+      "targetKeys": [
+        "comma",
+        "period"
+      ],
+      "previouslyLearnedKeys": [
+        "j",
+        "f",
+        "u",
+        "r",
+        "k",
+        "d",
+        "e",
+        "i",
+        "c",
+        "g",
+        "n",
+        "space",
+        "t",
+        "s",
+        "l",
+        "o",
+        "b",
+        "a",
+        "v",
+        "h",
+        "m"
+      ],
+      "instruction": "Right middle finger types the comma. Right ring finger types the period.",
+      "fingerGuidance": "Right middle finger reaches down to the comma. Right ring finger reaches down to the period. Return to the home row each time.",
+      "screens": [
+        {
+          "id": "01-tip",
+          "kind": "instruction",
+          "instruction": "The comma and the period are used all the time in writing. Reach down to the comma with your right middle finger, then bring it back to K."
+        },
+        {
+          "id": "02-find-comma",
+          "kind": "instruction",
+          "instruction": "Use your right middle finger to press the comma (,) key. Reach down one row from the home row, press, and come straight back.",
+          "targetKey": "comma"
+        },
+        {
+          "id": "03-first-comma",
+          "kind": "typing",
+          "instruction": "Tap comma (,) three times, three times, three times.",
+          "text": ",,, ,,, ,,,",
+          "presentation": "tiles"
+        },
+        {
+          "id": "04-box-comma",
+          "kind": "typing",
+          "instruction": "Alternate comma (,) and K.",
+          "text": ",,,,,,,,kkkk,,,,kk,,kk,,"
+        },
+        {
+          "id": "05-find-period",
+          "kind": "instruction",
+          "instruction": "Use your right ring finger to press the period (.) key. Reach down one row from the home row, press, and come straight back.",
+          "targetKey": "period"
+        },
+        {
+          "id": "06-first-period",
+          "kind": "typing",
+          "instruction": "Tap period (.) three times, three times, three times.",
+          "text": "... ... ...",
+          "presentation": "tiles"
+        },
+        {
+          "id": "07-box-period",
+          "kind": "typing",
+          "instruction": "Alternate period (.) and L.",
+          "text": "........llll....ll..ll.."
+        },
+        {
+          "id": "08-falling-1",
+          "kind": "typing",
+          "instruction": "Letters and punctuation fall in their columns. Type them from the bottom up.",
+          "text": "ihku,ccohh.l,...,.to,,.r.rdlevb,a.,,,mdv,,...,..",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "09-pairs",
+          "kind": "typing",
+          "instruction": "Letters followed by a comma or a period.",
+          "text": "j. k, l. u, i. o, m. n, h. g, f, d, s. a, t. r, e. b, v. c,",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "10-words-1",
+          "kind": "typing",
+          "instruction": "Words that end with a comma or a period.",
+          "text": "large, start. cream, robin. just, sun. table, must."
+        },
+        {
+          "id": "11-words-2",
+          "kind": "typing",
+          "instruction": "Words that end with a comma or a period.",
+          "text": "grill, miss. brush, game. safe, joke."
+        },
+        {
+          "id": "12-lines-1",
+          "kind": "typing",
+          "instruction": "Two lines of words and punctuation. Pause briefly at each comma.",
+          "text": "save, its. gas. dance, gain, rung. canvas. sudden, ruff, less. seat. shout, read, right. thread. test,"
+        },
+        {
+          "id": "13-falling-2",
+          "kind": "typing",
+          "instruction": "A stream of letters, commas and periods.",
+          "text": "duk..o.,.,l,r.mrtc.h.ts,,.,a..mfte.b..l.sc,,hns,",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "14-lines-2",
+          "kind": "typing",
+          "instruction": "Longer words with punctuation. Type steadily.",
+          "text": "sort, season. gentle, seven. fight. feed, north, heat. river, seem. cousin. bank, talk, flat. force, have. blast. knife,"
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 80,
+        "minimumTypingScreens": 11
+      },
+      "reviewOf": []
+    },
+    {
+      "id": "lk1-11-review-2",
+      "title": "Beginner Review 2",
+      "order": 11,
+      "unitId": "learn-the-keys-1",
+      "chapterId": "c1-reaching-out",
+      "chapterTitle": "Course 1 · Reaching Out",
+      "kind": "cumulativeReview",
+      "targetKeys": [
+        "j",
+        "f",
+        "u",
+        "r",
+        "k",
+        "d",
+        "e",
+        "i",
+        "c",
+        "g",
+        "n",
+        "t",
+        "s",
+        "l",
+        "o",
+        "b",
+        "a",
+        "v",
+        "h",
+        "m",
+        "comma",
+        "period",
+        "space"
+      ],
+      "previouslyLearnedKeys": [],
+      "instruction": "Review T, S, L, O, B, A, V, H, M, comma, and period.",
+      "fingerGuidance": "Stay relaxed and keep returning to the home row.",
+      "screens": [
+        {
+          "id": "01-review-intro",
+          "kind": "instruction",
+          "instruction": "This review covers every letter so far plus the comma and the period. There are no new keys. Settle your hands and begin."
+        },
+        {
+          "id": "02-pairs",
+          "kind": "typing",
+          "instruction": "Letter pairs with punctuation.",
+          "text": "ab. ba, ho. oh, hm. mh, st. ts, lo. ol, vo, bo. ah, ma. am, is. it,"
+        },
+        {
+          "id": "03-falling-1",
+          "kind": "typing",
+          "instruction": "A stream of letters, commas and periods.",
+          "text": "..,..,,ccksc.omdlh.,ud,,u,cc,..au.j.t,,rvga,.al.",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "04-words-1",
+          "kind": "typing",
+          "instruction": "Short words.",
+          "text": "tone bell tool milk knob cure soil gas land but long hand",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "05-words-2",
+          "kind": "typing",
+          "instruction": "Words that end with punctuation.",
+          "text": "arm, igloo. olive, lift. math, land. dance, fiber. under, unit. seed, river."
+        },
+        {
+          "id": "06-lines-1",
+          "kind": "typing",
+          "instruction": "Two lines of words.",
+          "text": "friend mean half sunset hand tone deer true such main stable same over under horse chest tail gold school list"
+        },
+        {
+          "id": "07-words-3",
+          "kind": "typing",
+          "instruction": "Longer words. Take your time.",
+          "text": "smoke eagle frame large marble together train handle guide harbor shelf village",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "08-lines-2",
+          "kind": "typing",
+          "instruction": "Words and punctuation together.",
+          "text": "inch door rude, none. harbor jet bell, kind. skin call have, above. knob cable hang, rest. salad add"
+        },
+        {
+          "id": "09-falling-2",
+          "kind": "typing",
+          "instruction": "One more stream of characters.",
+          "text": ",f.taf.uschtic,ahviseje,snfdogs.usne.bj.ru,lcinh",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "10-reflect",
+          "kind": "reflection",
+          "instruction": "Which keys felt slow? Come back to those lessons any time. Take a short break before continuing."
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 85,
+        "minimumTypingScreens": 8
+      },
+      "reviewOf": [
+        "lk1-07-t-s-l",
+        "lk1-08-o-b-a",
+        "lk1-09-v-h-m",
+        "lk1-10-period-comma"
+      ]
+    },
+    {
+      "id": "lk1-12-personalized-2",
+      "title": "Personalized Practice 2",
+      "order": 12,
+      "unitId": "learn-the-keys-1",
+      "chapterId": "c1-reaching-out",
+      "chapterTitle": "Course 1 · Reaching Out",
+      "kind": "focusedPractice",
+      "targetKeys": [
+        "j",
+        "f",
+        "u",
+        "r",
+        "k",
+        "d",
+        "e",
+        "i",
+        "c",
+        "g",
+        "n",
+        "t",
+        "s",
+        "l",
+        "o",
+        "b",
+        "a",
+        "v",
+        "h",
+        "m",
+        "comma",
+        "period",
+        "space"
+      ],
+      "previouslyLearnedKeys": [],
+      "instruction": "A timed practice session that focuses on the keys that need the most work.",
+      "fingerGuidance": "Keep your fingers on the home row and reach only as far as you must.",
+      "screens": [
+        {
+          "id": "01-intro",
+          "kind": "instruction",
+          "instruction": "This is a timed practice session of 2 minutes. The clock starts with your first keystroke and pauses when you pause. Weak keys come from your recent attempts; this session uses a built-in passage."
+        },
+        {
+          "id": "02-personal",
+          "kind": "personalizedPractice",
+          "instruction": "Type the passage at an even pace. Accuracy matters more than speed.",
+          "text": "the old man took a long stroll on the hill. he held a note in his hand, but he did not need it. the lake shone in the sun, and a goat stood on a rock. a girl said hello, then she and the old man ate hot rice and ham near the stone bridge. later, the boat left the dock, and the bell rang, and the old man and the girl sat on the stone and ate lunch, and the long hour felt calm and good.",
+          "timeLimitSeconds": 120
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 80,
+        "minimumTypingScreens": 0
+      },
+      "reviewOf": []
+    },
+    {
+      "id": "lk1-13-w-x-semicolon",
+      "title": "W, X, and Semicolon",
+      "order": 13,
+      "unitId": "learn-the-keys-1",
+      "chapterId": "c1-home-stretch",
+      "chapterTitle": "Course 1 · The Home Stretch",
+      "kind": "focusedPractice",
+      "targetKeys": [
+        "w",
+        "x",
+        "semicolon"
+      ],
+      "previouslyLearnedKeys": [
+        "j",
+        "f",
+        "u",
+        "r",
+        "k",
+        "d",
+        "e",
+        "i",
+        "c",
+        "g",
+        "n",
+        "space",
+        "t",
+        "s",
+        "l",
+        "o",
+        "b",
+        "a",
+        "v",
+        "h",
+        "m",
+        "comma",
+        "period"
+      ],
+      "instruction": "Left ring finger reaches up to W and down to X. Right pinky takes the semicolon.",
+      "fingerGuidance": "Left ring finger rests on S: reach up for W and down for X. Right pinky rests on the semicolon.",
+      "screens": [
+        {
+          "id": "01-tip",
+          "kind": "instruction",
+          "instruction": "Keep your wrists relaxed and slightly raised. Tension slows you down and tires your hands."
+        },
+        {
+          "id": "02-find-w",
+          "kind": "instruction",
+          "instruction": "Use your left ring finger to press the W key. Reach up one row from the home row, press, and come straight back.",
+          "targetKey": "w"
+        },
+        {
+          "id": "03-first-w",
+          "kind": "typing",
+          "instruction": "Tap W three times, three times, three times.",
+          "text": "www www www",
+          "presentation": "tiles"
+        },
+        {
+          "id": "04-box-w",
+          "kind": "typing",
+          "instruction": "Alternate W and S.",
+          "text": "wwwwwwwwsssswwwwsswwssww"
+        },
+        {
+          "id": "05-find-semicolon",
+          "kind": "instruction",
+          "instruction": "Use your right pinky to press the semicolon (;) key. Stay on the home row and press it with a light tap.",
+          "targetKey": "semicolon"
+        },
+        {
+          "id": "06-first-semicolon",
+          "kind": "typing",
+          "instruction": "Tap semicolon (;) three times, three times, three times.",
+          "text": ";;; ;;; ;;;",
+          "presentation": "tiles"
+        },
+        {
+          "id": "07-box-semicolon",
+          "kind": "typing",
+          "instruction": "Alternate semicolon (;) and L.",
+          "text": ";;;;;;;;llll;;;;ll;;ll;;"
+        },
+        {
+          "id": "08-falling-semicolon",
+          "kind": "typing",
+          "instruction": "Letters and punctuation fall in their columns. Type them from the bottom up.",
+          "text": "sj;;;xl;jkw;xxlwjjwxw;;wxwlwxwlwxlxwx;;xf;kxwskf",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "09-find-x",
+          "kind": "instruction",
+          "instruction": "Use your left ring finger to press the X key. Reach down one row from the home row, press, and come straight back.",
+          "targetKey": "x"
+        },
+        {
+          "id": "10-first-x",
+          "kind": "typing",
+          "instruction": "Tap X three times, three times, three times.",
+          "text": "xxx xxx xxx",
+          "presentation": "tiles"
+        },
+        {
+          "id": "11-box-x",
+          "kind": "typing",
+          "instruction": "Alternate X and S.",
+          "text": "xxxxxxxxssssxxxxssxxssxx"
+        },
+        {
+          "id": "12-falling-x",
+          "kind": "typing",
+          "instruction": "Letters and punctuation fall in their columns. Type them from the bottom up.",
+          "text": ";wwjs;f;;w;fw;x;xkwwwsf;xxwwwxks;wlwwjwjx;wjx;;k",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "13-groups",
+          "kind": "typing",
+          "instruction": "Short groups of the new keys.",
+          "text": "www xxx ;;; wx; ;xw wwx l;; ;w ;l x;x s;s w;w",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "14-words-1",
+          "kind": "typing",
+          "instruction": "Words from the keys you know. A semicolon follows some of them.",
+          "text": "show; view few; down while; knew flow; crown"
+        },
+        {
+          "id": "15-words-2",
+          "kind": "typing",
+          "instruction": "Words with the semicolon.",
+          "text": "wagon; towel new; wish wake; what",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "16-lines-1",
+          "kind": "typing",
+          "instruction": "Longer words with W and X.",
+          "text": "walnut wait while; walk meadow tower; swing dwell wild; exit taxi wire;"
+        },
+        {
+          "id": "17-falling-final",
+          "kind": "typing",
+          "instruction": "Letters, punctuation and the semicolon.",
+          "text": "xwxkwwuwxuo;;ww;i;jwwskwxux;k;rwi;x;;ixxx;;wxows",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "18-lines-2",
+          "kind": "typing",
+          "instruction": "A longer list. Keep your rhythm steady.",
+          "text": "while swim want white tomorrow; water dwell winter dawn where; view throw grew word wall; wife willow whistle"
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 80,
+        "minimumTypingScreens": 14
+      },
+      "reviewOf": []
+    },
+    {
+      "id": "lk1-14-q-y-p",
+      "title": "Q, Y, and P",
+      "order": 14,
+      "unitId": "learn-the-keys-1",
+      "chapterId": "c1-home-stretch",
+      "chapterTitle": "Course 1 · The Home Stretch",
+      "kind": "focusedPractice",
+      "targetKeys": [
+        "q",
+        "y",
+        "p"
+      ],
+      "previouslyLearnedKeys": [
+        "j",
+        "f",
+        "u",
+        "r",
+        "k",
+        "d",
+        "e",
+        "i",
+        "c",
+        "g",
+        "n",
+        "space",
+        "t",
+        "s",
+        "l",
+        "o",
+        "b",
+        "a",
+        "v",
+        "h",
+        "m",
+        "comma",
+        "period",
+        "w",
+        "x",
+        "semicolon"
+      ],
+      "instruction": "Left pinky reaches up to Q. Right index finger reaches up and left to Y. Right pinky reaches up to P.",
+      "fingerGuidance": "Left pinky reaches up from A to Q. Right index finger reaches up and one key left to Y. Right pinky reaches up from the semicolon to P.",
+      "screens": [
+        {
+          "id": "01-tip",
+          "kind": "instruction",
+          "instruction": "Only the finger that needs to move should leave the home row. The others rest lightly in place."
+        },
+        {
+          "id": "02-find-q",
+          "kind": "instruction",
+          "instruction": "Use your left pinky to press the Q key. Reach up one row from the home row, press, and come straight back.",
+          "targetKey": "q"
+        },
+        {
+          "id": "03-first-q",
+          "kind": "typing",
+          "instruction": "Tap Q three times, three times, three times.",
+          "text": "qqq qqq qqq",
+          "presentation": "tiles"
+        },
+        {
+          "id": "04-box-q",
+          "kind": "typing",
+          "instruction": "Alternate Q and A.",
+          "text": "qqqqqqqqaaaaqqqqaaqqaaqq"
+        },
+        {
+          "id": "05-falling-q",
+          "kind": "typing",
+          "instruction": "Type the letters as they fall.",
+          "text": "ypywjqpyqjpqq;qylqqppqpayyhkqkypyayql;ypwppqqyyy",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "06-find-y",
+          "kind": "instruction",
+          "instruction": "Use your right index finger to press the Y key. Reach up one row from the home row, press, and come straight back.",
+          "targetKey": "y"
+        },
+        {
+          "id": "07-first-y",
+          "kind": "typing",
+          "instruction": "Tap Y three times, three times, three times.",
+          "text": "yyy yyy yyy",
+          "presentation": "tiles"
+        },
+        {
+          "id": "08-box-y",
+          "kind": "typing",
+          "instruction": "Alternate Y and J.",
+          "text": "yyyyyyyyjjjjyyyyjjyyjjyy"
+        },
+        {
+          "id": "09-falling-y",
+          "kind": "typing",
+          "instruction": "Type the letters as they fall.",
+          "text": "ypjjyqyhyqqyqqppqkpyjqyqqqayqqpqypqqqpqjqqqpppqq",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "10-find-p",
+          "kind": "instruction",
+          "instruction": "Use your right pinky to press the P key. Reach up one row from the home row, press, and come straight back.",
+          "targetKey": "p"
+        },
+        {
+          "id": "11-first-p",
+          "kind": "typing",
+          "instruction": "Tap P three times, three times, three times.",
+          "text": "ppp ppp ppp",
+          "presentation": "tiles"
+        },
+        {
+          "id": "12-box-p",
+          "kind": "typing",
+          "instruction": "Alternate P and semicolon (;).",
+          "text": "pppppppp;;;;pppp;;pp;;pp"
+        },
+        {
+          "id": "13-falling-p",
+          "kind": "typing",
+          "instruction": "Type the letters as they fall.",
+          "text": "ajyplqpappyykhy;qqqpwqyhqpaqhaqyppqppqaqyyq;lqqj",
+          "presentation": "fallingLetters"
+        },
+        {
+          "id": "14-groups",
+          "kind": "typing",
+          "instruction": "Short groups of Q, Y and P.",
+          "text": "aq jy ;p qa yap ;apq qp;a jy;p aqjy yj qa p; jjq ppy aap",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "15-words-1",
+          "kind": "typing",
+          "instruction": "Words with Q, Y and P. Q is always followed by U in English words.",
+          "text": "panel jelly only yet away heavy you path maple spot spend study",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "16-words-2",
+          "kind": "typing",
+          "instruction": "Words with Q, Y and P. Q is always followed by U in English words.",
+          "text": "damp pick crisp spend pull open plan carpet baby quack lamp monkey",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "17-lines-1",
+          "kind": "typing",
+          "instruction": "Two lines with punctuation.",
+          "text": "every, tiny. stamp; baby lamp, pole. day; parade empty, puddle. cup; step easy, deep. sprout; cycle"
+        },
+        {
+          "id": "18-lines-2",
+          "kind": "typing",
+          "instruction": "A longer list. Keep your eyes on the screen.",
+          "text": "lily open yell ready surprise plant quote they speak part panel pepper play expert carpet upon"
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 80,
+        "minimumTypingScreens": 14
+      },
+      "reviewOf": []
+    },
+    {
+      "id": "lk1-15-z-enter",
+      "title": "Z and Enter",
+      "order": 15,
+      "unitId": "learn-the-keys-1",
+      "chapterId": "c1-home-stretch",
+      "chapterTitle": "Course 1 · The Home Stretch",
+      "kind": "focusedPractice",
+      "targetKeys": [
+        "z",
+        "enter"
+      ],
+      "previouslyLearnedKeys": [
+        "j",
+        "f",
+        "u",
+        "r",
+        "k",
+        "d",
+        "e",
+        "i",
+        "c",
+        "g",
+        "n",
+        "space",
+        "t",
+        "s",
+        "l",
+        "o",
+        "b",
+        "a",
+        "v",
+        "h",
+        "m",
+        "comma",
+        "period",
+        "w",
+        "x",
+        "semicolon",
+        "q",
+        "y",
+        "p"
+      ],
+      "instruction": "Left pinky reaches down to Z. Right pinky reaches over to Enter at the end of a line.",
+      "fingerGuidance": "Left pinky reaches down from A to Z. Right pinky moves right from the semicolon to Enter. In lessons, a line break is shown as the return symbol.",
+      "screens": [
+        {
+          "id": "01-tip",
+          "kind": "instruction",
+          "instruction": "From here on, some lines end with the return symbol. Press Enter with your right pinky when you reach it, then go straight back to the home row."
+        },
+        {
+          "id": "02-find-z",
+          "kind": "instruction",
+          "instruction": "Use your left pinky to press the Z key. Reach down one row from the home row, press, and come straight back.",
+          "targetKey": "z"
+        },
+        {
+          "id": "03-first-z",
+          "kind": "typing",
+          "instruction": "Tap Z three times, three times, three times.",
+          "text": "zzz zzz zzz",
+          "presentation": "tiles"
+        },
+        {
+          "id": "04-box-z",
+          "kind": "typing",
+          "instruction": "Alternate Z and A.",
+          "text": "zzzzzzzzaaaazzzzaazzaazz"
+        },
+        {
+          "id": "05-find-enter",
+          "kind": "instruction",
+          "instruction": "Press Enter with your right pinky. It starts a new line, so it counts as a keypress.",
+          "targetKey": "enter"
+        },
+        {
+          "id": "06-first-enter",
+          "kind": "typing",
+          "instruction": "Tap Enter four times.",
+          "text": "\n\n\n\n",
+          "presentation": "tiles"
+        },
+        {
+          "id": "07-box-enter",
+          "kind": "typing",
+          "instruction": "Alternate Enter and the semicolon.",
+          "text": "\n\n\n\n\n\n\n\n;;;;\n\n\n\n;;\n\n;;\n\n"
+        },
+        {
+          "id": "08-mix-1",
+          "kind": "typing",
+          "instruction": "Z with its neighbors.",
+          "text": "zzzaaaa;;zzaa;zzzaaa\nzz;a;zaza"
+        },
+        {
+          "id": "09-lines-1",
+          "kind": "typing",
+          "instruction": "Words with Z. Press Enter where you see the return symbol.",
+          "text": "pizza zoom puzzle\nzipper size zest\nzinc lizard freeze\nquiz zero bronze\n"
+        },
+        {
+          "id": "10-lines-2",
+          "kind": "typing",
+          "instruction": "Short words. End each line with Enter.",
+          "text": "za zeta zero zip zoo\nzone zoom zinc\n"
+        },
+        {
+          "id": "11-sentences",
+          "kind": "typing",
+          "instruction": "A short sentence per line. Press Enter after each one.",
+          "text": "hey, look at that.\nyou are a steady typist.\nyou can type almost anything now.\nkeep going; you earned a break.\n"
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 80,
+        "minimumTypingScreens": 8
+      },
+      "reviewOf": []
+    },
+    {
+      "id": "lk1-16-wrap-up",
+      "title": "Beginner Wrap-up",
+      "order": 16,
+      "unitId": "learn-the-keys-1",
+      "chapterId": "c1-wrapping-up",
+      "chapterTitle": "Course 1 · Wrapping Up",
+      "kind": "cumulativeReview",
+      "targetKeys": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q",
+        "r",
+        "s",
+        "t",
+        "u",
+        "v",
+        "w",
+        "x",
+        "y",
+        "z",
+        "space",
+        "comma",
+        "period",
+        "semicolon",
+        "enter"
+      ],
+      "previouslyLearnedKeys": [],
+      "instruction": "Review every letter, the comma, the period, the semicolon, and Enter.",
+      "fingerGuidance": "Home-row fingers rest on A S D F and J K L semicolon. Reach and return.",
+      "screens": [
+        {
+          "id": "01-intro",
+          "kind": "instruction",
+          "instruction": "This wrap-up mixes everything from Course 1. Take a breath, roll your shoulders, and go at a calm pace."
+        },
+        {
+          "id": "02-pairs-1",
+          "kind": "typing",
+          "instruction": "Key pairs from the home row. Press Enter at the end of each line.",
+          "text": "jjj fff jjj fff jj ff jjf ffj\nddd kkk ddd kkk dd kk ddk kkd\nsss lll sss lll ss ll ssl lls\naaa ;;; aaa ;;; aa ;; aa; ;;a\nggg hhh ggg hhh gg hh ggh hhg\n"
+        },
+        {
+          "id": "03-pairs-2",
+          "kind": "typing",
+          "instruction": "Key pairs from the top row.",
+          "text": "rrr uuu rrr uuu rr uu rru uur\neee iii eee iii ee ii eei iie\nwww ooo www ooo ww oo wwo oow\nqqq ppp qqq ppp qq pp qqp ppq\nttt yyy ttt yyy tt yy tty yyt\n"
+        },
+        {
+          "id": "04-pairs-3",
+          "kind": "typing",
+          "instruction": "Key pairs from the bottom row.",
+          "text": "vvv mmm vvv mmm vv mm vvm mmv\nccc ,,, ccc ,,, cc ,, cc, ,,c\nxxx ... xxx ... xx .. xx. ..x\nzzz ... zzz ... zz .. zz. ..z\nbbb nnn bbb nnn bb nn bbn nnb\n"
+        },
+        {
+          "id": "05-words-a",
+          "kind": "typing",
+          "instruction": "Words that begin with A, B, D, F, G, S.",
+          "text": "frost any did should shadow shot form give season born",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "06-words-c",
+          "kind": "typing",
+          "instruction": "Words that begin with C, D, H, J, K.",
+          "text": "crown desk had keep dad crumb coach key count diner",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "07-words-l",
+          "kind": "typing",
+          "instruction": "Words that begin with L, M, N, O, P, Q.",
+          "text": "lay lens plan penny meadow laugh milk parade queen pen",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "08-words-r",
+          "kind": "typing",
+          "instruction": "Words that begin with R, S, T, U, V, W.",
+          "text": "soap three shine wing say season why smoke whale wood",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "09-words-x",
+          "kind": "typing",
+          "instruction": "Words that begin with A, E, I, O, U, X, Y, Z.",
+          "text": "often always once only end above eye zipper are oven",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "10-sentences-1",
+          "kind": "typing",
+          "instruction": "Two sentences. Press Enter after the first.",
+          "text": "we shall walk to the market to pick up some bread, fresh eggs, and a jar of honey.\nthe lake is calm this morning, and a heron stands still near the reeds; the air is cool."
+        },
+        {
+          "id": "11-sentences-2",
+          "kind": "typing",
+          "instruction": "Two more sentences with an Enter between them.",
+          "text": "many more quiet days will come, so keep your fingers light and your pace steady.\na young fox crossed the yard, paused by the fence, then slipped away into the tall grass.\n"
+        },
+        {
+          "id": "12-sentences-3",
+          "kind": "typing",
+          "instruction": "Two sentences. Press Enter after each one.",
+          "text": "the child thought about the rainy day ahead and packed a book, a cup, and a warm scarf.\nkeep on trying to type without looking; every small step makes the next one easier.\n"
+        },
+        {
+          "id": "13-paragraph",
+          "kind": "typing",
+          "instruction": "A short paragraph. Keep your fingers light.",
+          "text": "this is the first full unit you have finished, and the keys should feel more familiar now. keep up the good work through every lesson; you will be glad you did. slow and accurate practice builds real speed."
+        },
+        {
+          "id": "14-reflect",
+          "kind": "reflection",
+          "instruction": "You have now met every letter on the keyboard. Which keys still feel slow? Revisit those lessons any time."
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 85,
+        "minimumTypingScreens": 12
+      },
+      "reviewOf": [
+        "lk1-13-w-x-semicolon",
+        "lk1-14-q-y-p",
+        "lk1-15-z-enter"
+      ]
+    },
+    {
+      "id": "lk1-17-personalized-3",
+      "title": "Personalized Practice 3",
+      "order": 17,
+      "unitId": "learn-the-keys-1",
+      "chapterId": "c1-wrapping-up",
+      "chapterTitle": "Course 1 · Wrapping Up",
+      "kind": "focusedPractice",
+      "targetKeys": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q",
+        "r",
+        "s",
+        "t",
+        "u",
+        "v",
+        "w",
+        "x",
+        "y",
+        "z",
+        "space",
+        "comma",
+        "period",
+        "semicolon"
+      ],
+      "previouslyLearnedKeys": [],
+      "instruction": "A timed practice session that focuses on the keys that need the most work.",
+      "fingerGuidance": "Keep your fingers on the home row and reach only as far as you must.",
+      "screens": [
+        {
+          "id": "01-intro",
+          "kind": "instruction",
+          "instruction": "This is a timed practice session of 2 minutes. The clock starts with your first keystroke and pauses when you pause. Weak keys come from your recent attempts; this session uses a built-in passage."
+        },
+        {
+          "id": "02-personal",
+          "kind": "personalizedPractice",
+          "instruction": "Type the passage at an even pace. Accuracy matters more than speed.",
+          "text": "jenna lives near a quiet river, and each morning she walks along the bank with her dog. the water is cold, the grass is wet, and the birds are loud; it is her favorite hour. today she found a small blue box under a bridge, tied with a green string. inside was a note, a key, and a map of the old town. she laughed, then followed the map past the market, the bakery, and the clock tower, until she reached a tiny garden behind a gate. the key fit the lock, of course, and the garden was hers to enjoy.",
+          "timeLimitSeconds": 120
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 80,
+        "minimumTypingScreens": 0
+      },
+      "reviewOf": []
+    },
+    {
+      "id": "lk1-18-assessment-1",
+      "title": "Assessment 1",
+      "order": 18,
+      "unitId": "learn-the-keys-1",
+      "chapterId": "c1-wrapping-up",
+      "chapterTitle": "Course 1 · Wrapping Up",
+      "kind": "assessment",
+      "targetKeys": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q",
+        "r",
+        "s",
+        "t",
+        "u",
+        "v",
+        "w",
+        "x",
+        "y",
+        "z",
+        "space",
+        "comma",
+        "period",
+        "semicolon",
+        "enter"
+      ],
+      "previouslyLearnedKeys": [],
+      "instruction": "A one-minute typing test covering everything in Course 1.",
+      "fingerGuidance": "Move only the finger you need and keep the others resting on the home row.",
+      "screens": [
+        {
+          "id": "01-intro",
+          "kind": "instruction",
+          "instruction": "This is a one-minute test. The clock starts with your first keystroke. Type as much as you can, press Enter where a line ends, and keep your other fingers on the home row."
+        },
+        {
+          "id": "02-timed-test",
+          "kind": "timedTest",
+          "instruction": "Type as much of the passage as you can in one minute.",
+          "text": "a good garden starts with soil that drains well, not soil that stays wet for days.\nsome seeds need sun on their first day, while others prefer a cool and shaded spot.\neach plant in the row will grow at its own pace, even when the seeds are the same.\nif you plan to grow herbs, think about how much light your windowsill really gets, then pick plants that match.\nit often takes a few seasons of trial and error to learn what a small plot of land can do.\npatience, water, and a little daily attention are usually what turns a bare patch into a garden.\n",
+          "timeLimitSeconds": 60
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 0,
+        "minimumTypingScreens": 0
+      },
+      "reviewOf": []
+    },
+    {
+      "id": "lk2-19-shift",
+      "title": "Shift and Capital Letters",
+      "order": 19,
+      "unitId": "learn-the-keys-2",
+      "chapterId": "c2-punctuation",
+      "chapterTitle": "Course 2 · Punctuation and Mechanics",
+      "kind": "focusedPractice",
+      "targetKeys": [
+        "shift"
+      ],
+      "previouslyLearnedKeys": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q",
+        "r",
+        "s",
+        "t",
+        "u",
+        "v",
+        "w",
+        "x",
+        "y",
+        "z",
+        "space",
+        "comma",
+        "period",
+        "semicolon",
+        "enter"
+      ],
+      "instruction": "Hold Shift with the hand opposite the letter, tap the letter, then release.",
+      "fingerGuidance": "Capital letters typed with the right hand use the left Shift key. Capital letters typed with the left hand use the right Shift key. Keep your other fingers on the home row.",
+      "screens": [
+        {
+          "id": "01-intro",
+          "kind": "instruction",
+          "instruction": "To type a capital letter, hold Shift with the pinky of the opposite hand, tap the letter, and let go of both. Your keyboard guide highlights the Shift key to use."
+        },
+        {
+          "id": "02-pairs-1",
+          "kind": "typing",
+          "instruction": "Capital and lowercase pairs. Press Enter at the end of each line.",
+          "text": "Jjj Jjj Jjj Jjj Jjj\nFff Fff Fff Fff Fff\njJj jJj jJj jJj jJj\nfFf fFf fFf fFf fFf"
+        },
+        {
+          "id": "03-pairs-2",
+          "kind": "typing",
+          "instruction": "Home row pairs.",
+          "text": "jJ fF kK dD lL sS hH gG aA\nJj Ff Kk Dd Ll Ss Hh Gg Aa"
+        },
+        {
+          "id": "04-pairs-3",
+          "kind": "typing",
+          "instruction": "Top row pairs.",
+          "text": "uU rR iI eE oO wW pP qQ tT yY\nUu Rr Ii Ee Oo Ww Pp Qq Tt Yy"
+        },
+        {
+          "id": "05-pairs-4",
+          "kind": "typing",
+          "instruction": "Bottom row pairs.",
+          "text": "mM vV cC nN xX bB zZ\nMm Vv Cc Nn Xx Bb Zz"
+        },
+        {
+          "id": "06-names-info",
+          "kind": "instruction",
+          "instruction": "Names begin with a capital letter."
+        },
+        {
+          "id": "07-names",
+          "kind": "typing",
+          "instruction": "Names. Capitalize each one.",
+          "text": "Amara Bruno Chen Dalia Emeka Farah Gideon Hana Imani Jonas Keiko Luca Mateo Nadia Omar Priya",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "08-places-info",
+          "kind": "instruction",
+          "instruction": "So do the names of places."
+        },
+        {
+          "id": "09-places",
+          "kind": "typing",
+          "instruction": "Places. Capitalize each one.",
+          "text": "Lisbon Nairobi Osaka Quito Perth Cairo Oslo Hanoi Lima Seoul Dublin Zagreb Kyoto Vienna",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "10-sentences-info",
+          "kind": "instruction",
+          "instruction": "The first word of every sentence starts with a capital letter."
+        },
+        {
+          "id": "11-sentences-1",
+          "kind": "typing",
+          "instruction": "Sentences. Capitalize the first word of each.",
+          "text": "Maya and Tomas bake bread every Sunday. They share it with their neighbors. Warm jam is the favorite topping."
+        },
+        {
+          "id": "12-sentences-2",
+          "kind": "typing",
+          "instruction": "More sentences.",
+          "text": "There are many kinds of birds in Brazil. The toucan is my favorite. Its bill looks like a bright yellow canoe."
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 80,
+        "minimumTypingScreens": 8
+      },
+      "reviewOf": []
+    },
+    {
+      "id": "lk2-20-apostrophe-slash",
+      "title": "Apostrophe and Slash",
+      "order": 20,
+      "unitId": "learn-the-keys-2",
+      "chapterId": "c2-punctuation",
+      "chapterTitle": "Course 2 · Punctuation and Mechanics",
+      "kind": "focusedPractice",
+      "targetKeys": [
+        "quote",
+        "slash"
+      ],
+      "previouslyLearnedKeys": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q",
+        "r",
+        "s",
+        "t",
+        "u",
+        "v",
+        "w",
+        "x",
+        "y",
+        "z",
+        "space",
+        "comma",
+        "period",
+        "semicolon",
+        "enter",
+        "shift"
+      ],
+      "instruction": "The apostrophe sits right of the semicolon. The slash sits below it. Both use the right pinky.",
+      "fingerGuidance": "Right pinky reaches right to the apostrophe and down to the slash, then returns to the semicolon.",
+      "screens": [
+        {
+          "id": "01-intro",
+          "kind": "instruction",
+          "instruction": "The apostrophe key is just right of the semicolon. Reach for it with your right pinky and come straight back."
+        },
+        {
+          "id": "02-find-quote",
+          "kind": "instruction",
+          "instruction": "Use your right pinky to press the apostrophe (') key. Stay on the home row and press it with a light tap.",
+          "targetKey": "quote"
+        },
+        {
+          "id": "03-drill-quote",
+          "kind": "typing",
+          "instruction": "Alternate the apostrophe and the semicolon.",
+          "text": "; ''' ; ''' ; ''' ; ''' ; ''' ;;; ''"
+        },
+        {
+          "id": "04-contractions-info",
+          "kind": "instruction",
+          "instruction": "Apostrophes shorten words, as in the word don't."
+        },
+        {
+          "id": "05-contractions",
+          "kind": "typing",
+          "instruction": "Contractions. Type each one, then Space.",
+          "text": "don't can't won't isn't I'm we'll they're she's you've wouldn't could've that'll",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "06-possessive-info",
+          "kind": "instruction",
+          "instruction": "An apostrophe can also show that something belongs to someone."
+        },
+        {
+          "id": "07-possessives",
+          "kind": "typing",
+          "instruction": "Possessives. Press Enter after each sentence.",
+          "text": "Priya's scooter is the fastest one on the block.\nWe cooked dinner at Omar's house last night.\nThe puppy's tail never stops wagging."
+        },
+        {
+          "id": "08-slash-info",
+          "kind": "instruction",
+          "instruction": "The slash key sits below the semicolon. Reach down with your right pinky."
+        },
+        {
+          "id": "09-find-slash",
+          "kind": "instruction",
+          "instruction": "Use your right pinky to press the slash (/) key. Reach down one row from the home row, press, and come straight back.",
+          "targetKey": "slash"
+        },
+        {
+          "id": "10-drill-slash",
+          "kind": "typing",
+          "instruction": "Alternate the slash and the semicolon.",
+          "text": "; /// ; /// ; /// ; /// ; /// ;;; /// ;;; ///"
+        },
+        {
+          "id": "11-slash-or-info",
+          "kind": "instruction",
+          "instruction": "A slash can mean or between two words."
+        },
+        {
+          "id": "12-slash-words",
+          "kind": "typing",
+          "instruction": "Words with slashes.",
+          "text": "he/she them/us yes/no up/down loud/quiet and/or on/off today/tomorrow"
+        },
+        {
+          "id": "13-slash-sentences",
+          "kind": "typing",
+          "instruction": "Sentences with slashes. Press Enter after the first.",
+          "text": "Let's make this room a studio/office.\nIt looks too windy/cold to go outside."
+        },
+        {
+          "id": "14-mix-info",
+          "kind": "instruction",
+          "instruction": "Let's put it all together."
+        },
+        {
+          "id": "15-mix-1",
+          "kind": "typing",
+          "instruction": "Mixed sentences.",
+          "text": "I know you can/will finish this lesson. Spend more time/effort each day; you'll see the change."
+        },
+        {
+          "id": "16-mix-2",
+          "kind": "typing",
+          "instruction": "More mixed sentences.",
+          "text": "Tell me what you think/feel about typing. I'm sure it's a skill you'll use every day."
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 80,
+        "minimumTypingScreens": 8
+      },
+      "reviewOf": []
+    },
+    {
+      "id": "lk2-21-question-quote-colon-tab",
+      "title": "Question Mark, Quotes, Colon, and Tab",
+      "order": 21,
+      "unitId": "learn-the-keys-2",
+      "chapterId": "c2-punctuation",
+      "chapterTitle": "Course 2 · Punctuation and Mechanics",
+      "kind": "focusedPractice",
+      "targetKeys": [
+        "slash",
+        "quote",
+        "semicolon",
+        "tab"
+      ],
+      "previouslyLearnedKeys": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q",
+        "r",
+        "s",
+        "t",
+        "u",
+        "v",
+        "w",
+        "x",
+        "y",
+        "z",
+        "space",
+        "comma",
+        "period",
+        "semicolon",
+        "enter",
+        "shift",
+        "quote",
+        "slash"
+      ],
+      "instruction": "Three more Shift symbols (? \" :) and the Tab key.",
+      "fingerGuidance": "Use the left Shift key with right-hand keys. The question mark is Shift plus slash, the quote mark is Shift plus apostrophe, and the colon is Shift plus semicolon. Tab is typed with your left pinky.",
+      "screens": [
+        {
+          "id": "01-q-intro",
+          "kind": "instruction",
+          "instruction": "The question mark is Shift plus the slash key. Hold the left Shift key and tap slash with your right pinky."
+        },
+        {
+          "id": "02-drill-question",
+          "kind": "typing",
+          "instruction": "Alternate question marks and semicolons. Press Enter after each line.",
+          "text": "; ??? ; ??? ; ??? ; ???\n; ??? ; ??? ; ??? ; ???\n??? ;;; ??? ;;; ??? ;;;"
+        },
+        {
+          "id": "03-question-words",
+          "kind": "typing",
+          "instruction": "Question words.",
+          "text": "Who? What? Where? Why? When? How? Really? Now? Which?",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "04-q-use",
+          "kind": "instruction",
+          "instruction": "Use a question mark at the end of a sentence that asks something."
+        },
+        {
+          "id": "05-questions",
+          "kind": "typing",
+          "instruction": "Questions.",
+          "text": "Did you taste the soup? Was it too salty? Would you make it again?"
+        },
+        {
+          "id": "06-quote-intro",
+          "kind": "instruction",
+          "instruction": "The quotation mark is Shift plus the apostrophe key."
+        },
+        {
+          "id": "07-drill-quote",
+          "kind": "typing",
+          "instruction": "Alternate quote marks and semicolons.",
+          "text": "; \"\"\" ; \"\"\" ; \"\"\" ; \"\"\"\n; \"\"\" ; \"\"\" ; \"\"\" ; \"\"\"\n\"\"\" ;;; \"\"\" ;;; \"\"\" ;;;"
+        },
+        {
+          "id": "08-quote-use",
+          "kind": "instruction",
+          "instruction": "Quotation marks show that someone is speaking."
+        },
+        {
+          "id": "09-dialogue",
+          "kind": "typing",
+          "instruction": "Spoken words.",
+          "text": "\"Good morning,\" said the baker to the class. The class answered, \"Good morning, Mr. Hale.\" \"Today,\" he said, \"we will bake bread.\""
+        },
+        {
+          "id": "10-colon-intro",
+          "kind": "instruction",
+          "instruction": "The colon is Shift plus the semicolon key."
+        },
+        {
+          "id": "11-drill-colon",
+          "kind": "typing",
+          "instruction": "Alternate colons and the letter L.",
+          "text": "l ::: l ::: l ::: l :::\nl ::: l ::: l ::: l :::\n::: lll ::: lll ::: lll"
+        },
+        {
+          "id": "12-colon-list",
+          "kind": "instruction",
+          "instruction": "A colon can introduce a list."
+        },
+        {
+          "id": "13-lists",
+          "kind": "typing",
+          "instruction": "Lists after colons.",
+          "text": "We sell three things: bread, jam, and tea.\nPack these items: a towel, a hat, and sandals."
+        },
+        {
+          "id": "14-colon-emphasis",
+          "kind": "instruction",
+          "instruction": "A colon can also draw attention to a word or phrase at the end of a sentence."
+        },
+        {
+          "id": "15-emphasis",
+          "kind": "typing",
+          "instruction": "Emphasis.",
+          "text": "The artist picked one color for the sky: gold.\nThree days of hiking, swimming, and fishing: a perfect trip."
+        },
+        {
+          "id": "16-mix-info",
+          "kind": "instruction",
+          "instruction": "Let's put question marks, quotation marks, and colons together."
+        },
+        {
+          "id": "17-mixed",
+          "kind": "typing",
+          "instruction": "Mixed.",
+          "text": "\"May I help with dinner?\" Nia asked.\n\"Yes,\" Dad said. \"Here is what we need: rice, beans, and corn.\""
+        },
+        {
+          "id": "18-tab-intro",
+          "kind": "instruction",
+          "instruction": "The Tab key sits left of Q. Reach up with your left pinky."
+        },
+        {
+          "id": "19-find-tab",
+          "kind": "instruction",
+          "instruction": "Use your left pinky to press the Tab key. Reach up one row from the home row, press, and come straight back.",
+          "targetKey": "tab"
+        },
+        {
+          "id": "20-drill-tab",
+          "kind": "typing",
+          "instruction": "Tab then Q, then Tab then G.",
+          "text": "\tq\tq\tq\tq\tq \tg\tg\tg\tg\tg \tqa\tqa\tqa\tqa\tqa"
+        },
+        {
+          "id": "21-tab-use",
+          "kind": "instruction",
+          "instruction": "Tab indents the first line of a paragraph."
+        },
+        {
+          "id": "22-para-1",
+          "kind": "typing",
+          "instruction": "An indented paragraph.",
+          "text": "\tMy teacher loves a good story. She reads one aloud every Friday. Our whole class listens quietly until the last page."
+        },
+        {
+          "id": "23-para-info",
+          "kind": "instruction",
+          "instruction": "Watch for the Tab key, a question mark, quotation marks, and a colon in the next paragraph."
+        },
+        {
+          "id": "24-para-2",
+          "kind": "typing",
+          "instruction": "A final paragraph.",
+          "text": "\tLast weekend I visited the aquarium. We saw a tank called \"Deep Water: Who Lives Down There?\" It held everything you could imagine: eels, rays, jellyfish, and sea horses."
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 80,
+        "minimumTypingScreens": 12
+      },
+      "reviewOf": []
+    },
+    {
+      "id": "lk2-22-numbers",
+      "title": "The Number Row",
+      "order": 22,
+      "unitId": "learn-the-keys-2",
+      "chapterId": "c2-numbers-symbols",
+      "chapterTitle": "Course 2 · Numbers and Symbols",
+      "kind": "focusedPractice",
+      "targetKeys": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "0"
+      ],
+      "previouslyLearnedKeys": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q",
+        "r",
+        "s",
+        "t",
+        "u",
+        "v",
+        "w",
+        "x",
+        "y",
+        "z",
+        "space",
+        "comma",
+        "period",
+        "semicolon",
+        "enter",
+        "shift",
+        "quote",
+        "slash",
+        "tab"
+      ],
+      "instruction": "Practice the number row, one finger pair at a time.",
+      "fingerGuidance": "Reach up from the home row: left pinky 1, ring 2, middle 3, index 4 and 5; right index 6 and 7, middle 8, ring 9, pinky 0. Return to the home row after every number.",
+      "screens": [
+        {
+          "id": "01-intro",
+          "kind": "instruction",
+          "instruction": "The number row sits above the letters. Reach up with the finger that owns each column and come right back."
+        },
+        {
+          "id": "02-find-1",
+          "kind": "instruction",
+          "instruction": "Use your left pinky to press the 1 key. Reach up past the letter rows, press, and come straight back.",
+          "targetKey": "1"
+        },
+        {
+          "id": "03-find-2",
+          "kind": "instruction",
+          "instruction": "Use your left ring finger to press the 2 key. Reach up past the letter rows, press, and come straight back.",
+          "targetKey": "2"
+        },
+        {
+          "id": "04-pairs-1",
+          "kind": "typing",
+          "instruction": "Alternate letters and digits.",
+          "text": "aaa 111 aaa 111 aaa 111 aaa 111 aa1 11a sss 222 sss 222 sss 222 sss 222 ss2 22s a1 1a a1 1a a1 1a a1 1a a1 1a s2 2s s2 2s s2 2s s2 2s s2 2s 12 21 12 21 12 21 12 21 12 21 112 221"
+        },
+        {
+          "id": "05-find-3",
+          "kind": "instruction",
+          "instruction": "Use your left middle finger to press the 3 key. Reach up past the letter rows, press, and come straight back.",
+          "targetKey": "3"
+        },
+        {
+          "id": "06-find-4",
+          "kind": "instruction",
+          "instruction": "Use your left index finger to press the 4 key. Reach up past the letter rows, press, and come straight back.",
+          "targetKey": "4"
+        },
+        {
+          "id": "07-pairs-2",
+          "kind": "typing",
+          "instruction": "Alternate letters and digits.",
+          "text": "ddd 333 ddd 333 ddd 333 ddd 333 dd3 33d fff 444 fff 444 fff 444 fff 444 ff4 44f d3 3d d3 3d d3 3d d3 3d d3 3d f4 4f f4 4f f4 4f f4 4f f4 4f 34 43 34 43 34 43 34 43 34 43 334 443"
+        },
+        {
+          "id": "08-mix-info-1",
+          "kind": "instruction",
+          "instruction": "Now mix the numbers you have learned so far."
+        },
+        {
+          "id": "09-mix-1",
+          "kind": "typing",
+          "instruction": "Letters and digits together.",
+          "text": "d3d f4f a1a s2s fd43 2121 34fd as12 3434 a1s2 d3f4 1213 3242 4431 1234 4242",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "10-find-5",
+          "kind": "instruction",
+          "instruction": "Use your left index finger to press the 5 key. Reach up past the letter rows, press, and come straight back.",
+          "targetKey": "5"
+        },
+        {
+          "id": "11-find-6",
+          "kind": "instruction",
+          "instruction": "Use your right index finger to press the 6 key. Reach up past the letter rows, press, and come straight back.",
+          "targetKey": "6"
+        },
+        {
+          "id": "12-pairs-3",
+          "kind": "typing",
+          "instruction": "Alternate letters and digits.",
+          "text": "fff 555 fff 555 fff 555 fff 555 ff5 55f jjj 666 jjj 666 jjj 666 jjj 666 jj6 66j f5 5f f5 5f f5 5f f5 5f f5 5f j6 6j j6 6j j6 6j j6 6j j6 6j 56 65 56 65 56 65 56 65 56 65 556 665"
+        },
+        {
+          "id": "13-find-7",
+          "kind": "instruction",
+          "instruction": "Use your right index finger to press the 7 key. Reach up past the letter rows, press, and come straight back.",
+          "targetKey": "7"
+        },
+        {
+          "id": "14-find-8",
+          "kind": "instruction",
+          "instruction": "Use your right middle finger to press the 8 key. Reach up past the letter rows, press, and come straight back.",
+          "targetKey": "8"
+        },
+        {
+          "id": "15-pairs-4",
+          "kind": "typing",
+          "instruction": "Alternate letters and digits.",
+          "text": "jjj 777 jjj 777 jjj 777 jjj 777 jj7 77j kkk 888 kkk 888 kkk 888 kkk 888 kk8 88k j7 7j j7 7j j7 7j j7 7j j7 7j k8 8k k8 8k k8 8k k8 8k k8 8k 78 87 78 87 78 87 78 87 78 87 778 887"
+        },
+        {
+          "id": "16-find-9",
+          "kind": "instruction",
+          "instruction": "Use your right ring finger to press the 9 key. Reach up past the letter rows, press, and come straight back.",
+          "targetKey": "9"
+        },
+        {
+          "id": "17-find-0",
+          "kind": "instruction",
+          "instruction": "Use your right pinky to press the 0 key. Reach up past the letter rows, press, and come straight back.",
+          "targetKey": "0"
+        },
+        {
+          "id": "18-pairs-5",
+          "kind": "typing",
+          "instruction": "Alternate letters and digits.",
+          "text": "lll 999 lll 999 lll 999 lll 999 ll9 99l ;;; 000 ;;; 000 ;;; 000 ;;; 000 ;;0 00; l9 9l l9 9l l9 9l l9 9l l9 9l ;0 0; ;0 0; ;0 0; ;0 0; ;0 0; 90 09 90 09 90 09 90 09 90 09 990 009"
+        },
+        {
+          "id": "19-list-info",
+          "kind": "instruction",
+          "instruction": "Numbers can sit between words. Keep each number to a single quick reach."
+        },
+        {
+          "id": "20-list-1",
+          "kind": "typing",
+          "instruction": "Foods and numbers. Type each food, a space, and its number.",
+          "text": "apple 1 banana 1 carrot 1 date 1 egg 1 fig 1 grape 1 honey 1 iris 1 jam 2 kiwi 2 lemon 2 mango 2 nectar 2 olive 2 pear 2 quince 2 radish 3 squash 3 tomato 3 umbrella 3 vanilla 3 walnut 3 yam 3 zucchini 3"
+        },
+        {
+          "id": "21-list-2",
+          "kind": "typing",
+          "instruction": "Foods and numbers. Type each food, a space, and its number.",
+          "text": "apple 4 banana 4 carrot 4 date 4 egg 4 fig 4 grape 4 honey 4 iris 4 jam 5 kiwi 5 lemon 5 mango 5 nectar 5 olive 5 pear 5 quince 5 radish 6 squash 6 tomato 6 umbrella 6 vanilla 6 walnut 6 yam 6 zucchini 6"
+        },
+        {
+          "id": "22-list-3",
+          "kind": "typing",
+          "instruction": "Foods and numbers. Type each food, a space, and its number.",
+          "text": "apple 7 banana 7 carrot 7 date 7 egg 7 fig 7 grape 7 honey 8 iris 8 jam 8 kiwi 8 lemon 8 mango 8 nectar 9 olive 9 pear 9 quince 9 radish 9 squash 9 tomato 0 umbrella 0 vanilla 0 walnut 0 yam 0 zucchini 0"
+        },
+        {
+          "id": "23-random",
+          "kind": "typing",
+          "instruction": "Random digit groups. Take your time.",
+          "text": "203948 007034 35 96968 950008 944488 13459 398853 12059 29 924554 336 277443 6802"
+        },
+        {
+          "id": "24-sentence-info",
+          "kind": "instruction",
+          "instruction": "Let's type numbers inside sentences."
+        },
+        {
+          "id": "25-sentences-1",
+          "kind": "typing",
+          "instruction": "Sentences with numbers.",
+          "text": "Hana baked 24 muffins for the fair. The guests ate 18. She shared the remaining 6 with her neighbors."
+        },
+        {
+          "id": "26-sentences-2",
+          "kind": "typing",
+          "instruction": "More sentences with numbers.",
+          "text": "The bus leaves at 7 and arrives by 10. We packed 3 bags, 2 books, and 15 snacks for the trip."
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 80,
+        "minimumTypingScreens": 12
+      },
+      "reviewOf": []
+    },
+    {
+      "id": "lk2-23-symbols",
+      "title": "Advanced Symbols",
+      "order": 23,
+      "unitId": "learn-the-keys-2",
+      "chapterId": "c2-numbers-symbols",
+      "chapterTitle": "Course 2 · Numbers and Symbols",
+      "kind": "focusedPractice",
+      "targetKeys": [
+        "shift",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "7",
+        "8",
+        "9",
+        "0"
+      ],
+      "previouslyLearnedKeys": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q",
+        "r",
+        "s",
+        "t",
+        "u",
+        "v",
+        "w",
+        "x",
+        "y",
+        "z",
+        "space",
+        "comma",
+        "period",
+        "semicolon",
+        "enter",
+        "shift",
+        "quote",
+        "slash",
+        "tab",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "0"
+      ],
+      "instruction": "Type the symbols above the number keys by holding Shift on the opposite side.",
+      "fingerGuidance": "Hold the Shift key opposite the number key, tap the number key, and release both. Return your fingers to the home row.",
+      "screens": [
+        {
+          "id": "01-intro",
+          "kind": "instruction",
+          "instruction": "These symbols share keys with the numbers. Hold Shift with your opposite pinky, then tap the number key."
+        },
+        {
+          "id": "02-info-1",
+          "kind": "instruction",
+          "instruction": "Hold Shift and press 1 to type !. An exclamation mark shows strong feeling."
+        },
+        {
+          "id": "03-find-1",
+          "kind": "instruction",
+          "instruction": "Hold Shift and press the 1 key to type !.",
+          "targetKey": "1"
+        },
+        {
+          "id": "04-drill-1",
+          "kind": "typing",
+          "instruction": "Alternate the letter and the symbol.",
+          "text": "a!!! a!!! a!!! a!!! a!!! a!!! a!!! a!!! a!a a!a a!a a!a a!a a!a !a! !a! !a! !a!"
+        },
+        {
+          "id": "05-text-1",
+          "kind": "typing",
+          "instruction": "A sentence that uses !.",
+          "text": "Wow! What a lovely surprise! Please, do not shout from the roof! Watch out for the puddle!"
+        },
+        {
+          "id": "06-info-2",
+          "kind": "instruction",
+          "instruction": "Hold Shift and press 2 to type @. The at sign stands for the word at, and it appears in email addresses."
+        },
+        {
+          "id": "07-find-2",
+          "kind": "instruction",
+          "instruction": "Hold Shift and press the 2 key to type @.",
+          "targetKey": "2"
+        },
+        {
+          "id": "08-drill-2",
+          "kind": "typing",
+          "instruction": "Alternate the letter and the symbol.",
+          "text": "s@@@ s@@@ s@@@ s@@@ s@@@ s@@@ s@@@ s@@@ s@s s@s s@s s@s s@s s@s @s@ @s@ @s@ @s@"
+        },
+        {
+          "id": "09-text-2",
+          "kind": "typing",
+          "instruction": "A sentence that uses @.",
+          "text": "Meet me @ 7:30. Lunch is @ the lake house. hello@example.com help@example.com"
+        },
+        {
+          "id": "10-info-3",
+          "kind": "instruction",
+          "instruction": "Hold Shift and press 3 to type #. The pound sign marks numbers and hashtags."
+        },
+        {
+          "id": "11-find-3",
+          "kind": "instruction",
+          "instruction": "Hold Shift and press the 3 key to type #.",
+          "targetKey": "3"
+        },
+        {
+          "id": "12-drill-3",
+          "kind": "typing",
+          "instruction": "Alternate the letter and the symbol.",
+          "text": "d### d### d### d### d### d### d### d### d#d d#d d#d d#d d#d d#d #d# #d# #d# #d#"
+        },
+        {
+          "id": "13-text-3",
+          "kind": "typing",
+          "instruction": "A sentence that uses #.",
+          "text": "The #1 team plays next week. #sunny #weekend #garden #cooking"
+        },
+        {
+          "id": "14-info-4",
+          "kind": "instruction",
+          "instruction": "Hold Shift and press 4 to type $. The dollar sign goes before an amount of money."
+        },
+        {
+          "id": "15-find-4",
+          "kind": "instruction",
+          "instruction": "Hold Shift and press the 4 key to type $.",
+          "targetKey": "4"
+        },
+        {
+          "id": "16-drill-4",
+          "kind": "typing",
+          "instruction": "Alternate the letter and the symbol.",
+          "text": "f$$$ f$$$ f$$$ f$$$ f$$$ f$$$ f$$$ f$$$ f$f f$f f$f f$f f$f f$f $f$ $f$ $f$ $f$"
+        },
+        {
+          "id": "17-text-4",
+          "kind": "typing",
+          "instruction": "A sentence that uses $.",
+          "text": "Does this lamp cost $45.00? It is on sale for $30.00. I would have paid $42.50 for it; what a bargain!"
+        },
+        {
+          "id": "18-info-5",
+          "kind": "instruction",
+          "instruction": "Hold Shift and press 5 to type %. The percent sign shows a percentage."
+        },
+        {
+          "id": "19-find-5",
+          "kind": "instruction",
+          "instruction": "Hold Shift and press the 5 key to type %.",
+          "targetKey": "5"
+        },
+        {
+          "id": "20-drill-5",
+          "kind": "typing",
+          "instruction": "Alternate the letter and the symbol.",
+          "text": "f%%% f%%% f%%% f%%% f%%% f%%% f%%% f%%% f%f f%f f%f f%f f%f f%f %f% %f% %f% %f%"
+        },
+        {
+          "id": "21-text-5",
+          "kind": "typing",
+          "instruction": "A sentence that uses %.",
+          "text": "You answered 90% of the questions correctly. To pass the course, you need 75%. About 60% of the class finished early."
+        },
+        {
+          "id": "22-review-1",
+          "kind": "typing",
+          "instruction": "Review the symbols so far.",
+          "text": "Hooray! you@example.com #sunny $6.50 45% me@example.org #garden $48.99 110% 75%",
+          "presentation": "fallingWords"
+        },
+        {
+          "id": "23-info-7",
+          "kind": "instruction",
+          "instruction": "Hold Shift and press 7 to type &. The ampersand stands for the word and."
+        },
+        {
+          "id": "24-find-7",
+          "kind": "instruction",
+          "instruction": "Hold Shift and press the 7 key to type &.",
+          "targetKey": "7"
+        },
+        {
+          "id": "25-drill-7",
+          "kind": "typing",
+          "instruction": "Alternate the letter and the symbol.",
+          "text": "j&&& j&&& j&&& j&&& j&&& j&&& j&&& j&&& j&j j&j j&j j&j j&j j&j &j& &j& &j& &j&"
+        },
+        {
+          "id": "26-text-7",
+          "kind": "typing",
+          "instruction": "A sentence that uses &.",
+          "text": "Sam & Lena are building a shed. May we have soup & bread for lunch? Would you rather hike & camp, or swim & fish?"
+        },
+        {
+          "id": "27-info-8",
+          "kind": "instruction",
+          "instruction": "Hold Shift and press 8 to type *. The asterisk marks a note to read later."
+        },
+        {
+          "id": "28-find-8",
+          "kind": "instruction",
+          "instruction": "Hold Shift and press the 8 key to type *.",
+          "targetKey": "8"
+        },
+        {
+          "id": "29-drill-8",
+          "kind": "typing",
+          "instruction": "Alternate the letter and the symbol.",
+          "text": "k*** k*** k*** k*** k*** k*** k*** k*** k*k k*k k*k k*k k*k k*k *k* *k* *k* *k*"
+        },
+        {
+          "id": "30-text-8",
+          "kind": "typing",
+          "instruction": "A sentence that uses *.",
+          "text": "*See below for details. Dessert will be *free tomorrow. *Some limits apply."
+        },
+        {
+          "id": "31-paren-info",
+          "kind": "instruction",
+          "instruction": "Hold Shift and press 9 or 0 to type the parentheses ( and )."
+        },
+        {
+          "id": "32-find-9",
+          "kind": "instruction",
+          "instruction": "Hold Shift and press the 9 key to type an opening parenthesis.",
+          "targetKey": "9"
+        },
+        {
+          "id": "33-drill-paren",
+          "kind": "typing",
+          "instruction": "Parentheses.",
+          "text": "k( k( l( l( ;) ;) ;) 9( 9( 9( 0) 0) 0) (k) (k) (;) (;) (90) (kl)"
+        },
+        {
+          "id": "34-text-paren",
+          "kind": "typing",
+          "instruction": "Sentences with parentheses.",
+          "text": "We will arrive at 5 (unless the trains run late). Ben (and his sister) love to cook. Our cat (Pepper) refuses to play."
+        },
+        {
+          "id": "35-review-info",
+          "kind": "instruction",
+          "instruction": "Let's review every special symbol before moving on."
+        },
+        {
+          "id": "36-review-2",
+          "kind": "typing",
+          "instruction": "Review of every symbol.",
+          "text": "Achoo! Wow! dinner@5 me@example.com #gains #smilingfood $4.50 $99.99 65% 10% Sam&Lena us&them *later *free (probably) (forever)",
+          "presentation": "fallingWords"
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 80,
+        "minimumTypingScreens": 18
+      },
+      "reviewOf": []
+    },
+    {
+      "id": "lk2-24-job-application",
+      "title": "Job Application Practice",
+      "order": 24,
+      "unitId": "learn-the-keys-2",
+      "chapterId": "c2-language-arts",
+      "chapterTitle": "Course 2 · Language Arts",
+      "kind": "focusedPractice",
+      "targetKeys": [
+        "space"
+      ],
+      "previouslyLearnedKeys": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q",
+        "r",
+        "s",
+        "t",
+        "u",
+        "v",
+        "w",
+        "x",
+        "y",
+        "z",
+        "space",
+        "comma",
+        "period",
+        "semicolon",
+        "enter",
+        "shift"
+      ],
+      "instruction": "Write short answers to practice prompts, the way you would on a job application.",
+      "fingerGuidance": "This lesson has no accuracy target. Type your own answers and keep your hands relaxed.",
+      "screens": [
+        {
+          "id": "01-intro",
+          "kind": "instruction",
+          "instruction": "In this lesson you will write answers to questions like those on a job application. Your words are your own, and nothing is scored."
+        },
+        {
+          "id": "02-write-1",
+          "kind": "freeResponse",
+          "instruction": "Describe a time you took the lead on something or were responsible for a result.",
+          "minimumWords": 120
+        },
+        {
+          "id": "03-write-2",
+          "kind": "freeResponse",
+          "instruction": "Describe a time you worked as part of a team. What was your role?",
+          "minimumWords": 120
+        },
+        {
+          "id": "04-long-info",
+          "kind": "instruction",
+          "instruction": "Time to use your typing skills for a longer answer. Plan your response first, then write steadily."
+        },
+        {
+          "id": "05-write-3",
+          "kind": "freeResponse",
+          "instruction": "What would you say are your greatest strengths, and how have they helped you?",
+          "minimumWords": 250
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 80,
+        "minimumTypingScreens": 0
+      },
+      "reviewOf": []
+    },
+    {
+      "id": "lk2-25-just-for-fun",
+      "title": "Just for Fun",
+      "order": 25,
+      "unitId": "learn-the-keys-2",
+      "chapterId": "c2-language-arts",
+      "chapterTitle": "Course 2 · Language Arts",
+      "kind": "focusedPractice",
+      "targetKeys": [
+        "space"
+      ],
+      "previouslyLearnedKeys": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q",
+        "r",
+        "s",
+        "t",
+        "u",
+        "v",
+        "w",
+        "x",
+        "y",
+        "z",
+        "space",
+        "comma",
+        "period",
+        "semicolon",
+        "enter",
+        "shift"
+      ],
+      "instruction": "Short, playful writing prompts. Be creative; nothing is scored.",
+      "fingerGuidance": "Keep your fingers relaxed and let the words flow.",
+      "screens": [
+        {
+          "id": "01-intro",
+          "kind": "instruction",
+          "instruction": "Get ready for some playful writing prompts. Add details and have fun with your answers."
+        },
+        {
+          "id": "02-write-1",
+          "kind": "freeResponse",
+          "instruction": "Imagine you could add one new holiday to the calendar. What is it called, and how would everyone celebrate?",
+          "minimumWords": 100
+        },
+        {
+          "id": "03-write-2",
+          "kind": "freeResponse",
+          "instruction": "Describe a day when everything in your kitchen could talk.",
+          "minimumWords": 100
+        },
+        {
+          "id": "04-write-3",
+          "kind": "freeResponse",
+          "instruction": "Write a short note to a neighbor who lent you a ladder.",
+          "minimumWords": 100
+        },
+        {
+          "id": "05-write-4",
+          "kind": "freeResponse",
+          "instruction": "If you could master any skill overnight, which would you pick, and why?",
+          "minimumWords": 100
+        },
+        {
+          "id": "06-write-5",
+          "kind": "freeResponse",
+          "instruction": "Describe an invention that would make rainy days more fun.",
+          "minimumWords": 100
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 80,
+        "minimumTypingScreens": 0
+      },
+      "reviewOf": []
+    },
+    {
+      "id": "lk2-26-final-review",
+      "title": "Final Review",
+      "order": 26,
+      "unitId": "learn-the-keys-2",
+      "chapterId": "c2-wrapping-up",
+      "chapterTitle": "Course 2 · Wrapping Up",
+      "kind": "cumulativeReview",
+      "targetKeys": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q",
+        "r",
+        "s",
+        "t",
+        "u",
+        "v",
+        "w",
+        "x",
+        "y",
+        "z",
+        "space",
+        "comma",
+        "period",
+        "semicolon",
+        "enter",
+        "shift",
+        "quote",
+        "slash",
+        "tab",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "0"
+      ],
+      "previouslyLearnedKeys": [],
+      "instruction": "Review capitals, punctuation, numbers, and symbols in a short exchange of letters.",
+      "fingerGuidance": "Use the correct Shift key for capitals and symbols. Press Enter where a line ends.",
+      "screens": [
+        {
+          "id": "01-intro",
+          "kind": "instruction",
+          "instruction": "You have learned a lot of keys. These ten short letters between a choir director and a hall manager use them all. Press Enter at the end of each line."
+        },
+        {
+          "id": "02-letter-1",
+          "kind": "typing",
+          "instruction": "Letter 1 of 10.",
+          "text": "To Whom It May Concern:\nI direct a community choir/band, and I booked your hall for Saturday, May 14. Today I learned that 2 groups share that date. Please advise on how we can fix this. #doublebooked\nSincerely, Ms. Alvarez"
+        },
+        {
+          "id": "03-letter-2",
+          "kind": "typing",
+          "instruction": "Letter 2 of 10.",
+          "text": "Dear Ms. Alvarez,\nWe are sorry for the confusion. Could your group move to Sunday, May 15? If you would prefer to call, our office number is 555 0178.\nSincerely,\nMr. Brandt"
+        },
+        {
+          "id": "04-letter-3",
+          "kind": "typing",
+          "instruction": "Letter 3 of 10.",
+          "text": "Dear Mr. Brandt,\nSunday could work for us, but about 40% of our singers have family plans that day. Here is an example: 12 of 30 members said they can't come, & 3 more are unsure.\nSincerely,\nMs. Alvarez"
+        },
+        {
+          "id": "05-letter-4",
+          "kind": "typing",
+          "instruction": "Letter 4 of 10.",
+          "text": "Dear Ms. Alvarez,\nWould you like a different room for Saturday evening? The Garden Room holds 45 guests and costs $120 per night. It has a piano.\nSincerely,\nMr. Brandt"
+        },
+        {
+          "id": "06-letter-5",
+          "kind": "typing",
+          "instruction": "Letter 5 of 10.",
+          "text": "Dear Mr. Brandt,\n$120 for one evening? That seems steep! I would consider it at $90 (if you can lower the price a little).\nSincerely,\nMs. Alvarez"
+        },
+        {
+          "id": "07-letter-6",
+          "kind": "typing",
+          "instruction": "Letter 6 of 10.",
+          "text": "Dear Ms. Alvarez,\nWe can offer a 25% discount, so the room will cost $90. We will also include free* parking for the choir!\nSincerely,\nMr. Brandt\n*Valid only in the east lot."
+        },
+        {
+          "id": "08-letter-7",
+          "kind": "typing",
+          "instruction": "Letter 7 of 10.",
+          "text": "Dear Mr. Brandt,\nI'll take the Garden Room, as I cannot ask my singers to change the date again. Could you add a sound check at 5 P.M. before the doors open?\nSincerely,\nMs. Alvarez"
+        },
+        {
+          "id": "09-letter-8",
+          "kind": "typing",
+          "instruction": "Letter 8 of 10.",
+          "text": "Dear Ms. Alvarez,\nThe sound check is set for 5 P.M. We cannot lend you extra chairs, but we will add a \"welcome table\" near the door for your programs. Please send us the list of songs; we would love to print it on the board.\nSincerely,\nMr. Brandt"
+        },
+        {
+          "id": "10-letter-9",
+          "kind": "typing",
+          "instruction": "Letter 9 of 10.",
+          "text": "Dear Mr. Brandt,\nA \"welcome table\" sounds lovely & useful! I look forward to the evening. I have attached our song list. Some of the music is new, so please do not share it before the show.\nSincerely,\nMs. Alvarez"
+        },
+        {
+          "id": "11-letter-10",
+          "kind": "typing",
+          "instruction": "Letter 10 of 10.",
+          "text": "Dear Ms. Alvarez,\nThank you for the list. We are excited about your program! We would like to mention the concert in our weekly notice. We look forward to hearing you sing.\nSincerely,\nMr. Brandt"
+        },
+        {
+          "id": "12-reflect",
+          "kind": "reflection",
+          "instruction": "Which part felt hardest: capitals, punctuation, numbers, or symbols? Practice those again any time."
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 85,
+        "minimumTypingScreens": 10
+      },
+      "reviewOf": [
+        "lk2-19-shift",
+        "lk2-20-apostrophe-slash",
+        "lk2-21-question-quote-colon-tab",
+        "lk2-22-numbers",
+        "lk2-23-symbols"
+      ]
+    },
+    {
+      "id": "lk2-27-personalized",
+      "title": "Personalized Practice",
+      "order": 27,
+      "unitId": "learn-the-keys-2",
+      "chapterId": "c2-wrapping-up",
+      "chapterTitle": "Course 2 · Wrapping Up",
+      "kind": "focusedPractice",
+      "targetKeys": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q",
+        "r",
+        "s",
+        "t",
+        "u",
+        "v",
+        "w",
+        "x",
+        "y",
+        "z",
+        "space",
+        "comma",
+        "period",
+        "semicolon",
+        "enter",
+        "shift",
+        "quote",
+        "slash",
+        "tab",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "0"
+      ],
+      "previouslyLearnedKeys": [],
+      "instruction": "A one-minute practice session that focuses on the keys that need the most work.",
+      "fingerGuidance": "Keep your fingers on the home row and reach only as far as you must.",
+      "screens": [
+        {
+          "id": "01-intro",
+          "kind": "instruction",
+          "instruction": "This is a one-minute practice session. The clock starts with your first keystroke and pauses when you pause. Weak keys come from your recent attempts; this session uses a built-in passage."
+        },
+        {
+          "id": "02-personal",
+          "kind": "personalizedPractice",
+          "instruction": "Type the passage at an even pace. Accuracy matters more than speed.",
+          "text": "In a quiet corner of the market, Nadia sells jars of jam, honey, and fresh figs. Every Friday, a long line forms; neighbors chat, children laugh, and the smell of warm bread fills the air. \"Which flavor is your favorite?\" a boy asked. \"All 12 of them,\" she said with a grin. By noon, only 3 jars remained, so she packed up early and walked home along the river.",
+          "timeLimitSeconds": 60
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 80,
+        "minimumTypingScreens": 0
+      },
+      "reviewOf": []
+    },
+    {
+      "id": "lk2-28-assessment-2",
+      "title": "Assessment 2",
+      "order": 28,
+      "unitId": "learn-the-keys-2",
+      "chapterId": "c2-wrapping-up",
+      "chapterTitle": "Course 2 · Wrapping Up",
+      "kind": "assessment",
+      "targetKeys": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q",
+        "r",
+        "s",
+        "t",
+        "u",
+        "v",
+        "w",
+        "x",
+        "y",
+        "z",
+        "space",
+        "comma",
+        "period",
+        "semicolon",
+        "enter",
+        "shift",
+        "quote",
+        "slash",
+        "tab",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "0"
+      ],
+      "previouslyLearnedKeys": [],
+      "instruction": "A one-minute typing test covering everything in both courses.",
+      "fingerGuidance": "Use the right finger for every key and keep the others on the home row.",
+      "screens": [
+        {
+          "id": "01-intro",
+          "kind": "instruction",
+          "instruction": "This is a one-minute test. The clock starts with your first keystroke. Type as much as you can. Line wraps are spaces, so keep typing."
+        },
+        {
+          "id": "02-timed-test",
+          "kind": "timedTest",
+          "instruction": "Type as much of the passage as you can in one minute.",
+          "text": "Bread has been a daily food for thousands of years. You may have heard the old saying, \"The best things take time.\" It is true of baking, too. A loaf needs flour, water, salt, and patience. While the dough rests, tiny yeast cells wake up and release gas, which makes the bread rise. Warm kitchens speed this up; cool ones slow it down. Bakers learn to read the dough instead of the clock. Still, every loaf has a story: the wheat in the field, the mill, the oven, and the table. To enjoy it fully, eat it fresh, with a bit of butter, and share the first slice.",
+          "timeLimitSeconds": 60
+        }
+      ],
+      "completion": {
+        "minimumAccuracyPercent": 0,
+        "minimumTypingScreens": 0
+      },
       "reviewOf": []
     }
   ]

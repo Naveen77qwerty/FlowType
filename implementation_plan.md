@@ -79,6 +79,8 @@ The phases can be done on separate days. Completed tasks remain in this roadmap;
 
 **Milestone:** a learner can take, finish, review, and retake the initial home-row course.
 
+**Course content update:** the six-lesson starter course was replaced by a 28-lesson course that follows the sequence recorded in `docs/Learn the Keys 1.md` and `docs/Learn the Keys 2.md`, with original text. The lesson format gained Enter/Tab typing, timed tests, free-response screens, personalized-practice screens, chapters, key-finding (`targetKey`) screens and a `presentation` hint. Deferred: AI-written personalized text (personalized screens use a built-in passage; Practice mode still offers local weak-key drills), saving free-response answers, and the printable certificate.
+
 ### Phase 3 — Personalization and AI learning
 
 11. Key-error analysis — **complete.**

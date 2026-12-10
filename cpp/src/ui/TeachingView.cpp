@@ -234,6 +234,7 @@ void TeachingView::buildLessonPage() {
 
     screenContentStack_ = new QStackedWidget(lessonPage_);
     instructionPanelLabel_ = new QLabel(screenContentStack_);
+    instructionPanelLabel_->setObjectName(QStringLiteral("lessonInstructionPanel"));
     instructionPanelLabel_->setStyleSheet(QStringLiteral(
         "QLabel { background: palette(base); border: 1px solid palette(mid); "
         "border-radius: 14px; padding: 20px; }"));
@@ -491,7 +492,7 @@ void TeachingView::restartCurrentScreen() {
     typingWidget_->setPaused(false);
     typingWidget_->restart();
     pauseButton_->setEnabled(true);
-    if (runner_.currentScreen()->kind == domain::LessonScreenKind::TimedTest) {
+    if (runner_.currentScreen()->timeLimitSeconds > 0) {
         timerLabel_->setText(QStringLiteral("Time left: %1")
                                  .arg(formatSeconds(runner_.currentScreen()->timeLimitSeconds)));
         timedTestTimer_->start();
@@ -673,7 +674,7 @@ void TeachingView::renderCurrentScreen() {
         case domain::LessonScreenKind::Typing:
         case domain::LessonScreenKind::TimedTest:
         case domain::LessonScreenKind::PersonalizedPractice:
-            if (screen->kind == domain::LessonScreenKind::TimedTest) {
+            if (screen->timeLimitSeconds > 0) {
                 timerLabel_->setText(QStringLiteral("Time left: %1")
                                          .arg(formatSeconds(screen->timeLimitSeconds)));
                 timerLabel_->setVisible(true);
@@ -744,7 +745,7 @@ void TeachingView::showCompletionPage() {
 
 void TeachingView::tickTimedTest() {
     const domain::LessonScreen *screen = runner_.currentScreen();
-    if (!screen || screen->kind != domain::LessonScreenKind::TimedTest) {
+    if (!screen || screen->timeLimitSeconds <= 0) {
         timedTestTimer_->stop();
         return;
     }

@@ -96,3 +96,20 @@ target_link_libraries(keyboard_layout_tests
 )
 
 add_test(NAME keyboard_layout_tests COMMAND keyboard_layout_tests)
+
+add_executable(lesson_content_tests
+    LessonContentTest.cpp
+)
+
+target_link_libraries(lesson_content_tests
+    PRIVATE
+        typing_application
+        typing_infrastructure
+)
+
+target_compile_definitions(lesson_content_tests
+    PRIVATE
+        TYPING_RESOURCES_DIR="${CMAKE_SOURCE_DIR}/resources"
+)
+
+add_test(NAME lesson_content_tests COMMAND lesson_content_tests)

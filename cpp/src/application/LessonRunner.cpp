@@ -28,10 +28,15 @@ const domain::LessonScreen* LessonRunner::currentScreen() const noexcept {
 }
 
 double LessonRunner::lessonAccuracy() const noexcept {
-    if (completedTypingScreens_ == 0) {
-        return 0.0;
+    if (completedTypingScreens_ > 0) {
+        return typingAccuracyTotal_ / static_cast<double>(completedTypingScreens_);
     }
-    return typingAccuracyTotal_ / static_cast<double>(completedTypingScreens_);
+    // Lessons made of timed tests or personalised practice are scored on those screens;
+    // lessons with no typing at all (free writing) count as fully complete.
+    if (ungatedTypedScreens_ > 0) {
+        return ungatedAccuracyTotal_ / static_cast<double>(ungatedTypedScreens_);
+    }
+    return 100.0;
 }
 
 bool LessonRunner::startLesson(std::string_view lessonId) {
@@ -85,6 +90,8 @@ void LessonRunner::returnToCourseList() noexcept {
     currentScreenIndex_ = 0;
     completedTypingScreens_ = 0;
     typingAccuracyTotal_ = 0.0;
+    ungatedTypedScreens_ = 0;
+    ungatedAccuracyTotal_ = 0.0;
     finished_ = false;
 }
 
@@ -108,6 +115,11 @@ ScreenTransition LessonRunner::completeCurrentScreen(double accuracyPercent) noe
         }
         ++completedTypingScreens_;
         typingAccuracyTotal_ += accuracyPercent;
+    } else if ((screen->kind == domain::LessonScreenKind::TimedTest ||
+                screen->kind == domain::LessonScreenKind::PersonalizedPractice) &&
+               std::isfinite(accuracyPercent)) {
+        ++ungatedTypedScreens_;
+        ungatedAccuracyTotal_ += accuracyPercent;
     }
 
     if (currentScreenIndex_ + 1 < currentLesson_->screens.size()) {
