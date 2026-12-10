@@ -52,6 +52,10 @@ void testRoundTripAndClear() {
     r1.incorrectCharacters = 3;
     r1.errorEvents = 4;
     assert(service.recordResult(r1).ok);
+    const auto lessonAttempt1 = std::chrono::system_clock::time_point(std::chrono::seconds(10));
+    const auto lessonAttempt2 = std::chrono::system_clock::time_point(std::chrono::seconds(20));
+    assert(service.recordLessonCompletion("home-row", 94.0, lessonAttempt1).ok);
+    assert(service.recordLessonCompletion("home-row", 88.0, lessonAttempt2).ok);
 
     // Reload from disk in a new repository instance.
     auto repoReloaded = std::make_shared<JsonProgressRepository>(filePath);
@@ -69,12 +73,21 @@ void testRoundTripAndClear() {
     assert(std::abs(loadedResult.wpm - 52.5) < 1e-6);
     assert(std::abs(loadedResult.accuracy - 96.0) < 1e-6);
     assert(loadedResult.errorEvents == 4);
+    assert(reloaded.profile.hasCompletedLesson("home-row"));
+    const auto *lessonProgress = reloaded.profile.lessonProgressFor("home-row");
+    assert(lessonProgress != nullptr);
+    assert(lessonProgress->attempts == 2);
+    assert(std::abs(lessonProgress->bestAccuracy - 94.0) < 1e-6);
+    assert(std::abs(lessonProgress->latestAccuracy - 88.0) < 1e-6);
+    assert(lessonProgress->lastAttemptAt == lessonAttempt2);
 
     // Clear removes history on disk and in memory.
     assert(service.clearHistory().ok);
     assert(service.profile().totalAttempts() == 0);
     const auto afterClear = repoReloaded->load();
     assert(afterClear.profile.totalAttempts() == 0);
+    assert(afterClear.profile.hasCompletedLesson("home-row"));
+    assert(afterClear.profile.lessonProgressFor("home-row")->attempts == 2);
 }
 
 void testMalformedAndSchemaVersions() {
@@ -139,6 +152,22 @@ void testMalformedAndSchemaVersions() {
     assert(future.profile.totalAttempts() == 0);
 }
 
+void testSchemaVersionOneMigratesWithEmptyCourseProgress() {
+    QTemporaryDir tempDir;
+    assert(tempDir.isValid());
+    const QString path = tempDir.filePath(QStringLiteral("progress-v1.json"));
+    QFile file(path);
+    assert(file.open(QIODevice::WriteOnly));
+    file.write(R"({"schemaVersion":1,"displayName":"Sam","history":[],"preferences":{}})");
+    file.close();
+
+    JsonProgressRepository repo(path.toStdString());
+    const auto loaded = repo.load();
+    assert(loaded.status == ProgressLoadStatus::MigratedFromOlderVersion);
+    assert(loaded.profile.displayName() == "Sam");
+    assert(loaded.profile.lessonProgress().empty());
+}
+
 void testSaveFailurePreservesSession() {
     QTemporaryDir tempDir;
     assert(tempDir.isValid());
@@ -177,6 +206,7 @@ void testSaveFailurePreservesSession() {
 int main() {
     testRoundTripAndClear();
     testMalformedAndSchemaVersions();
+    testSchemaVersionOneMigratesWithEmptyCourseProgress();
     testSaveFailurePreservesSession();
     return 0;
 }

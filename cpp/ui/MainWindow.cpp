@@ -139,8 +139,8 @@ MainWindow::MainWindow(QWidget *parent)
     }
 
     practiceView_ = new typing::ui::PracticeView(
-        std::move(contentRepo), std::move(progressService), stack_);
-    teachingView_ = new typing::ui::TeachingView(std::move(lessonRepo), stack_);
+        std::move(contentRepo), progressService, stack_);
+    teachingView_ = new typing::ui::TeachingView(std::move(lessonRepo), progressService, stack_);
 
     stack_->addWidget(homePage_);
     stack_->addWidget(practiceView_);

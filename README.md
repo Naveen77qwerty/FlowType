@@ -7,7 +7,7 @@ A typing tutor project being revamped as a cross-platform, windowed C++ applicat
 
 ## Current project status
 
-The C++/Qt desktop foundation and Practice mode are implemented under `cpp/`. Practice includes varied prompt selection, character-level live feedback, scoring, attempt summaries, and versioned local history. Teaching mode now has course selection, hand/finger guidance, live lesson screens, pause/restart, and completion review for the initial home-row curriculum. Saved lesson completion and unlocking rules are the next step. The original Java implementation under `src/` and standalone C++ terminal prototype remain as migration references.
+The C++/Qt desktop foundation, Practice mode, and the initial Teaching course are implemented under `cpp/`. Practice includes varied prompt selection, character-level live feedback, scoring, attempt summaries, and versioned local history. Teaching mode includes hand/finger guidance, live lesson screens, pause/restart, completion review, saved lesson attempts and accuracy, sequential lesson unlocking, cumulative review unlocks, and retakes. Progress is stored locally and restored when the app opens. The original Java implementation under `src/` and standalone C++ terminal prototype remain as migration references.
 
 The approved direction is C++20, Qt 6 Widgets, and CMake, targeting Windows, macOS, and Linux. Linux support includes native Wayland sessions such as Hyprland, with XWayland retained as a fallback. Exact minimum OS versions and release package formats will be set when packaging is implemented and tested.
 
@@ -43,7 +43,7 @@ Run the automated checks with:
 ctest --test-dir build --output-on-failure
 ```
 
-The project is still under active development. Follow the ordered prompts in `docs/prompts/` for the next implementation steps; the Java and console prototypes are not the target architecture.
+The project is still under active development. Follow the ordered prompts in `docs/prompts/` for the next implementation steps; the next planned step is per-key error analysis. The Java and console prototypes are not the target architecture.
 
 ## Reference for lesson sequencing
 

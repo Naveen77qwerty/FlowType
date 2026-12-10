@@ -18,6 +18,11 @@ namespace typing::ui {
 
 namespace {
 
+const domain::UserProfile& emptyProfile() {
+    static const domain::UserProfile profile;
+    return profile;
+}
+
 QString lessonKeyLabel(const std::string &key) {
     if (key == "space") {
         return QStringLiteral("Space");
@@ -53,9 +58,11 @@ QString screenKindLabel(domain::LessonScreenKind kind) {
 
 TeachingView::TeachingView(
     std::shared_ptr<const application::LessonRepository> lessonRepository,
+    std::shared_ptr<application::ProgressService> progressService,
     QWidget *parent)
     : QWidget(parent),
-      runner_(std::move(lessonRepository)) {
+      runner_(std::move(lessonRepository)),
+      progressService_(std::move(progressService)) {
     auto *rootLayout = new QVBoxLayout(this);
     rootLayout->setContentsMargins(20, 20, 20, 20);
     pages_ = new QStackedWidget(this);
@@ -236,17 +243,35 @@ void TeachingView::buildCompletionPage() {
     connect(returnButton, &QPushButton::clicked, this, &TeachingView::returnToCourseList);
 }
 
-void TeachingView::populateLessons() {
+void TeachingView::populateLessons(const std::string& selectedLessonId) {
+    lessonList_->clear();
+    int selectedRow = -1;
     for (const domain::Lesson &lesson : runner_.availableLessons()) {
+        const domain::UserProfile& profile = progressService_
+                                                 ? progressService_->profile()
+                                                 : emptyProfile();
+        const domain::LessonProgress *progress = profile.lessonProgressFor(lesson.id);
+        const bool unlocked = runner_.isLessonUnlocked(lesson.id, profile);
+        QString state = QStringLiteral("Locked");
+        if (progress && progress->completed) {
+            state = QStringLiteral("Complete · %1 attempts · best %2%")
+                        .arg(progress->attempts)
+                        .arg(QString::number(progress->bestAccuracy, 'f', 0));
+        } else if (unlocked) {
+            state = QStringLiteral("Ready");
+        }
         auto *item = new QListWidgetItem(
-            QStringLiteral("%1  ·  %2")
-                .arg(QString::number(lesson.order), QString::fromStdString(lesson.title)),
+            QStringLiteral("%1  ·  %2  —  %3")
+                .arg(QString::number(lesson.order), QString::fromStdString(lesson.title), state),
             lessonList_);
         item->setData(Qt::UserRole, QString::fromStdString(lesson.id));
         item->setData(Qt::UserRole + 1, lessonKeysLabel(lesson.targetKeys));
+        if (lesson.id == selectedLessonId) {
+            selectedRow = lessonList_->row(item);
+        }
     }
     if (lessonList_->count() > 0) {
-        lessonList_->setCurrentRow(0);
+        lessonList_->setCurrentRow(selectedRow >= 0 ? selectedRow : 0);
     }
     updateSelectedLessonDetails();
 }
@@ -261,12 +286,27 @@ void TeachingView::updateSelectedLessonDetails() {
     }
 
     const domain::Lesson &lesson = lessons[static_cast<std::size_t>(row)];
+    const domain::UserProfile& profile = progressService_
+                                             ? progressService_->profile()
+                                             : emptyProfile();
+    const domain::LessonProgress *progress = profile.lessonProgressFor(lesson.id);
+    const bool unlocked = runner_.isLessonUnlocked(lesson.id, profile);
+    QString progressSummary = QStringLiteral("Status: Locked — complete the previous lesson first.");
+    if (progress && progress->completed) {
+        progressSummary = QStringLiteral("Completed %1 time(s) · best %2% · latest %3%")
+                              .arg(progress->attempts)
+                              .arg(QString::number(progress->bestAccuracy, 'f', 1))
+                              .arg(QString::number(progress->latestAccuracy, 'f', 1));
+    } else if (unlocked) {
+        progressSummary = QStringLiteral("Status: Ready to start");
+    }
     courseDetailsLabel_->setText(
-        QStringLiteral("Keys: %1\n%2\n%3")
+        QStringLiteral("Keys: %1\n%2\n%3\n%4")
             .arg(lessonKeysLabel(lesson.targetKeys),
                  QString::fromStdString(lesson.instruction),
-                 QString::fromStdString(lesson.fingerGuidance)));
-    startButton_->setEnabled(true);
+                 QString::fromStdString(lesson.fingerGuidance),
+                 progressSummary));
+    startButton_->setEnabled(unlocked);
 }
 
 std::string TeachingView::selectedLessonId() const {
@@ -276,7 +316,11 @@ std::string TeachingView::selectedLessonId() const {
 
 void TeachingView::startSelectedLesson() {
     const std::string lessonId = selectedLessonId();
-    if (lessonId.empty() || !runner_.startLesson(lessonId)) {
+    const domain::UserProfile& profile = progressService_
+                                             ? progressService_->profile()
+                                             : emptyProfile();
+    if (lessonId.empty() || !runner_.isLessonUnlocked(lessonId, profile) ||
+        !runner_.startLesson(lessonId)) {
         return;
     }
     pages_->setCurrentWidget(lessonPage_);
@@ -284,12 +328,19 @@ void TeachingView::startSelectedLesson() {
 }
 
 void TeachingView::returnToCourseList() {
+    std::string selectionToRestore = selectedLessonId();
+    if (runner_.currentLesson()) {
+        selectionToRestore = runner_.currentLesson()->id;
+    } else if (!completedLessonId_.empty()) {
+        selectionToRestore = completedLessonId_;
+    }
     typingWidget_->setPaused(false);
     typingWidget_->setPrompt(QString());
     runner_.returnToCourseList();
     completedLessonId_.clear();
     screenFeedbackLabel_->clear();
     pauseButton_->setText(QStringLiteral("Pause"));
+    populateLessons(selectionToRestore);
     pages_->setCurrentWidget(coursePage_);
     lessonList_->setFocus(Qt::OtherFocusReason);
 }
@@ -444,11 +495,31 @@ void TeachingView::showCompletionPage() {
         return;
     }
     completedLessonId_ = lesson->id;
+    application::ProgressSaveResult saveResult{true, {}};
+    if (progressService_) {
+        saveResult = progressService_->recordLessonCompletion(
+            lesson->id, runner_.lessonAccuracy());
+    }
+    const domain::UserProfile& profile = progressService_
+                                             ? progressService_->profile()
+                                             : emptyProfile();
+    const domain::LessonProgress *progress = profile.lessonProgressFor(lesson->id);
+    QString savedProgress = progress
+                                ? QStringLiteral("Attempts: %1 · best accuracy: %2% · latest: %3%")
+                                      .arg(progress->attempts)
+                                      .arg(QString::number(progress->bestAccuracy, 'f', 1))
+                                      .arg(QString::number(progress->latestAccuracy, 'f', 1))
+                                : QStringLiteral("Lesson complete.");
+    if (!saveResult.ok) {
+        savedProgress += QStringLiteral("\nProgress save warning: %1")
+                             .arg(QString::fromStdString(saveResult.errorMessage));
+    }
     completionTitleLabel_->setText(QStringLiteral("Lesson complete: %1")
                                        .arg(QString::fromStdString(lesson->title)));
     completionReviewLabel_->setText(
-        QStringLiteral("You practiced %1.\n\n%2\n%3\n\nYou can repeat this lesson or return to the course.")
+        QStringLiteral("You practiced %1.\n%2\n\n%3\n%4\n\nYou can repeat this lesson or return to the course.")
             .arg(lessonKeysLabel(lesson->targetKeys),
+                 savedProgress,
                  QString::fromStdString(lesson->instruction),
                  QString::fromStdString(lesson->fingerGuidance)));
     pages_->setCurrentWidget(completionPage_);

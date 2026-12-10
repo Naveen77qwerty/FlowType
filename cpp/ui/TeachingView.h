@@ -1,6 +1,7 @@
 #pragma once
 
 #include "application/LessonRunner.h"
+#include "application/ProgressService.h"
 
 #include <QWidget>
 
@@ -23,6 +24,7 @@ class TeachingView final : public QWidget {
 public:
     explicit TeachingView(
         std::shared_ptr<const application::LessonRepository> lessonRepository,
+        std::shared_ptr<application::ProgressService> progressService = nullptr,
         QWidget *parent = nullptr);
 
     [[nodiscard]] bool isCoursePageVisible() const;
@@ -52,12 +54,13 @@ private:
     void buildCoursePage();
     void buildLessonPage();
     void buildCompletionPage();
-    void populateLessons();
+    void populateLessons(const std::string& selectedLessonId = {});
     void renderCurrentScreen();
     void showCompletionPage();
     [[nodiscard]] std::string selectedLessonId() const;
 
     application::LessonRunner runner_;
+    std::shared_ptr<application::ProgressService> progressService_;
 
     QStackedWidget *pages_ = nullptr;
     QWidget *coursePage_ = nullptr;

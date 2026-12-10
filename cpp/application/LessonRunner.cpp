@@ -2,6 +2,7 @@
 
 #include "domain/Lesson.h"
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -26,6 +27,13 @@ const domain::LessonScreen* LessonRunner::currentScreen() const noexcept {
     return &currentLesson_->screens[currentScreenIndex_];
 }
 
+double LessonRunner::lessonAccuracy() const noexcept {
+    if (completedTypingScreens_ == 0) {
+        return 0.0;
+    }
+    return typingAccuracyTotal_ / static_cast<double>(completedTypingScreens_);
+}
+
 bool LessonRunner::startLesson(std::string_view lessonId) {
     returnToCourseList();
     for (const domain::Lesson& lesson : availableLessons()) {
@@ -37,10 +45,46 @@ bool LessonRunner::startLesson(std::string_view lessonId) {
     return false;
 }
 
+bool LessonRunner::isLessonUnlocked(
+    std::string_view lessonId,
+    const domain::UserProfile& profile) const noexcept {
+    const domain::Lesson* selected = nullptr;
+    for (const domain::Lesson& lesson : availableLessons()) {
+        if (lesson.id == lessonId) {
+            selected = &lesson;
+            break;
+        }
+    }
+    if (!selected) {
+        return false;
+    }
+    if (profile.hasCompletedLesson(selected->id)) {
+        return true;
+    }
+
+    if (selected->kind == domain::LessonKind::CumulativeReview) {
+        return !selected->reviewOf.empty() &&
+               std::all_of(
+                   selected->reviewOf.begin(), selected->reviewOf.end(),
+                   [&profile](const std::string& reviewedLessonId) {
+                       return profile.hasCompletedLesson(reviewedLessonId);
+                   });
+    }
+
+    const domain::Lesson* previous = nullptr;
+    for (const domain::Lesson& lesson : availableLessons()) {
+        if (lesson.order < selected->order && (!previous || lesson.order > previous->order)) {
+            previous = &lesson;
+        }
+    }
+    return !previous || profile.hasCompletedLesson(previous->id);
+}
+
 void LessonRunner::returnToCourseList() noexcept {
     currentLesson_ = nullptr;
     currentScreenIndex_ = 0;
     completedTypingScreens_ = 0;
+    typingAccuracyTotal_ = 0.0;
     finished_ = false;
 }
 
@@ -59,6 +103,7 @@ ScreenTransition LessonRunner::completeCurrentScreen(double accuracyPercent) noe
             return ScreenTransition::RetryRequired;
         }
         ++completedTypingScreens_;
+        typingAccuracyTotal_ += accuracyPercent;
     }
 
     if (currentScreenIndex_ + 1 < currentLesson_->screens.size()) {

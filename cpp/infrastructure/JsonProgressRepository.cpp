@@ -64,6 +64,24 @@ domain::TestResult parseResultObject(const QJsonObject& obj) {
     return result;
 }
 
+domain::LessonProgress parseLessonProgressObject(const QJsonObject& obj) {
+    domain::LessonProgress progress;
+    progress.lessonId = obj.value(QStringLiteral("lessonId")).toString().trimmed().toStdString();
+    progress.attempts = static_cast<std::size_t>(
+        std::max<qint64>(0, obj.value(QStringLiteral("attempts")).toInteger(0)));
+    progress.completed = obj.value(QStringLiteral("completed")).toBool(false);
+    progress.bestAccuracy = obj.value(QStringLiteral("bestAccuracy")).toDouble(0.0);
+    progress.latestAccuracy = obj.value(QStringLiteral("latestAccuracy")).toDouble(0.0);
+
+    const qint64 epochMs = obj.value(QStringLiteral("lastAttemptAtMs")).toInteger(-1);
+    if (epochMs >= 0) {
+        progress.lastAttemptAt =
+            std::chrono::system_clock::time_point(std::chrono::milliseconds(epochMs));
+    }
+    progress.normalize();
+    return progress;
+}
+
 QJsonObject serializeResult(const domain::TestResult& result) {
     QJsonObject obj;
     obj.insert(QStringLiteral("id"), QString::fromStdString(result.id));
@@ -82,6 +100,20 @@ QJsonObject serializeResult(const domain::TestResult& result) {
                              result.completedAt.time_since_epoch())
                              .count();
     obj.insert(QStringLiteral("completedAtMs"), static_cast<qint64>(epochMs));
+    return obj;
+}
+
+QJsonObject serializeLessonProgress(const domain::LessonProgress& progress) {
+    QJsonObject obj;
+    obj.insert(QStringLiteral("lessonId"), QString::fromStdString(progress.lessonId));
+    obj.insert(QStringLiteral("attempts"), static_cast<qint64>(progress.attempts));
+    obj.insert(QStringLiteral("completed"), progress.completed);
+    obj.insert(QStringLiteral("bestAccuracy"), progress.bestAccuracy);
+    obj.insert(QStringLiteral("latestAccuracy"), progress.latestAccuracy);
+    const auto epochMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                             progress.lastAttemptAt.time_since_epoch())
+                             .count();
+    obj.insert(QStringLiteral("lastAttemptAtMs"), static_cast<qint64>(epochMs));
     return obj;
 }
 
@@ -153,6 +185,15 @@ application::ProgressLoadResult JsonProgressRepository::load() {
         }
     }
 
+    if (schemaVersion >= 2) {
+        const QJsonArray lessonProgressArr = root.value(QStringLiteral("lessonProgress")).toArray();
+        for (const QJsonValue& item : lessonProgressArr) {
+            if (item.isObject()) {
+                profile.restoreLessonProgress(parseLessonProgressObject(item.toObject()));
+            }
+        }
+    }
+
     if (schemaVersion < kCurrentSchemaVersion) {
         return {
             std::move(profile),
@@ -188,11 +229,17 @@ application::ProgressSaveResult JsonProgressRepository::save(const domain::UserP
         historyArr.append(serializeResult(result));
     }
 
+    QJsonArray lessonProgressArr;
+    for (const domain::LessonProgress& progress : profile.lessonProgress()) {
+        lessonProgressArr.append(serializeLessonProgress(progress));
+    }
+
     QJsonObject root;
     root.insert(QStringLiteral("schemaVersion"), kCurrentSchemaVersion);
     root.insert(QStringLiteral("displayName"), QString::fromStdString(profile.displayName()));
     root.insert(QStringLiteral("preferences"), prefsObj);
     root.insert(QStringLiteral("history"), historyArr);
+    root.insert(QStringLiteral("lessonProgress"), lessonProgressArr);
 
     QSaveFile saveFile(qPath);
     if (!saveFile.open(QIODevice::WriteOnly)) {

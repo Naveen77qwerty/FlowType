@@ -1,11 +1,14 @@
 #pragma once
 
 #include "domain/TestResult.h"
+#include "domain/LessonProgress.h"
 
 #include <algorithm>
 #include <cstddef>
 #include <numeric>
 #include <string>
+#include <stdexcept>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -41,6 +44,71 @@ public:
     [[nodiscard]] const std::vector<TestResult>& history() const noexcept { return history_; }
     [[nodiscard]] std::size_t totalAttempts() const noexcept { return history_.size(); }
 
+    void recordLessonCompletion(
+        std::string lessonId,
+        double accuracy,
+        std::chrono::system_clock::time_point completedAt = std::chrono::system_clock::now()) {
+        if (lessonId.empty()) {
+            throw std::invalid_argument("Lesson progress requires a non-empty lesson ID");
+        }
+        if (!std::isfinite(accuracy)) {
+            accuracy = 0.0;
+        }
+        accuracy = std::clamp(accuracy, 0.0, 100.0);
+
+        auto *progress = lessonProgressFor(lessonId);
+        if (!progress) {
+            lessonProgress_.push_back({std::move(lessonId)});
+            progress = &lessonProgress_.back();
+        }
+        ++progress->attempts;
+        progress->completed = true;
+        progress->bestAccuracy = std::max(progress->bestAccuracy, accuracy);
+        progress->latestAccuracy = accuracy;
+        progress->lastAttemptAt = completedAt;
+    }
+
+    /// Restores one record from local storage. Duplicate IDs replace the earlier record.
+    void restoreLessonProgress(LessonProgress progress) {
+        if (progress.lessonId.empty()) {
+            return;
+        }
+        progress.normalize();
+        auto *existing = lessonProgressFor(progress.lessonId);
+        if (existing) {
+            *existing = std::move(progress);
+        } else {
+            lessonProgress_.push_back(std::move(progress));
+        }
+    }
+
+    [[nodiscard]] const std::vector<LessonProgress>& lessonProgress() const noexcept {
+        return lessonProgress_;
+    }
+
+    [[nodiscard]] const LessonProgress *lessonProgressFor(std::string_view lessonId) const noexcept {
+        for (const LessonProgress &progress : lessonProgress_) {
+            if (progress.lessonId == lessonId) {
+                return &progress;
+            }
+        }
+        return nullptr;
+    }
+
+    [[nodiscard]] LessonProgress *lessonProgressFor(std::string_view lessonId) noexcept {
+        for (LessonProgress &progress : lessonProgress_) {
+            if (progress.lessonId == lessonId) {
+                return &progress;
+            }
+        }
+        return nullptr;
+    }
+
+    [[nodiscard]] bool hasCompletedLesson(std::string_view lessonId) const noexcept {
+        const LessonProgress *progress = lessonProgressFor(lessonId);
+        return progress && progress->completed;
+    }
+
     [[nodiscard]] double averageWpm() const noexcept {
         if (history_.empty()) {
             return 0.0;
@@ -73,6 +141,7 @@ private:
     std::string displayName_;
     ProfilePreferences preferences_;
     std::vector<TestResult> history_;
+    std::vector<LessonProgress> lessonProgress_;
 };
 
 }  // namespace typing::domain

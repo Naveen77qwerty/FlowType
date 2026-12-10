@@ -3,6 +3,7 @@ add_library(typing_domain STATIC
     Attempt.h
     CharacterStatus.h
     Lesson.h
+    LessonProgress.h
     PracticePrompt.h
     ScoreCalculator.cpp
     ScoreCalculator.h

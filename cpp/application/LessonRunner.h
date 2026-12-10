@@ -1,6 +1,7 @@
 #pragma once
 
 #include "application/LessonRepository.h"
+#include "domain/UserProfile.h"
 
 #include <cstddef>
 #include <memory>
@@ -25,9 +26,13 @@ public:
     [[nodiscard]] const domain::LessonScreen* currentScreen() const noexcept;
     [[nodiscard]] std::size_t currentScreenIndex() const noexcept { return currentScreenIndex_; }
     [[nodiscard]] int completedTypingScreens() const noexcept { return completedTypingScreens_; }
+    [[nodiscard]] double lessonAccuracy() const noexcept;
     [[nodiscard]] bool isFinished() const noexcept { return finished_; }
 
     [[nodiscard]] bool startLesson(std::string_view lessonId);
+    [[nodiscard]] bool isLessonUnlocked(
+        std::string_view lessonId,
+        const domain::UserProfile& profile) const noexcept;
     void returnToCourseList() noexcept;
     [[nodiscard]] ScreenTransition completeCurrentScreen(double accuracyPercent = 100.0) noexcept;
 
@@ -36,6 +41,7 @@ private:
     const domain::Lesson* currentLesson_ = nullptr;
     std::size_t currentScreenIndex_ = 0;
     int completedTypingScreens_ = 0;
+    double typingAccuracyTotal_ = 0.0;
     bool finished_ = false;
 };
 

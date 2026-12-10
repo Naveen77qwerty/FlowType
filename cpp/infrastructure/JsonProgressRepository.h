@@ -10,7 +10,7 @@ namespace typing::infrastructure {
 /// Never stores raw typed text or API keys.
 class JsonProgressRepository final : public application::ProgressRepository {
 public:
-    static constexpr int kCurrentSchemaVersion = 1;
+    static constexpr int kCurrentSchemaVersion = 2;
 
     /// Returns a platform-appropriate path under QStandardPaths::AppDataLocation.
     [[nodiscard]] static std::string defaultFilePath();

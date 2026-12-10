@@ -211,6 +211,24 @@ void testResultAndUserProfileInvariants() {
     assert(std::abs(emptyProfile.bestWpm() - 60.0) < 1e-9);
 }
 
+void testLessonProgressKeepsBestAndLatestAccuracyAcrossRetakes() {
+    UserProfile profile("Learner");
+    const auto firstCompleted = std::chrono::system_clock::time_point(1s);
+    const auto latestCompleted = std::chrono::system_clock::time_point(2s);
+
+    profile.recordLessonCompletion("home-row", 95.0, firstCompleted);
+    profile.recordLessonCompletion("home-row", 88.0, latestCompleted);
+
+    const auto *progress = profile.lessonProgressFor("home-row");
+    assert(progress != nullptr);
+    assert(progress->completed);
+    assert(progress->attempts == 2);
+    assert(std::abs(progress->bestAccuracy - 95.0) < 1e-6);
+    assert(std::abs(progress->latestAccuracy - 88.0) < 1e-6);
+    assert(progress->lastAttemptAt == latestCompleted);
+    assert(profile.lessonProgress().size() == 1);
+}
+
 }  // namespace
 
 int main() {
@@ -222,5 +240,6 @@ int main() {
     testUnfinishedAttemptStoppedEarly();
     testUtf8CodePointLength();
     testResultAndUserProfileInvariants();
+    testLessonProgressKeepsBestAndLatestAccuracyAcrossRetakes();
     return 0;
 }

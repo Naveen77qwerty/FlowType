@@ -1,4 +1,6 @@
 #include "infrastructure/JsonLessonContentRepository.h"
+#include "infrastructure/JsonProgressRepository.h"
+#include "application/ProgressService.h"
 #include "ui/LiveTypingWidget.h"
 #include "ui/TeachingView.h"
 
@@ -6,12 +8,14 @@
 #include <QKeyEvent>
 #include <QListWidget>
 #include <QPushButton>
+#include <QTemporaryDir>
 
 #include <cassert>
 #include <memory>
 #include <string>
 
 using typing::infrastructure::JsonLessonContentRepository;
+using typing::infrastructure::JsonProgressRepository;
 using typing::ui::LiveTypingWidget;
 using typing::ui::TeachingView;
 
@@ -34,7 +38,12 @@ void typePrompt(LiveTypingWidget *target) {
 void testFirstLessonPauseRetryFinishAndReturn() {
     const std::string path = std::string(TYPING_RESOURCES_DIR) + "/lessons/foundation.json";
     auto repository = std::make_shared<JsonLessonContentRepository>(path);
-    TeachingView view(repository);
+    QTemporaryDir profileDirectory;
+    assert(profileDirectory.isValid());
+    const std::string progressPath = profileDirectory.filePath(QStringLiteral("progress.json")).toStdString();
+    auto progressService = std::make_shared<typing::application::ProgressService>(
+        std::make_shared<JsonProgressRepository>(progressPath));
+    TeachingView view(repository, progressService);
     view.show();
 
     auto *lessonList = view.findChild<QListWidget *>(QStringLiteral("lessonList"));
@@ -86,6 +95,26 @@ void testFirstLessonPauseRetryFinishAndReturn() {
     returnButton->click();
     assert(view.isCoursePageVisible());
     assert(typingWidget->attempt() == std::nullopt);
+    const auto *completed = progressService->profile().lessonProgressFor("home-fj-space");
+    assert(completed != nullptr && completed->completed && completed->attempts == 1);
+
+    lessonList->setCurrentRow(1);
+    assert(startButton->isEnabled());
+    lessonList->setCurrentRow(4);
+    assert(!startButton->isEnabled());
+
+    auto reloadedProgress = std::make_shared<typing::application::ProgressService>(
+        std::make_shared<JsonProgressRepository>(progressPath));
+    TeachingView reloadedView(repository, reloadedProgress);
+    auto *reloadedList = reloadedView.findChild<QListWidget *>(QStringLiteral("lessonList"));
+    auto *reloadedStart = reloadedView.findChild<QPushButton *>(QStringLiteral("lessonStartButton"));
+    assert(reloadedList != nullptr && reloadedStart != nullptr);
+    reloadedList->setCurrentRow(0);
+    assert(reloadedStart->isEnabled());
+    reloadedList->setCurrentRow(1);
+    assert(reloadedStart->isEnabled());
+    reloadedList->setCurrentRow(4);
+    assert(!reloadedStart->isEnabled());
 }
 
 }  // namespace

@@ -1,5 +1,6 @@
 #include "application/LessonRepository.h"
 #include "application/LessonRunner.h"
+#include "domain/UserProfile.h"
 
 #include <cassert>
 #include <memory>
@@ -13,6 +14,7 @@ using typing::domain::Lesson;
 using typing::domain::LessonKind;
 using typing::domain::LessonScreen;
 using typing::domain::LessonScreenKind;
+using typing::domain::UserProfile;
 
 namespace {
 
@@ -40,6 +42,14 @@ public:
         nextLesson.title = "Next Row";
         nextLesson.order = 2;
         lessons_.push_back(nextLesson);
+
+        Lesson reviewLesson = lesson;
+        reviewLesson.id = "home-review";
+        reviewLesson.title = "Home Row Review";
+        reviewLesson.order = 3;
+        reviewLesson.kind = LessonKind::CumulativeReview;
+        reviewLesson.reviewOf = {"home-row", "next-row"};
+        lessons_.push_back(reviewLesson);
     }
 
     [[nodiscard]] const std::vector<Lesson>& lessons() const noexcept override {
@@ -108,6 +118,26 @@ void testUnknownLessonDoesNotStart() {
     assert(runner.currentLesson() == nullptr);
 }
 
+void testSequentialUnlocksReviewsAndRetakes() {
+    LessonRunner runner(std::make_shared<MemoryLessonRepository>());
+    UserProfile profile;
+
+    assert(runner.isLessonUnlocked("home-row", profile));
+    assert(!runner.isLessonUnlocked("next-row", profile));
+    assert(!runner.isLessonUnlocked("home-review", profile));
+
+    profile.recordLessonCompletion("home-row", 91.0);
+    assert(runner.isLessonUnlocked("home-row", profile));
+    assert(runner.isLessonUnlocked("next-row", profile));
+    assert(!runner.isLessonUnlocked("home-review", profile));
+
+    profile.recordLessonCompletion("next-row", 90.0);
+    assert(runner.isLessonUnlocked("home-review", profile));
+    profile.recordLessonCompletion("home-review", 95.0);
+    assert(runner.isLessonUnlocked("home-review", profile));
+    assert(!runner.isLessonUnlocked("unknown", profile));
+}
+
 }  // namespace
 
 int main() {
@@ -115,5 +145,6 @@ int main() {
     testAccuracyFailureKeepsCurrentScreenForRetry();
     testReturningToCourseListClearsSessionState();
     testUnknownLessonDoesNotStart();
+    testSequentialUnlocksReviewsAndRetakes();
     return 0;
 }

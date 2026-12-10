@@ -24,6 +24,12 @@ public:
     /// Updates saved preferences in memory and attempts to persist them.
     [[nodiscard]] ProgressSaveResult updatePreferences(domain::ProfilePreferences preferences);
 
+    /// Records a completed lesson run and saves its latest/best accuracy summary.
+    [[nodiscard]] ProgressSaveResult recordLessonCompletion(
+        std::string lessonId,
+        double accuracy,
+        std::chrono::system_clock::time_point completedAt = std::chrono::system_clock::now());
+
     /// Clears saved attempt history both in memory and in the repository.
     [[nodiscard]] ProgressSaveResult clearHistory();
 

@@ -75,7 +75,7 @@ The phases can be done on separate days. Finish and commit each prompt before st
 
 8. `07-lesson-content-format.md` — define a versioned format and add the first original lesson set.
 9. `08-guided-lesson-runner.md` — build the course screen flow and one complete lesson.
-10. `09-course-progress-and-retakes.md` — unlock lessons, record completion, and allow repeat practice.
+10. `09-course-progress-and-retakes.md` — unlock lessons, record completion, and allow repeat practice. **Complete.**
 
 **Milestone:** a learner can take, finish, review, and retake the initial home-row course.
 
@@ -106,9 +106,10 @@ The phases can be done on separate days. Finish and commit each prompt before st
 - [x] Prompt 06 — local profile, preferences, and practice-history persistence.
 - [x] Prompt 07 — versioned lesson format, validator, original home-row lessons, and cumulative review.
 - [x] Prompt 08 — guided lesson runner and first Teaching UI flow.
-- [ ] Prompt 09 — course progress, lesson unlocking, and retakes (next).
+- [x] Prompt 09 — local lesson progress, sequential/review unlocking, and retakes.
+- [ ] Prompt 10 — transparent per-key error analysis (next).
 
-This snapshot was checked against the source tree and build. The application builds and all ten automated tests pass. Qt UI tests require clearing the local `QT_QPA_PLATFORMTHEME` override when run offscreen in this environment: `env -u QT_QPA_PLATFORMTHEME QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure`.
+This snapshot was checked against the source tree and build. The application builds and all ten automated tests pass. Coverage includes saved lesson attempts and accuracy summaries, schema migration, review lesson unlocks, retakes, and progress after reopening. Qt UI tests require clearing the local `QT_QPA_PLATFORMTHEME` override when run offscreen in this environment: `env -u QT_QPA_PLATFORMTHEME QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure`.
 
 ## Suggested day-sized batches
 

@@ -41,6 +41,23 @@ ProgressSaveResult ProgressService::updatePreferences(domain::ProfilePreferences
     return saveResult;
 }
 
+ProgressSaveResult ProgressService::recordLessonCompletion(
+    std::string lessonId,
+    double accuracy,
+    std::chrono::system_clock::time_point completedAt) {
+    profile_.recordLessonCompletion(std::move(lessonId), accuracy, completedAt);
+    if (!repository_) {
+        return {true, {}};
+    }
+    ProgressSaveResult saveResult = repository_->save(profile_);
+    if (!saveResult.ok) {
+        lastWarning_ = saveResult.errorMessage;
+    } else {
+        lastWarning_.clear();
+    }
+    return saveResult;
+}
+
 ProgressSaveResult ProgressService::clearHistory() {
     profile_.clearHistory();
     if (!repository_) {
