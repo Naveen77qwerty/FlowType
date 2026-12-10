@@ -119,12 +119,12 @@ MainWindow::MainWindow(
     practiceLayout->addWidget(new QLabel(
         QStringLiteral("Varied typing passages with immediate character-level feedback."),
         practiceBox));
-    auto *practiceShortcut = new QLabel(QStringLiteral("Shortcut · Alt + P"), practiceBox);
+    auto *practiceShortcut = new QLabel(QStringLiteral("Shortcut · P"), practiceBox);
     practiceLayout->addWidget(practiceShortcut);
     auto *practiceButton = new QPushButton(QStringLiteral("Start Practice"), practiceBox);
     practiceButton->setMinimumHeight(44);
     practiceButton->setObjectName(QStringLiteral("homePracticeButton"));
-    practiceButton->setAccessibleName(QStringLiteral("Start Practice, Alt plus P"));
+    practiceButton->setAccessibleName(QStringLiteral("Start Practice, P"));
     practiceLayout->addWidget(practiceButton);
     practiceLayout->addStretch();
 
@@ -139,12 +139,12 @@ MainWindow::MainWindow(
     teachingLayout->addWidget(new QLabel(
         QStringLiteral("Short lessons with hand placement guidance and focused typing practice."),
         teachingBox));
-    auto *teachingShortcut = new QLabel(QStringLiteral("Shortcut · Alt + T"), teachingBox);
+    auto *teachingShortcut = new QLabel(QStringLiteral("Shortcut · T"), teachingBox);
     teachingLayout->addWidget(teachingShortcut);
     auto *teachingButton = new QPushButton(QStringLiteral("Start Teaching"), teachingBox);
     teachingButton->setMinimumHeight(44);
     teachingButton->setObjectName(QStringLiteral("homeTeachingButton"));
-    teachingButton->setAccessibleName(QStringLiteral("Start Teaching, Alt plus T"));
+    teachingButton->setAccessibleName(QStringLiteral("Start Teaching, T"));
     teachingLayout->addWidget(teachingButton);
     teachingLayout->addStretch();
 
@@ -191,9 +191,9 @@ MainWindow::MainWindow(
     stack_->addWidget(teachingView_);
     stack_->addWidget(settingsView_);
 
-    auto *settingsButton = new QPushButton(QStringLiteral("Accessibility && Settings (Alt+S)"), homeContent);
+    auto *settingsButton = new QPushButton(QStringLiteral("Accessibility && Settings (S)"), homeContent);
     settingsButton->setObjectName(QStringLiteral("homeSettingsButton"));
-    settingsButton->setAccessibleName(QStringLiteral("Accessibility and settings, Alt plus S"));
+    settingsButton->setAccessibleName(QStringLiteral("Accessibility and settings, S"));
 
     connect(practiceButton, &QPushButton::clicked, this, [this]() {
         stack_->setCurrentWidget(practiceView_);

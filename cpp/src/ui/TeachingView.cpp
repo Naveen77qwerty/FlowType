@@ -4,6 +4,8 @@
 #include "ui/LiveTypingWidget.h"
 #include "application/KeyboardLayout.h"
 #include "ui/KeyboardWidget.h"
+#include "ui/LessonListDelegate.h"
+#include "application/StarRating.h"
 #include "ui/Theme.h"
 
 #include <QEvent>
@@ -169,11 +171,12 @@ void TeachingView::buildCoursePage() {
     lessonList_ = new QListWidget(coursePage_);
     lessonList_->setObjectName(QStringLiteral("lessonList"));
     lessonList_->setMinimumHeight(180);
+    lessonList_->setItemDelegate(new LessonListDelegate(lessonList_));
+    lessonList_->setUniformItemSizes(false);
+    lessonList_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    lessonList_->setTextElideMode(Qt::ElideRight);
     lessonList_->setStyleSheet(QStringLiteral(
-        "QListWidget { background: palette(base); border: 1px solid palette(mid); "
-        "border-radius: 12px; padding: 6px; }"
-        "QListWidget::item { padding: 12px 10px; border-radius: 7px; }"
-        "QListWidget::item:selected { background: palette(highlight); color: palette(highlighted-text); }"));
+        "QListWidget { background: palette(base); border: 1px solid palette(mid); border-radius: 12px; padding: 6px; }"));
     courseDetailsLabel_ = new QLabel(coursePage_);
     courseDetailsLabel_->setWordWrap(true);
     courseDetailsLabel_->setStyleSheet(theme::cardStyleSheet(QStringLiteral("QLabel")));
@@ -365,21 +368,22 @@ void TeachingView::buildCompletionPage() {
 void TeachingView::populateLessons(const std::string& selectedLessonId) {
     lessonList_->clear();
     int selectedRow = -1;
+    std::string previousChapter;
     for (const domain::Lesson &lesson : runner_.availableLessons()) {
         const domain::UserProfile& profile = progressService_
                                                  ? progressService_->profile()
                                                  : emptyProfile();
         const domain::LessonProgress *progress = profile.lessonProgressFor(lesson.id);
         const bool unlocked = runner_.isLessonUnlocked(lesson.id, profile);
+        const bool complete = progress && progress->completed;
+        int stars = 0;
         QString state = QStringLiteral("Locked");
-        if (progress && progress->completed) {
-            state = QStringLiteral("Complete · %1 attempts · best %2%")
+        if (complete) {
+            stars = application::starsFor(progress->bestAccuracy, lesson.completion.minimumAccuracyPercent);
+            state = QStringLiteral("Complete · %1 attempts · best %2% · %3 of 3 stars")
                         .arg(progress->attempts)
-                        .arg(QString::number(progress->bestAccuracy, 'f', 0));
-            const int stars = progress->bestAccuracy >= 98.0 ? 3 :
-                              progress->bestAccuracy >= 95.0 ? 2 :
-                              progress->bestAccuracy >= lesson.completion.minimumAccuracyPercent ? 1 : 0;
-            state += QStringLiteral(" · %1/3 stars").arg(stars);
+                        .arg(QString::number(progress->bestAccuracy, 'f', 0))
+                        .arg(stars);
         } else if (unlocked) {
             state = QStringLiteral("Ready");
         }
@@ -389,6 +393,22 @@ void TeachingView::populateLessons(const std::string& selectedLessonId) {
             lessonList_);
         item->setData(Qt::UserRole, QString::fromStdString(lesson.id));
         item->setData(Qt::UserRole + 1, lessonKeysLabel(lesson.targetKeys));
+        item->setData(LessonListDelegate::ChapterRole,
+                      lesson.chapterId != previousChapter ? QString::fromStdString(lesson.chapterTitle) : QString());
+        item->setData(LessonListDelegate::StateRole,
+                      complete ? LessonListDelegate::Complete
+                               : (unlocked ? LessonListDelegate::Ready : LessonListDelegate::Locked));
+        item->setData(LessonListDelegate::StarsRole, stars);
+        item->setData(LessonListDelegate::OrderRole, lesson.order);
+        item->setData(LessonListDelegate::TitleRole, QString::fromStdString(lesson.title));
+        QString detail = QStringLiteral("Keys: %1").arg(lessonKeysLabel(lesson.targetKeys));
+        if (complete) {
+            detail += QStringLiteral(" · best %1%").arg(QString::number(progress->bestAccuracy, 'f', 0));
+        } else if (!unlocked) {
+            detail += QStringLiteral(" · locked");
+        }
+        item->setData(LessonListDelegate::DetailRole, detail);
+        previousChapter = lesson.chapterId;
         if (lesson.id == selectedLessonId) {
             selectedRow = lessonList_->row(item);
         }
@@ -707,8 +727,7 @@ void TeachingView::showCompletionPage() {
                                       .arg(QString::number(progress->latestAccuracy, 'f', 1))
                                 : QStringLiteral("Lesson complete.");
     const double bestAccuracy = progress ? progress->bestAccuracy : runner_.lessonAccuracy();
-    const int stars = bestAccuracy >= 98.0 ? 3 : bestAccuracy >= 95.0 ? 2 :
-                      bestAccuracy >= lesson->completion.minimumAccuracyPercent ? 1 : 0;
+    const int stars = application::starsFor(bestAccuracy, lesson->completion.minimumAccuracyPercent);
     savedProgress += QStringLiteral(" · %1 of 3 stars").arg(stars);
     if (!saveResult.ok) {
         savedProgress += QStringLiteral("\nProgress save warning: %1")

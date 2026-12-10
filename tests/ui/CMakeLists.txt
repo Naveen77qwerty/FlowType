@@ -56,6 +56,8 @@ add_executable(teaching_view_tests
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/LiveTypingWidget.cpp
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/LiveTypingWidget.h
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/TeachingView.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/LessonListDelegate.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/LessonListDelegate.h
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/TeachingView.h
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/KeyboardWidget.cpp
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/KeyboardWidget.h
@@ -117,6 +119,8 @@ add_executable(main_window_accessibility_tests
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/PracticeView.cpp
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/PracticeView.h
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/TeachingView.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/LessonListDelegate.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/LessonListDelegate.h
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/TeachingView.h
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/LiveTypingWidget.cpp
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/LiveTypingWidget.h

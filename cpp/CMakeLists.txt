@@ -23,6 +23,7 @@ add_library(typing_application STATIC
     src/application/LessonRunner.cpp
     src/application/PracticeContentPool.cpp
     src/application/ProgressService.cpp
+    src/application/StarRating.cpp
     include/application/AdaptivePracticeGenerator.h
     include/application/ContentRepository.h
     include/application/KeyErrorAnalyzer.h
@@ -31,6 +32,7 @@ add_library(typing_application STATIC
     include/application/LessonRunner.h
     include/application/ProgressRepository.h
     include/application/ProgressService.h
+    include/application/StarRating.h
 )
 target_include_directories(typing_application PUBLIC "${TYPING_INCLUDE_DIR}")
 target_link_libraries(typing_application PUBLIC typing_domain)
@@ -55,12 +57,14 @@ qt_add_executable(flowtype
     src/app/main.cpp
     src/ui/LiveTypingWidget.cpp
     src/ui/KeyboardWidget.cpp
+    src/ui/LessonListDelegate.cpp
     src/ui/MainWindow.cpp
     src/ui/PracticeView.cpp
     src/ui/SettingsView.cpp
     src/ui/TeachingView.cpp
     include/ui/LiveTypingWidget.h
     include/ui/KeyboardWidget.h
+    include/ui/LessonListDelegate.h
     include/ui/MainWindow.h
     include/ui/PracticeView.h
     include/ui/SettingsView.h

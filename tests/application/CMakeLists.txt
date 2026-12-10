@@ -113,3 +113,14 @@ target_compile_definitions(lesson_content_tests
 )
 
 add_test(NAME lesson_content_tests COMMAND lesson_content_tests)
+
+add_executable(star_rating_tests
+    StarRatingTest.cpp
+)
+
+target_link_libraries(star_rating_tests
+    PRIVATE
+        typing_application
+)
+
+add_test(NAME star_rating_tests COMMAND star_rating_tests)
