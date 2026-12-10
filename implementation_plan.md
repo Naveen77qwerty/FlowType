@@ -83,7 +83,7 @@ The phases can be done on separate days. Finish and commit each prompt before st
 
 11. `10-key-error-analysis.md` — compute transparent per-key mistake and omission counts. **Complete.**
 12. `11-adaptive-practice.md` — create focused exercises from weak keys using local rules. **Complete.**
-13. `12-optional-ai-spike.md` — compare a small local model with an opt-in API adapter; document latency, memory, CPU, privacy, and setup before choosing one.
+13. `12-optional-ai-spike.md` — compare a small local model with an opt-in API adapter; document latency, memory, CPU, privacy, and setup before choosing one. **Complete; local candidate rejected, API deferred.**
 
 **Milestone:** personalized drills work offline; AI remains a replaceable experiment until measurements justify shipping it.
 
@@ -109,7 +109,8 @@ The phases can be done on separate days. Finish and commit each prompt before st
 - [x] Prompt 09 — local lesson progress, sequential/review unlocking, and retakes.
 - [x] Prompt 10 — persisted, explainable per-key error analysis.
 - [x] Prompt 11 — offline focused drills with preview, start/dismiss, and saved results.
-- [ ] Prompt 12 — optional local/API AI feasibility spike (next).
+- [x] Prompt 12 — measured local model and documented API candidate; local model rejected, API deferred.
+- [ ] Prompt 13 — accessibility and user preferences (next).
 
 This snapshot was checked against the source tree and build. The application builds and all twelve automated tests pass. Coverage includes offline recommendations, regular-practice fallback, weak-key and learned-key targeting, repeat avoidance, unavailable content, preview dismissal/start, saved drill results, and per-key analysis persistence. Qt UI tests require clearing the local `QT_QPA_PLATFORMTHEME` override when run offscreen in this environment: `env -u QT_QPA_PLATFORMTHEME QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure`.
 
@@ -121,7 +122,7 @@ These are planning suggestions, not deadlines:
 - Day 2: prompts 03–05
 - Day 3: prompts 06–08
 - Day 4: prompts 09–11
-- Later learning session: prompt 12, then decide whether to continue the model experiment
+- Later learning session: review prompt 12 findings before any live API experiment
 - Release sessions: prompts 13–15
 
 ## Current repository and migration rule

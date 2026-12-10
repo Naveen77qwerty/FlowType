@@ -33,6 +33,8 @@ The output schema should be narrow: a short drill prompt, a reason tied to suppl
 
 ## Measurement before commitment
 
+The prompt 12 comparison and current keep/drop decision are recorded in [`ai-spike-results.md`](ai-spike-results.md). The measured 135M local candidate was rejected for invalid drill output; an API candidate remains deferred pending a separately configured live evaluation.
+
 Before deciding what ships, record for a small set of representative low-end machines:
 
 - cold-start and warm-run latency
