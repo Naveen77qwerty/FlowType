@@ -1,6 +1,8 @@
 #pragma once
 
 #include "application/ContentRepository.h"
+#include "application/AdaptivePracticeGenerator.h"
+#include "application/LessonRepository.h"
 #include "application/ProgressService.h"
 #include "domain/ScoreCalculator.h"
 
@@ -8,6 +10,7 @@
 #include <QWidget>
 
 #include <memory>
+#include <optional>
 #include <string>
 
 class QComboBox;
@@ -30,6 +33,7 @@ public:
     explicit PracticeView(
         std::shared_ptr<application::ContentRepository> contentRepository,
         std::shared_ptr<application::ProgressService> progressService = nullptr,
+        std::shared_ptr<const application::LessonRepository> lessonRepository = nullptr,
         QWidget *parent = nullptr);
 
     void focusTypingArea();
@@ -42,11 +46,16 @@ public:
     [[nodiscard]] QString timeText() const;
     [[nodiscard]] QString summaryText() const;
     [[nodiscard]] QString historyText() const;
+    [[nodiscard]] QString adaptiveDrillText() const;
+    [[nodiscard]] bool isAdaptiveDrillVisible() const;
     [[nodiscard]] LiveTypingWidget *typingWidget() const noexcept { return typingWidget_; }
 
 public slots:
     void loadNextPrompt();
     void restartPrompt();
+    void recommendAdaptiveDrill();
+    void startAdaptiveDrill();
+    void dismissAdaptiveDrill();
 
 signals:
     void backRequested();
@@ -67,12 +76,20 @@ private:
 
     std::shared_ptr<application::ContentRepository> contentRepository_;
     std::shared_ptr<application::ProgressService> progressService_;
+    std::shared_ptr<const application::LessonRepository> lessonRepository_;
+    std::unique_ptr<application::AdaptivePracticeGenerator> adaptiveGenerator_;
+    std::optional<application::AdaptiveDrill> pendingAdaptiveDrill_;
     std::string currentPromptId_;
     domain::ScoreMetrics lastMetrics_{};
 
     QComboBox *categoryCombo_ = nullptr;
     QComboBox *difficultyCombo_ = nullptr;
     QLabel *promptMetaLabel_ = nullptr;
+    QGroupBox *adaptiveDrillBox_ = nullptr;
+    QLabel *adaptiveDrillLabel_ = nullptr;
+    QPushButton *adaptiveRecommendButton_ = nullptr;
+    QPushButton *adaptiveStartButton_ = nullptr;
+    QPushButton *adaptiveDismissButton_ = nullptr;
 
     QLabel *wpmLabel_ = nullptr;
     QLabel *accuracyLabel_ = nullptr;

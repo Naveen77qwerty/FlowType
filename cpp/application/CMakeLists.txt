@@ -1,4 +1,6 @@
 add_library(typing_application STATIC
+    AdaptivePracticeGenerator.cpp
+    AdaptivePracticeGenerator.h
     ContentRepository.h
     KeyErrorAnalyzer.cpp
     KeyErrorAnalyzer.h

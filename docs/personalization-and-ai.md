@@ -20,7 +20,7 @@ The initial local analyzer uses the most recent 20 saved attempts and requires a
 
 ## Adaptive drill generation
 
-Generate a short, local drill from the weakest one to three keys plus already learned keys. Use curated syllables/words/passages and controlled combinations; do not produce nonsensical strings when a valid word list can reinforce the same pattern. Feed drill results back into the same local key statistics. Let the user start a recommended drill, dismiss it, or choose another lesson.
+Generate a short, local drill from up to the three weakest eligible keys plus already learned keys. The first implementation searches the existing original passage library, prefers passages that cover more weak keys and learned keys, and avoids repeating matching passages until that set is exhausted. The UI previews the passage and explanation; the learner can start or dismiss it. With no eligible error history, offer a regular practice prompt. If no curated passage covers a weak key, leave regular practice available and explain that no focused content was found. Feed completed drill results back into the same local history and key statistics. Do not produce nonsensical strings when a readable passage is available.
 
 ## AI experiment boundary
 

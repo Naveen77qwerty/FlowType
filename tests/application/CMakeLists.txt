@@ -74,3 +74,14 @@ target_link_libraries(key_error_analyzer_tests
 )
 
 add_test(NAME key_error_analyzer_tests COMMAND key_error_analyzer_tests)
+
+add_executable(adaptive_practice_generator_tests
+    AdaptivePracticeGeneratorTest.cpp
+)
+
+target_link_libraries(adaptive_practice_generator_tests
+    PRIVATE
+        typing_application
+)
+
+add_test(NAME adaptive_practice_generator_tests COMMAND adaptive_practice_generator_tests)

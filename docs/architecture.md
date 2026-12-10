@@ -83,6 +83,7 @@ Initial names are guidance; keep each interface small and stable:
 - `ProgressRepository`: loads and saves a versioned local profile and results.
 - `LessonRunner`: tracks lesson screen, target keys, instructions, completion criteria, retakes, and course progression.
 - `KeyErrorAnalyzer`: aggregates wrong, missed, and corrected keys from attempts.
+- `AdaptivePracticeGenerator`: selects short existing content for the strongest weak-key match and includes keys from completed lessons where available.
 - `PersonalizationProvider`: optional interface that can return a short explanation or drill suggestion from compact key statistics. Deterministic local logic remains the fallback.
 
 ## Local data and privacy

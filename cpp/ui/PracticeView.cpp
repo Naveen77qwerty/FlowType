@@ -12,6 +12,9 @@
 #include <QTimer>
 #include <QVBoxLayout>
 
+#include <algorithm>
+#include <vector>
+
 namespace typing::ui {
 
 namespace {
@@ -33,10 +36,14 @@ QString difficultyLabel(domain::PracticeDifficulty difficulty) {
 PracticeView::PracticeView(
     std::shared_ptr<application::ContentRepository> contentRepository,
     std::shared_ptr<application::ProgressService> progressService,
+    std::shared_ptr<const application::LessonRepository> lessonRepository,
     QWidget *parent)
     : QWidget(parent),
       contentRepository_(std::move(contentRepository)),
-      progressService_(std::move(progressService)) {
+      progressService_(std::move(progressService)),
+      lessonRepository_(std::move(lessonRepository)),
+      adaptiveGenerator_(std::make_unique<application::AdaptivePracticeGenerator>(
+          contentRepository_)) {
     auto *rootLayout = new QVBoxLayout(this);
     rootLayout->setContentsMargins(24, 24, 24, 24);
     rootLayout->setSpacing(14);
@@ -83,6 +90,25 @@ PracticeView::PracticeView(
     filterBar->addWidget(newPromptButton_);
 
     promptMetaLabel_ = new QLabel(this);
+
+    adaptiveDrillBox_ = new QGroupBox(QStringLiteral("Personalized practice"), this);
+    auto *adaptiveLayout = new QHBoxLayout(adaptiveDrillBox_);
+    adaptiveDrillLabel_ = new QLabel(
+        QStringLiteral("Use saved typing results to find a short focused drill."), adaptiveDrillBox_);
+    adaptiveDrillLabel_->setObjectName(QStringLiteral("adaptiveDrillLabel"));
+    adaptiveDrillLabel_->setWordWrap(true);
+    adaptiveRecommendButton_ = new QPushButton(QStringLiteral("Find a drill"), adaptiveDrillBox_);
+    adaptiveRecommendButton_->setObjectName(QStringLiteral("adaptiveRecommendButton"));
+    adaptiveStartButton_ = new QPushButton(QStringLiteral("Start drill"), adaptiveDrillBox_);
+    adaptiveStartButton_->setObjectName(QStringLiteral("adaptiveStartButton"));
+    adaptiveDismissButton_ = new QPushButton(QStringLiteral("Dismiss"), adaptiveDrillBox_);
+    adaptiveDismissButton_->setObjectName(QStringLiteral("adaptiveDismissButton"));
+    adaptiveStartButton_->setVisible(false);
+    adaptiveDismissButton_->setVisible(false);
+    adaptiveLayout->addWidget(adaptiveDrillLabel_, 1);
+    adaptiveLayout->addWidget(adaptiveRecommendButton_);
+    adaptiveLayout->addWidget(adaptiveStartButton_);
+    adaptiveLayout->addWidget(adaptiveDismissButton_);
 
     auto *metricsBar = new QHBoxLayout();
     metricsBar->setSpacing(20);
@@ -137,6 +163,7 @@ PracticeView::PracticeView(
     rootLayout->addLayout(topBar);
     rootLayout->addLayout(filterBar);
     rootLayout->addWidget(promptMetaLabel_);
+    rootLayout->addWidget(adaptiveDrillBox_);
     rootLayout->addLayout(metricsBar);
     rootLayout->addWidget(typingWidget_, 1);
     rootLayout->addWidget(summaryBox_);
@@ -147,6 +174,12 @@ PracticeView::PracticeView(
         emit backRequested();
     });
     connect(newPromptButton_, &QPushButton::clicked, this, &PracticeView::loadNextPrompt);
+    connect(adaptiveRecommendButton_, &QPushButton::clicked,
+            this, &PracticeView::recommendAdaptiveDrill);
+    connect(adaptiveStartButton_, &QPushButton::clicked,
+            this, &PracticeView::startAdaptiveDrill);
+    connect(adaptiveDismissButton_, &QPushButton::clicked,
+            this, &PracticeView::dismissAdaptiveDrill);
     connect(restartButton_, &QPushButton::clicked, this, &PracticeView::restartPrompt);
     connect(summaryRetryButton_, &QPushButton::clicked, this, &PracticeView::restartPrompt);
     connect(summaryNewPromptButton_, &QPushButton::clicked, this, &PracticeView::loadNextPrompt);
@@ -194,8 +227,21 @@ QString PracticeView::historyText() const {
     return historyLabel_->text();
 }
 
+QString PracticeView::adaptiveDrillText() const {
+    return adaptiveDrillLabel_->text();
+}
+
+bool PracticeView::isAdaptiveDrillVisible() const {
+    return pendingAdaptiveDrill_.has_value();
+}
+
 void PracticeView::loadNextPrompt() {
     metricsTimer_->stop();
+    pendingAdaptiveDrill_.reset();
+    adaptiveStartButton_->setVisible(false);
+    adaptiveDismissButton_->setVisible(false);
+    adaptiveDrillLabel_->setText(
+        QStringLiteral("Use saved typing results to find a short focused drill."));
     summaryBox_->setVisible(false);
     summaryLabel_->clear();
 
@@ -225,6 +271,82 @@ void PracticeView::loadNextPrompt() {
             .arg(QString::fromStdString(prompt->category), difficultyLabel(prompt->difficulty)));
     typingWidget_->setPrompt(QString::fromStdString(prompt->text));
     typingWidget_->setFocus(Qt::OtherFocusReason);
+}
+
+void PracticeView::recommendAdaptiveDrill() {
+    pendingAdaptiveDrill_.reset();
+    adaptiveStartButton_->setVisible(false);
+    adaptiveDismissButton_->setVisible(true);
+    if (!adaptiveGenerator_) {
+        adaptiveDrillLabel_->setText(QStringLiteral("No practice content is available."));
+        return;
+    }
+
+    const domain::UserProfile emptyProfile;
+    const domain::UserProfile& profile = progressService_
+                                             ? progressService_->profile()
+                                             : emptyProfile;
+    std::vector<std::string> learnedKeys;
+    if (lessonRepository_) {
+        for (const domain::Lesson& lesson : lessonRepository_->lessons()) {
+            if (!profile.hasCompletedLesson(lesson.id)) {
+                continue;
+            }
+            for (const std::string& key : lesson.targetKeys) {
+                if (std::find(learnedKeys.begin(), learnedKeys.end(), key) == learnedKeys.end()) {
+                    learnedKeys.push_back(key);
+                }
+            }
+        }
+    }
+
+    pendingAdaptiveDrill_ = adaptiveGenerator_->recommend(profile, learnedKeys);
+    if (!pendingAdaptiveDrill_) {
+        adaptiveDrillLabel_->setText(
+            QStringLiteral("No short curated prompt currently covers these weak keys. Keep using regular practice."));
+        return;
+    }
+
+    const application::AdaptiveDrill& drill = *pendingAdaptiveDrill_;
+    adaptiveDrillLabel_->setText(
+        QStringLiteral("%1\n\nPreview: %2")
+            .arg(QString::fromStdString(drill.explanation),
+                 QString::fromStdString(drill.prompt.text)));
+    adaptiveStartButton_->setText(drill.personalized
+                                      ? QStringLiteral("Start focused drill")
+                                      : QStringLiteral("Start regular prompt"));
+    adaptiveStartButton_->setVisible(true);
+}
+
+void PracticeView::startAdaptiveDrill() {
+    if (!pendingAdaptiveDrill_) {
+        return;
+    }
+    const application::AdaptiveDrill drill = *pendingAdaptiveDrill_;
+    pendingAdaptiveDrill_.reset();
+    currentPromptId_ = drill.personalized
+                           ? "adaptive:" + drill.prompt.id
+                           : drill.prompt.id;
+    metricsTimer_->stop();
+    summaryBox_->setVisible(false);
+    summaryLabel_->clear();
+    promptMetaLabel_->setText(
+        QStringLiteral("%1 · %2")
+            .arg(drill.personalized ? QStringLiteral("Focused practice")
+                                    : QStringLiteral("Regular practice"),
+                 QString::fromStdString(drill.prompt.category)));
+    typingWidget_->setPrompt(QString::fromStdString(drill.prompt.text));
+    adaptiveStartButton_->setVisible(false);
+    adaptiveDismissButton_->setVisible(false);
+    adaptiveDrillLabel_->setText(QStringLiteral("Drill started. Its result will join your saved practice history."));
+    typingWidget_->setFocus(Qt::OtherFocusReason);
+}
+
+void PracticeView::dismissAdaptiveDrill() {
+    pendingAdaptiveDrill_.reset();
+    adaptiveStartButton_->setVisible(false);
+    adaptiveDismissButton_->setVisible(false);
+    adaptiveDrillLabel_->setText(QStringLiteral("Drill dismissed. Your current prompt is unchanged."));
 }
 
 void PracticeView::restartPrompt() {

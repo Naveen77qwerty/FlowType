@@ -1,20 +1,38 @@
 #include "application/PracticeContentPool.h"
+#include "application/LessonRepository.h"
+#include "application/ProgressService.h"
 #include "ui/LiveTypingWidget.h"
 #include "ui/PracticeView.h"
 
 #include <QApplication>
 #include <QKeyEvent>
+#include <QPushButton>
 
 #include <cassert>
 #include <memory>
+#include <utility>
 #include <vector>
 
 using typing::application::PracticeContentPool;
+using typing::application::LessonRepository;
+using typing::application::ProgressService;
 using typing::domain::PracticeDifficulty;
+using typing::domain::Lesson;
 using typing::domain::PracticePrompt;
+using typing::domain::SessionMode;
+using typing::domain::TestResult;
 using typing::ui::PracticeView;
 
 namespace {
+
+class MemoryLessonRepository final : public LessonRepository {
+public:
+    explicit MemoryLessonRepository(std::vector<Lesson> lessons) : lessons_(std::move(lessons)) {}
+    const std::vector<Lesson>& lessons() const noexcept override { return lessons_; }
+
+private:
+    std::vector<Lesson> lessons_;
+};
 
 void sendKey(QWidget *target, Qt::Key key, const QString &text = {}) {
     QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier, text);
@@ -88,10 +106,63 @@ void testMetricsCompletionRetryAndNewPrompt() {
     assert(view.accuracyText() == QStringLiteral("Accuracy: 0.0%"));
 }
 
+void testAdaptiveRecommendationCanBeDismissedOrStartedAndSaved() {
+    auto content = std::make_shared<PracticeContentPool>(
+        std::vector<PracticePrompt>{
+            {"focused", "everyday", PracticeDifficulty::Easy, "a safe path"},
+            {"regular", "everyday", PracticeDifficulty::Easy, "calm day"},
+        },
+        23ULL);
+    auto progress = std::make_shared<ProgressService>(nullptr);
+    TestResult prior;
+    prior.mode = SessionMode::Practice;
+    prior.keyErrors.push_back({"a", 8, 4, 0, 1});
+    assert(progress->recordResult(std::move(prior)).ok);
+    assert(progress->recordLessonCompletion("home", 90.0).ok);
+
+    Lesson home;
+    home.id = "home";
+    home.targetKeys = {"s"};
+    auto lessons = std::make_shared<MemoryLessonRepository>(std::vector<Lesson>{home});
+    PracticeView view(content, progress, lessons);
+    view.show();
+
+    auto *recommend = view.findChild<QPushButton *>(QStringLiteral("adaptiveRecommendButton"));
+    auto *start = view.findChild<QPushButton *>(QStringLiteral("adaptiveStartButton"));
+    auto *dismiss = view.findChild<QPushButton *>(QStringLiteral("adaptiveDismissButton"));
+    assert(recommend != nullptr && start != nullptr && dismiss != nullptr);
+    assert(view.typingWidget()->attempt().has_value());
+    const std::string originalPrompt = view.typingWidget()->attempt()->promptUtf8();
+
+    recommend->click();
+    assert(view.isAdaptiveDrillVisible());
+    assert(view.adaptiveDrillText().contains(QStringLiteral("Focus on a")));
+    assert(view.adaptiveDrillText().contains(QStringLiteral("learned keys: s")));
+    dismiss->click();
+    assert(!view.isAdaptiveDrillVisible());
+    assert(view.typingWidget()->attempt()->promptUtf8() == originalPrompt);
+
+    recommend->click();
+    assert(view.isAdaptiveDrillVisible());
+    start->click();
+    assert(!view.isAdaptiveDrillVisible());
+    assert(view.typingWidget()->attempt()->promptUtf8() == "calm day");
+
+    const QString text = QString::fromStdString(view.typingWidget()->attempt()->promptUtf8());
+    for (QChar character : text) {
+        QKeyEvent event(QEvent::KeyPress, Qt::Key_unknown, Qt::NoModifier, QString(character));
+        QApplication::sendEvent(view.typingWidget(), &event);
+    }
+    assert(view.typingWidget()->attempt()->isComplete());
+    assert(progress->profile().history().back().contextId == "adaptive:regular");
+    assert(!progress->profile().history().back().keyErrors.empty());
+}
+
 }  // namespace
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     testMetricsCompletionRetryAndNewPrompt();
+    testAdaptiveRecommendationCanBeDismissedOrStartedAndSaved();
     return 0;
 }

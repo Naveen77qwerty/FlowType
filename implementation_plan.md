@@ -82,7 +82,7 @@ The phases can be done on separate days. Finish and commit each prompt before st
 ### Phase 3 — Personalization and AI learning
 
 11. `10-key-error-analysis.md` — compute transparent per-key mistake and omission counts. **Complete.**
-12. `11-adaptive-practice.md` — create focused exercises from weak keys using local rules.
+12. `11-adaptive-practice.md` — create focused exercises from weak keys using local rules. **Complete.**
 13. `12-optional-ai-spike.md` — compare a small local model with an opt-in API adapter; document latency, memory, CPU, privacy, and setup before choosing one.
 
 **Milestone:** personalized drills work offline; AI remains a replaceable experiment until measurements justify shipping it.
@@ -108,9 +108,10 @@ The phases can be done on separate days. Finish and commit each prompt before st
 - [x] Prompt 08 — guided lesson runner and first Teaching UI flow.
 - [x] Prompt 09 — local lesson progress, sequential/review unlocking, and retakes.
 - [x] Prompt 10 — persisted, explainable per-key error analysis.
-- [ ] Prompt 11 — offline adaptive practice generation from weak keys (next).
+- [x] Prompt 11 — offline focused drills with preview, start/dismiss, and saved results.
+- [ ] Prompt 12 — optional local/API AI feasibility spike (next).
 
-This snapshot was checked against the source tree and build. The application builds and all eleven automated tests pass. Coverage includes persisted per-key substitutions, misses, corrections, normalization, recent-history windows, ranking tie-breaks, sample thresholds, and older save-file migration. Qt UI tests require clearing the local `QT_QPA_PLATFORMTHEME` override when run offscreen in this environment: `env -u QT_QPA_PLATFORMTHEME QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure`.
+This snapshot was checked against the source tree and build. The application builds and all twelve automated tests pass. Coverage includes offline recommendations, regular-practice fallback, weak-key and learned-key targeting, repeat avoidance, unavailable content, preview dismissal/start, saved drill results, and per-key analysis persistence. Qt UI tests require clearing the local `QT_QPA_PLATFORMTHEME` override when run offscreen in this environment: `env -u QT_QPA_PLATFORMTHEME QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure`.
 
 ## Suggested day-sized batches
 
