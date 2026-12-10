@@ -16,6 +16,20 @@ enum class LessonScreenKind {
     Instruction,
     Typing,
     Reflection,
+    /// Free writing. Completes once the learner has written `minimumWords`; never scored.
+    FreeResponse,
+    /// Typing against a clock (`timeLimitSeconds`). Completes at the limit or the end of the text; not gated on accuracy.
+    TimedTest,
+    /// Weak-key practice. `text` is the fallback passage when no personalised drill is available; not gated on accuracy.
+    PersonalizedPractice,
+};
+
+/// How a typing screen is drawn. Scoring is identical for every presentation.
+enum class TypingPresentation {
+    Text,
+    Tiles,
+    FallingLetters,
+    FallingWords,
 };
 
 struct LessonScreen {
@@ -23,6 +37,16 @@ struct LessonScreen {
     LessonScreenKind kind = LessonScreenKind::Instruction;
     std::string instruction;
     std::string text;
+    TypingPresentation presentation = TypingPresentation::Text;
+    /// Instruction screens only: key id (for example "f", "space") the learner must find.
+    std::string targetKey;
+    /// Free-response screens only.
+    int minimumWords = 0;
+    /// Timed-test and personalised-practice screens only. 0 means untimed.
+    int timeLimitSeconds = 0;
+
+    /// True when completing the screen is judged on accuracy.
+    [[nodiscard]] bool isAccuracyGated() const noexcept { return kind == LessonScreenKind::Typing; }
 };
 
 struct LessonCompletionCriteria {
@@ -35,6 +59,8 @@ struct Lesson {
     std::string title;
     int order = 0;
     std::string unitId;
+    std::string chapterId;
+    std::string chapterTitle;
     LessonKind kind = LessonKind::Instruction;
     std::vector<std::string> targetKeys;
     std::vector<std::string> previouslyLearnedKeys;

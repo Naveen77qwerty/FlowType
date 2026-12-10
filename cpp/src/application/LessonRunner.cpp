@@ -88,6 +88,11 @@ void LessonRunner::returnToCourseList() noexcept {
     finished_ = false;
 }
 
+bool LessonRunner::meetsAccuracy(const domain::Lesson& lesson, double accuracyPercent) noexcept {
+    return std::isfinite(accuracyPercent) &&
+           accuracyPercent >= lesson.completion.minimumAccuracyPercent;
+}
+
 ScreenTransition LessonRunner::completeCurrentScreen(double accuracyPercent) noexcept {
     const domain::LessonScreen* screen = currentScreen();
     if (!currentLesson_ || !screen) {
@@ -97,9 +102,8 @@ ScreenTransition LessonRunner::completeCurrentScreen(double accuracyPercent) noe
         return ScreenTransition::Completed;
     }
 
-    if (screen->kind == domain::LessonScreenKind::Typing) {
-        if (!std::isfinite(accuracyPercent) ||
-            accuracyPercent < currentLesson_->completion.minimumAccuracyPercent) {
+    if (screen->isAccuracyGated()) {
+        if (!meetsAccuracy(*currentLesson_, accuracyPercent)) {
             return ScreenTransition::RetryRequired;
         }
         ++completedTypingScreens_;

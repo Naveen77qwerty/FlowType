@@ -112,6 +112,38 @@ void testReturningToCourseListClearsSessionState() {
     assert(runner.currentScreenIndex() == 0);
 }
 
+void testUngatedScreensAdvanceRegardlessOfAccuracy() {
+    auto repository = std::make_shared<MemoryLessonRepository>();
+    LessonRunner runner(repository);
+    assert(LessonRunner::meetsAccuracy(repository->lessons().front(), 80.0));
+    assert(!LessonRunner::meetsAccuracy(repository->lessons().front(), 79.9));
+
+    // A lesson of timed test + free response + personalised practice has no pass gate.
+    class UngatedRepository final : public LessonRepository {
+    public:
+        UngatedRepository() {
+            Lesson lesson;
+            lesson.id = "ungated";
+            lesson.order = 1;
+            lesson.completion.minimumAccuracyPercent = 90.0;
+            lesson.screens = {
+                {"timed", LessonScreenKind::TimedTest, "Go.", "fff"},
+                {"mine", LessonScreenKind::PersonalizedPractice, "Weak keys.", "fff"},
+                {"write", LessonScreenKind::FreeResponse, "Write.", {}}};
+            lessons_.push_back(lesson);
+        }
+        [[nodiscard]] const std::vector<Lesson>& lessons() const noexcept override { return lessons_; }
+    private:
+        std::vector<Lesson> lessons_;
+    };
+    LessonRunner ungated(std::make_shared<UngatedRepository>());
+    assert(ungated.startLesson("ungated"));
+    assert(ungated.completeCurrentScreen(10.0) == ScreenTransition::Advanced);
+    assert(ungated.completeCurrentScreen(0.0) == ScreenTransition::Advanced);
+    assert(ungated.completeCurrentScreen() == ScreenTransition::Completed);
+    assert(ungated.completedTypingScreens() == 0);
+}
+
 void testUnknownLessonDoesNotStart() {
     LessonRunner runner(std::make_shared<MemoryLessonRepository>());
     assert(!runner.startLesson("unknown"));
@@ -144,6 +176,7 @@ int main() {
     testSelectAndAdvanceLessonScreens();
     testAccuracyFailureKeepsCurrentScreenForRetry();
     testReturningToCourseListClearsSessionState();
+    testUngatedScreensAdvanceRegardlessOfAccuracy();
     testUnknownLessonDoesNotStart();
     testSequentialUnlocksReviewsAndRetakes();
     return 0;

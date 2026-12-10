@@ -36,6 +36,9 @@ public:
     void returnToCourseList() noexcept;
     [[nodiscard]] ScreenTransition completeCurrentScreen(double accuracyPercent = 100.0) noexcept;
 
+    /// The single pass/fail rule for accuracy-gated typing screens in a lesson.
+    [[nodiscard]] static bool meetsAccuracy(const domain::Lesson& lesson, double accuracyPercent) noexcept;
+
 private:
     std::shared_ptr<const LessonRepository> repository_;
     const domain::Lesson* currentLesson_ = nullptr;

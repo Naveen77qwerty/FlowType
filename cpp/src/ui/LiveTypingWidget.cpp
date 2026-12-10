@@ -34,8 +34,6 @@ bool isNavigationOrControlKey(int key) {
         case Qt::Key_Insert:
         case Qt::Key_Delete:
         case Qt::Key_Escape:
-        case Qt::Key_Return:
-        case Qt::Key_Enter:
             return true;
         default:
             return false;
@@ -141,6 +139,26 @@ void LiveTypingWidget::setPaused(bool paused) {
     emit attemptUpdated();
 }
 
+void LiveTypingWidget::finishNow() {
+    if (!attempt_.has_value() || attempt_->isComplete()) {
+        return;
+    }
+    idlePauseTimer_->stop();
+    inputPaused_ = false;
+    idlePaused_ = false;
+    if (attempt_->state() == domain::AttemptState::Paused) {
+        attempt_->resume();
+    }
+    if (attempt_->state() == domain::AttemptState::NotStarted) {
+        attempt_->start();
+    }
+    attempt_->finish();
+    renderPrompt();
+    updateStatusBanner();
+    emit attemptUpdated();
+    emit attemptCompleted();
+}
+
 void LiveTypingWidget::setAccessibilityPreferences(
     bool showCharacterFeedback,
     bool soundEnabled,
@@ -180,6 +198,13 @@ void LiveTypingWidget::keyPressEvent(QKeyEvent *event) {
         return;
     }
 
+    // Tab is typed only when the passage expects a Tab; otherwise it moves focus as usual.
+    if (event->key() == Qt::Key_Tab && currentExpected() == U'\t' &&
+        (event->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier)) == 0) {
+        applyCommittedText(QStringLiteral("\t"));
+        event->accept();
+        return;
+    }
     if (event->key() == Qt::Key_Tab || event->key() == Qt::Key_Backtab) {
         QWidget::keyPressEvent(event);
         return;
@@ -203,6 +228,15 @@ void LiveTypingWidget::keyPressEvent(QKeyEvent *event) {
         return;
     }
 
+    // Enter is typed only when the passage expects a line break; otherwise it is ignored.
+    if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
+        if (currentExpected() == U'\n') {
+            applyCommittedText(QStringLiteral("\n"));
+        }
+        event->accept();
+        return;
+    }
+
     const QString text = event->text();
     if (text.isEmpty()) {
         QWidget::keyPressEvent(event);
@@ -218,7 +252,7 @@ void LiveTypingWidget::applyCommittedText(const QString &text) {
     bool changed = false;
     const auto targetCodePoints = currentPrompt_.toUcs4();
     for (char32_t cp : ucs4) {
-        if (cp < 0x20U) {
+        if (cp < 0x20U && cp != U'\n' && cp != U'\t') {
             continue;
         }
         const std::size_t position = attempt_->typedLength();
@@ -323,7 +357,11 @@ void LiveTypingWidget::renderPrompt() {
     const QColor currentBg = pal.color(QPalette::Highlight);
     const QColor pendingFg = isDark ? QColor(175, 182, 194) : QColor(95, 102, 114);
 
-    promptDisplay_->setPlainText(currentPrompt_);
+    // Enter and Tab are shown as visible symbols; both are one UTF-16 unit, so offsets still line up.
+    QString displayText = currentPrompt_;
+    displayText.replace(QLatin1Char('\n'), QChar(0x23CE));
+    displayText.replace(QLatin1Char('\t'), QChar(0x21E5));
+    promptDisplay_->setPlainText(displayText);
 
     const auto statuses = attempt_->statuses();
     QTextCursor cursor(promptDisplay_->document());

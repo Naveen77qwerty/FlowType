@@ -99,9 +99,50 @@ domain::LessonScreenKind parseScreenKind(const std::string& kind, const std::str
     if (kind == "reflection") {
         return domain::LessonScreenKind::Reflection;
     }
+    if (kind == "freeResponse") {
+        return domain::LessonScreenKind::FreeResponse;
+    }
+    if (kind == "timedTest") {
+        return domain::LessonScreenKind::TimedTest;
+    }
+    if (kind == "personalizedPractice") {
+        return domain::LessonScreenKind::PersonalizedPractice;
+    }
     throw std::runtime_error(
         label + " has unknown screen kind '" + kind +
-        "' (expected instruction, typing, or reflection)");
+        "' (expected instruction, typing, reflection, freeResponse, timedTest, or personalizedPractice)");
+}
+
+domain::TypingPresentation parsePresentation(const std::string& value, const std::string& label) {
+    if (value == "text") {
+        return domain::TypingPresentation::Text;
+    }
+    if (value == "tiles") {
+        return domain::TypingPresentation::Tiles;
+    }
+    if (value == "fallingLetters") {
+        return domain::TypingPresentation::FallingLetters;
+    }
+    if (value == "fallingWords") {
+        return domain::TypingPresentation::FallingWords;
+    }
+    throw std::runtime_error(
+        label + " has unknown presentation '" + value +
+        "' (expected text, tiles, fallingLetters, or fallingWords)");
+}
+
+int optionalPositiveInt(
+    const QJsonObject& object,
+    const QString& field,
+    const std::string& label) {
+    const QJsonValue value = object.value(field);
+    if (value.isUndefined()) {
+        return 0;
+    }
+    if (!value.isDouble() || value.toInt(-1) < 1) {
+        throw std::runtime_error(label + " field '" + field.toStdString() + "' must be a positive integer");
+    }
+    return value.toInt();
 }
 
 std::vector<domain::LessonScreen> parseScreens(
@@ -135,20 +176,68 @@ std::vector<domain::LessonScreen> parseScreens(
             object, QStringLiteral("kind"), label + " screen '" + screen.id + "'");
         screen.kind = parseScreenKind(screenKind, label + " screen '" + screen.id + "'");
 
+        const std::string screenLabel = label + " screen '" + screen.id + "'";
         const QJsonValue textValue = object.value(QStringLiteral("text"));
-        if (screen.kind == domain::LessonScreenKind::Typing) {
+        const bool hasText = screen.kind == domain::LessonScreenKind::Typing ||
+                             screen.kind == domain::LessonScreenKind::TimedTest ||
+                             screen.kind == domain::LessonScreenKind::PersonalizedPractice;
+        if (hasText) {
             if (!textValue.isString() || textValue.toString().trimmed().isEmpty()) {
-                throw std::runtime_error(
-                    label + " typing screen '" + screen.id + "' is missing non-empty 'text'");
+                throw std::runtime_error(screenLabel + " is missing non-empty 'text'");
             }
             screen.text = textValue.toString().toStdString();
-            ++typingScreenCount;
+            if (screen.kind == domain::LessonScreenKind::Typing) {
+                ++typingScreenCount;
+            }
         } else if (!textValue.isUndefined()) {
             if (!textValue.isString()) {
                 throw std::runtime_error(
                     label + " screen '" + screen.id + "' field 'text' must be a string");
             }
             screen.text = textValue.toString().toStdString();
+        }
+
+        const QJsonValue presentation = object.value(QStringLiteral("presentation"));
+        if (!presentation.isUndefined()) {
+            if (screen.kind != domain::LessonScreenKind::Typing) {
+                throw std::runtime_error(screenLabel + " field 'presentation' is only valid for typing screens");
+            }
+            if (!presentation.isString()) {
+                throw std::runtime_error(screenLabel + " field 'presentation' must be a string");
+            }
+            screen.presentation = parsePresentation(presentation.toString().toStdString(), screenLabel);
+            if (screen.presentation == domain::TypingPresentation::Tiles &&
+                QString::fromStdString(screen.text).toUcs4().size() > 12) {
+                throw std::runtime_error(screenLabel + " uses 'tiles' but its text is longer than 12 characters");
+            }
+        }
+
+        const QJsonValue targetKey = object.value(QStringLiteral("targetKey"));
+        if (!targetKey.isUndefined()) {
+            if (screen.kind != domain::LessonScreenKind::Instruction) {
+                throw std::runtime_error(screenLabel + " field 'targetKey' is only valid for instruction screens");
+            }
+            screen.targetKey = targetKey.isString() ? targetKey.toString().trimmed().toStdString() : "";
+            if (screen.targetKey.empty()) {
+                throw std::runtime_error(screenLabel + " field 'targetKey' must be a non-empty string");
+            }
+        }
+
+        screen.minimumWords = optionalPositiveInt(object, QStringLiteral("minimumWords"), screenLabel);
+        screen.timeLimitSeconds = optionalPositiveInt(object, QStringLiteral("timeLimitSeconds"), screenLabel);
+        if (screen.kind == domain::LessonScreenKind::FreeResponse && screen.minimumWords == 0) {
+            throw std::runtime_error(screenLabel + " needs a positive 'minimumWords'");
+        }
+        if (screen.kind != domain::LessonScreenKind::FreeResponse && screen.minimumWords != 0) {
+            throw std::runtime_error(screenLabel + " field 'minimumWords' is only valid for freeResponse screens");
+        }
+        if (screen.kind == domain::LessonScreenKind::TimedTest && screen.timeLimitSeconds == 0) {
+            throw std::runtime_error(screenLabel + " needs a positive 'timeLimitSeconds'");
+        }
+        if (screen.kind != domain::LessonScreenKind::TimedTest &&
+            screen.kind != domain::LessonScreenKind::PersonalizedPractice && screen.timeLimitSeconds != 0) {
+            throw std::runtime_error(
+                screenLabel + " field 'timeLimitSeconds' is only valid for timedTest and personalizedPractice screens");
         }
         screens.push_back(std::move(screen));
     }
@@ -207,6 +296,18 @@ domain::Lesson parseLesson(const QJsonValue& value, int index) {
         throw std::runtime_error(label + " field 'unitId' must be a string when provided");
     }
     lesson.unitId = unitId.toString().trimmed().toStdString();
+
+    const QJsonValue chapterId = object.value(QStringLiteral("chapterId"));
+    const QJsonValue chapterTitle = object.value(QStringLiteral("chapterTitle"));
+    if ((!chapterId.isUndefined() && !chapterId.isString()) ||
+        (!chapterTitle.isUndefined() && !chapterTitle.isString())) {
+        throw std::runtime_error(label + " fields 'chapterId' and 'chapterTitle' must be strings when provided");
+    }
+    lesson.chapterId = chapterId.toString().trimmed().toStdString();
+    lesson.chapterTitle = chapterTitle.toString().trimmed().toStdString();
+    if (lesson.chapterId.empty() != lesson.chapterTitle.empty()) {
+        throw std::runtime_error(label + " must provide both 'chapterId' and 'chapterTitle', or neither");
+    }
 
     lesson.kind = parseLessonKind(
         requiredString(object, QStringLiteral("kind"), label), label);

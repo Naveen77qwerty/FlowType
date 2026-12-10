@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://flowtype.local/schemas/lesson.schema.json",
   "title": "FlowType lesson content",
-  "description": "Version 1 lesson and screen content contract. Cross-record ID and review reference checks are performed by the C++ loader.",
+  "description": "Version 1 lesson and screen content contract (additive fields: chapterId/chapterTitle, presentation, targetKey, minimumWords, timeLimitSeconds, and the freeResponse/timedTest/personalizedPractice screen kinds). Cross-record ID and review reference checks are performed by the C++ loader.",
   "type": "object",
   "required": ["schemaVersion", "lessons"],
   "properties": {
@@ -31,6 +31,8 @@
         "title": {"$ref": "#/$defs/nonEmptyString"},
         "order": {"type": "integer", "minimum": 1},
         "unitId": {"$ref": "#/$defs/nonEmptyString"},
+        "chapterId": {"$ref": "#/$defs/nonEmptyString"},
+        "chapterTitle": {"$ref": "#/$defs/nonEmptyString"},
         "kind": {
           "enum": ["instruction", "focusedPractice", "cumulativeReview", "assessment"]
         },
@@ -61,14 +63,28 @@
       "required": ["id", "kind", "instruction"],
       "properties": {
         "id": {"$ref": "#/$defs/nonEmptyString"},
-        "kind": {"enum": ["instruction", "typing", "reflection"]},
+        "kind": {
+          "enum": ["instruction", "typing", "reflection", "freeResponse", "timedTest", "personalizedPractice"]
+        },
         "instruction": {"$ref": "#/$defs/nonEmptyString"},
-        "text": {"type": "string"}
+        "text": {"type": "string"},
+        "presentation": {"enum": ["text", "tiles", "fallingLetters", "fallingWords"]},
+        "targetKey": {"$ref": "#/$defs/nonEmptyString"},
+        "minimumWords": {"type": "integer", "minimum": 1},
+        "timeLimitSeconds": {"type": "integer", "minimum": 1}
       },
       "allOf": [
         {
-          "if": {"properties": {"kind": {"const": "typing"}}},
+          "if": {"properties": {"kind": {"enum": ["typing", "timedTest", "personalizedPractice"]}}},
           "then": {"required": ["text"], "properties": {"text": {"minLength": 1}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "freeResponse"}}},
+          "then": {"required": ["minimumWords"]}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "timedTest"}}},
+          "then": {"required": ["timeLimitSeconds"]}
         }
       ]
     },

@@ -122,9 +122,60 @@ void testRejectsMissingRequiredFields() {
     assert(error.find("incomplete") != std::string::npos);
 }
 
+std::string lessonWithScreen(const std::string& screenJson, int typingScreens = 0) {
+    return R"({"schemaVersion":1,"lessons":[{"id":"l1","title":"T","order":1,"chapterId":"c1","chapterTitle":"Chapter",
+        "kind":"focusedPractice","targetKeys":["f"],"previouslyLearnedKeys":[],"instruction":"I.","fingerGuidance":"G.",
+        "screens":[)" + screenJson + R"(],
+        "completion":{"minimumAccuracyPercent":80,"minimumTypingScreens":)" + std::to_string(typingScreens) + R"(},"reviewOf":[]}]})";
+}
+
+void testParsesNewScreenKindsAndFields() {
+    const auto lessons = JsonLessonContentRepository::parseJson(lessonWithScreen(R"(
+        {"id":"find","kind":"instruction","instruction":"Press F.","targetKey":"f"},
+        {"id":"tiles","kind":"typing","instruction":"Type.","text":"fff jjj","presentation":"tiles"},
+        {"id":"enter","kind":"typing","instruction":"Type.","text":"fj\nfj\t","presentation":"fallingWords"},
+        {"id":"write","kind":"freeResponse","instruction":"Write.","minimumWords":50},
+        {"id":"test","kind":"timedTest","instruction":"Go.","text":"fff jjj","timeLimitSeconds":60},
+        {"id":"mine","kind":"personalizedPractice","instruction":"Weak keys.","text":"fff jjj"})", 2));
+    const auto& screens = lessons.front().screens;
+    assert(lessons.front().chapterId == "c1");
+    assert(lessons.front().chapterTitle == "Chapter");
+    assert(screens[0].targetKey == "f");
+    assert(screens[1].presentation == typing::domain::TypingPresentation::Tiles);
+    assert(screens[2].text == "fj\nfj\t");
+    assert(screens[2].presentation == typing::domain::TypingPresentation::FallingWords);
+    assert(screens[3].kind == typing::domain::LessonScreenKind::FreeResponse);
+    assert(screens[3].minimumWords == 50);
+    assert(screens[4].timeLimitSeconds == 60);
+    assert(!screens[3].isAccuracyGated() && !screens[4].isAccuracyGated() && !screens[5].isAccuracyGated());
+    assert(screens[1].isAccuracyGated());
+}
+
+void testRejectsInvalidNewFields() {
+    auto fails = [](const std::string& json, const std::string& expected) {
+        const std::string error = expectRuntimeError([&]() { (void)JsonLessonContentRepository::parseJson(json); });
+        assert(error.find(expected) != std::string::npos);
+    };
+    fails(lessonWithScreen(R"({"id":"w","kind":"freeResponse","instruction":"Write."})"), "minimumWords");
+    fails(lessonWithScreen(R"({"id":"t","kind":"timedTest","instruction":"Go.","text":"fff"})"), "timeLimitSeconds");
+    fails(lessonWithScreen(R"({"id":"t","kind":"typing","instruction":"Go.","text":"fffffffffffff","presentation":"tiles"}
+        )", 1), "tiles");
+    fails(lessonWithScreen(R"({"id":"t","kind":"typing","instruction":"Go.","text":"fff","presentation":"spin"})", 1),
+          "unknown presentation");
+    fails(lessonWithScreen(R"({"id":"i","kind":"typing","instruction":"Go.","text":"fff","targetKey":"f"})", 1),
+          "targetKey");
+    fails(lessonWithScreen(R"({"id":"i","kind":"instruction","instruction":"Go.","minimumWords":5})"), "minimumWords");
+    fails(R"({"schemaVersion":1,"lessons":[{"id":"l1","title":"T","order":1,"chapterId":"c1",
+        "kind":"instruction","targetKeys":["f"],"previouslyLearnedKeys":[],"instruction":"I.","fingerGuidance":"G.",
+        "screens":[{"id":"a","kind":"instruction","instruction":"x"}],
+        "completion":{"minimumAccuracyPercent":0,"minimumTypingScreens":0},"reviewOf":[]}]})", "chapterTitle");
+}
+
 }  // namespace
 
 int main() {
+    testParsesNewScreenKindsAndFields();
+    testRejectsInvalidNewFields();
     testLoadsStarterCurriculum();
     testParsesValidLessonSet();
     testReturnsLessonsInCurriculumOrder();

@@ -36,6 +36,9 @@ public:
     /// Temporarily stops input and freezes attempt time. Resuming retains typed input.
     void setPaused(bool paused);
 
+    /// Ends the attempt now (for example when a timed test runs out). Scores what was typed.
+    void finishNow();
+
     void setAccessibilityPreferences(bool showCharacterFeedback, bool soundEnabled, bool highContrast);
 
     [[nodiscard]] bool isPaused() const noexcept { return inputPaused_; }

@@ -64,6 +64,8 @@ constexpr std::array specs{
     KeySpec{',','<',Hand::Right,Finger::Middle,3,0.735,1,"comma",","},
     KeySpec{'.','>',Hand::Right,Finger::Ring,3,0.805,1,"period","."},
     KeySpec{'/','?',Hand::Right,Finger::Pinky,3,0.875,1,"slash","/"},
+    KeySpec{'\t','\t',Hand::Left,Finger::Pinky,1,0.035,1,"tab","Tab"},
+    KeySpec{'\n','\n',Hand::Right,Finger::Pinky,2,0.915,2,"enter","Enter"},
     KeySpec{' ',' ',Hand::Either,Finger::Thumb,4,0.50,6.25,"space","Space"},
 };
 

@@ -8,8 +8,11 @@
 #include <memory>
 #include <string>
 
+class QEvent;
 class QLabel;
 class QListWidget;
+class QPlainTextEdit;
+class QTimer;
 class QPushButton;
 class QProgressBar;
 class QStackedWidget;
@@ -46,6 +49,9 @@ public slots:
 signals:
     void backRequested();
 
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
 private slots:
     void updateSelectedLessonDetails();
     void continueCurrentScreen();
@@ -59,6 +65,9 @@ private:
     void populateLessons(const std::string& selectedLessonId = {});
     void renderCurrentScreen();
     void showCompletionPage();
+    void tickTimedTest();
+    void updateFreeResponseState();
+    void handleTargetKeyPress(class QKeyEvent *event);
     [[nodiscard]] std::string selectedLessonId() const;
 
     application::LessonRunner runner_;
@@ -85,6 +94,12 @@ private:
     LiveTypingWidget *typingWidget_ = nullptr;
     KeyboardWidget *keyboardWidget_ = nullptr;
     QLabel *keyboardGuidanceLabel_ = nullptr;
+    QLabel *timerLabel_ = nullptr;
+    QWidget *freeResponsePanel_ = nullptr;
+    QPlainTextEdit *freeResponseEdit_ = nullptr;
+    QLabel *freeResponseCountLabel_ = nullptr;
+    QTimer *timedTestTimer_ = nullptr;
+    bool targetKeyFound_ = false;
     QProgressBar *progressLine_ = nullptr;
     QPushButton *pauseButton_ = nullptr;
     QPushButton *restartButton_ = nullptr;

@@ -95,10 +95,53 @@ void testLiveTypingBackspaceNavigationPasteAndIme() {
     assert(completedCount == 1);
 }
 
+void testEnterAndTabAreTypedOnlyWhenExpected() {
+    LiveTypingWidget widget;
+    widget.setPrompt(QStringLiteral("a\nb\tc"));
+    widget.show();
+    widget.setFocus();
+
+    // Enter and Tab are ignored while a letter is expected.
+    sendKey(&widget, Qt::Key_Return, QStringLiteral("\r"));
+    assert(widget.attempt()->typedLength() == 0);
+
+    sendKey(&widget, Qt::Key_A, QStringLiteral("a"));
+    assert(widget.currentExpected() == U'\n');
+    sendKey(&widget, Qt::Key_Return, QStringLiteral("\r"));
+    assert(widget.attempt()->typedLength() == 2);
+    assert(widget.attempt()->correctCharacters() == 2);
+
+    sendKey(&widget, Qt::Key_B, QStringLiteral("b"));
+    assert(widget.currentExpected() == U'\t');
+    sendKey(&widget, Qt::Key_Tab, QStringLiteral("\t"));
+    assert(widget.attempt()->typedLength() == 4);
+    assert(widget.attempt()->incorrectCharacters() == 0);
+
+    // The passage shows visible symbols for Enter and Tab but scores the real characters.
+    auto *rendered = widget.findChild<QTextEdit *>();
+    assert(rendered->toPlainText() == QString::fromUtf8("a\u23CEb\u21E5c"));
+    assert(widget.attempt()->promptUtf8() == "a\nb\tc");
+}
+
+void testFinishNowScoresPartialAttempt() {
+    LiveTypingWidget widget;
+    widget.setPrompt(QStringLiteral("cat dog"));
+    int completed = 0;
+    QObject::connect(&widget, &LiveTypingWidget::attemptCompleted, &widget, [&completed]() { ++completed; });
+    sendKey(&widget, Qt::Key_C, QStringLiteral("c"));
+    widget.finishNow();
+    assert(widget.attempt()->isComplete());
+    assert(completed == 1);
+    widget.finishNow();  // no second completion
+    assert(completed == 1);
+}
+
 }  // namespace
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
+    testEnterAndTabAreTypedOnlyWhenExpected();
+    testFinishNowScoresPartialAttempt();
     testLiveTypingBackspaceNavigationPasteAndIme();
     return 0;
 }

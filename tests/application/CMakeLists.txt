@@ -85,3 +85,14 @@ target_link_libraries(adaptive_practice_generator_tests
 )
 
 add_test(NAME adaptive_practice_generator_tests COMMAND adaptive_practice_generator_tests)
+
+add_executable(keyboard_layout_tests
+    KeyboardLayoutTest.cpp
+)
+
+target_link_libraries(keyboard_layout_tests
+    PRIVATE
+        typing_application
+)
+
+add_test(NAME keyboard_layout_tests COMMAND keyboard_layout_tests)
