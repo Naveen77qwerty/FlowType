@@ -1,5 +1,6 @@
 add_library(typing_application STATIC
     ContentRepository.h
+    LessonRepository.h
     PracticeContentPool.cpp
     PracticeContentPool.h
     ProgressRepository.h

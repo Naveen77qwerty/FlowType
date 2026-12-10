@@ -95,6 +95,20 @@ The phases can be done on separate days. Finish and commit each prompt before st
 
 **Milestone:** the app has a documented build path and tested packages for the operating systems selected for the first release.
 
+## Progress snapshot — 2026-12-10
+
+- [x] Prompt 00 — Qt/CMake desktop shell.
+- [x] Prompt 01 — UI-independent domain models.
+- [x] Prompt 02 — scoring rules.
+- [x] Prompt 03 — varied practice content and non-repeat selection.
+- [x] Prompt 04 — live typing feedback.
+- [x] Prompt 05 — live metrics and practice summary.
+- [x] Prompt 06 — local profile, preferences, and practice-history persistence.
+- [x] Prompt 07 — versioned lesson format, validator, original home-row lessons, and cumulative review.
+- [ ] Prompt 08 — guided lesson runner and Teaching UI (next).
+
+This snapshot was checked against the source tree and recent commits. The application builds, and all six domain/application/content/persistence tests pass. The two Qt UI tests could not run in this environment because the platform plugin attempts to open display `:0`; their existing test sources remain in place and need a graphical/working Qt offscreen environment for verification.
+
 ## Suggested day-sized batches
 
 These are planning suggestions, not deadlines:

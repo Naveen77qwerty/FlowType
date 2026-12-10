@@ -5,6 +5,8 @@ add_library(typing_infrastructure STATIC
     JsonPracticeContentRepository.h
     JsonProgressRepository.cpp
     JsonProgressRepository.h
+    JsonLessonContentRepository.cpp
+    JsonLessonContentRepository.h
 )
 
 target_include_directories(typing_infrastructure

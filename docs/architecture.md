@@ -78,7 +78,8 @@ Initial names are guidance; keep each interface small and stable:
 
 - `Attempt`: prompt, current input, per-character status, start/end timestamps, `applyInput(...)`, `backspace()`, `isComplete()`.
 - `ScoreCalculator`: derives WPM, accuracy, correct characters, errors, duration, and optional adjusted WPM from an attempt snapshot.
-- `ContentRepository`: supplies practice prompts and ordered lessons, with a no-repeat selection policy.
+- `ContentRepository`: supplies practice prompts with category/difficulty filters and a no-repeat selection policy.
+- `LessonRepository`: supplies validated lessons in curriculum order, independent of their JSON storage format.
 - `ProgressRepository`: loads and saves a versioned local profile and results.
 - `LessonRunner`: tracks lesson screen, target keys, instructions, completion criteria, retakes, and course progression.
 - `KeyErrorAnalyzer`: aggregates wrong, missed, and corrected keys from attempts.

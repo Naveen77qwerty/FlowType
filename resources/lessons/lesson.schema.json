@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://typingspeedtester.local/schemas/lesson.schema.json",
+  "title": "Typing Speed Tester lesson content",
+  "description": "Version 1 lesson and screen content contract. Cross-record ID and review reference checks are performed by the C++ loader.",
+  "type": "object",
+  "required": ["schemaVersion", "lessons"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "lessons": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/lesson"}
+    }
+  },
+  "$defs": {
+    "nonEmptyString": {"type": "string", "minLength": 1},
+    "stringList": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/nonEmptyString"},
+      "uniqueItems": true
+    },
+    "lesson": {
+      "type": "object",
+      "required": [
+        "id", "title", "order", "kind", "targetKeys", "previouslyLearnedKeys",
+        "instruction", "fingerGuidance", "screens", "completion", "reviewOf"
+      ],
+      "properties": {
+        "id": {"$ref": "#/$defs/nonEmptyString"},
+        "title": {"$ref": "#/$defs/nonEmptyString"},
+        "order": {"type": "integer", "minimum": 1},
+        "unitId": {"$ref": "#/$defs/nonEmptyString"},
+        "kind": {
+          "enum": ["instruction", "focusedPractice", "cumulativeReview", "assessment"]
+        },
+        "targetKeys": {
+          "allOf": [{"$ref": "#/$defs/stringList"}, {"minItems": 1}]
+        },
+        "previouslyLearnedKeys": {"$ref": "#/$defs/stringList"},
+        "instruction": {"$ref": "#/$defs/nonEmptyString"},
+        "fingerGuidance": {"$ref": "#/$defs/nonEmptyString"},
+        "screens": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/screen"}
+        },
+        "completion": {"$ref": "#/$defs/completion"},
+        "reviewOf": {"$ref": "#/$defs/stringList"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"kind": {"const": "cumulativeReview"}}},
+          "then": {"properties": {"reviewOf": {"minItems": 1}}},
+          "else": {"properties": {"reviewOf": {"maxItems": 0}}}
+        }
+      ]
+    },
+    "screen": {
+      "type": "object",
+      "required": ["id", "kind", "instruction"],
+      "properties": {
+        "id": {"$ref": "#/$defs/nonEmptyString"},
+        "kind": {"enum": ["instruction", "typing", "reflection"]},
+        "instruction": {"$ref": "#/$defs/nonEmptyString"},
+        "text": {"type": "string"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"kind": {"const": "typing"}}},
+          "then": {"required": ["text"], "properties": {"text": {"minLength": 1}}}
+        }
+      ]
+    },
+    "completion": {
+      "type": "object",
+      "required": ["minimumAccuracyPercent", "minimumTypingScreens"],
+      "properties": {
+        "minimumAccuracyPercent": {"type": "number", "minimum": 0, "maximum": 100},
+        "minimumTypingScreens": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

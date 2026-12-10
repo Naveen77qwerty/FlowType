@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 1,
+  "lessons": [
+    {
+      "id": "home-fj-space",
+      "title": "Find F, J, and Space",
+      "order": 1,
+      "unitId": "home-row",
+      "kind": "focusedPractice",
+      "targetKeys": ["f", "j", "space"],
+      "previouslyLearnedKeys": [],
+      "instruction": "Sit comfortably and place your index fingers on the small guide marks on F and J. Rest your thumbs above the space bar.",
+      "fingerGuidance": "Left index finger rests on F, right index finger rests on J, and either thumb can press Space.",
+      "screens": [
+        {
+          "id": "hand-position",
+          "kind": "instruction",
+          "instruction": "Find the raised marks on F and J. Keep your wrists relaxed and let your fingers curve over the home row."
+        },
+        {
+          "id": "index-key-drill",
+          "kind": "typing",
+          "instruction": "Reach for F and J with the index fingers, then return to the home position.",
+          "text": "fff jjj fj jf f j"
+        },
+        {
+          "id": "space-drill",
+          "kind": "typing",
+          "instruction": "Use a thumb for each space and keep your index fingers near F and J.",
+          "text": "f j fj jf f  j"
+        }
+      ],
+      "completion": {"minimumAccuracyPercent": 80, "minimumTypingScreens": 2},
+      "reviewOf": []
+    },
+    {
+      "id": "home-dk",
+      "title": "Reach D and K",
+      "order": 2,
+      "unitId": "home-row",
+      "kind": "focusedPractice",
+      "targetKeys": ["d", "k"],
+      "previouslyLearnedKeys": ["f", "j", "space"],
+      "instruction": "Move the middle fingers one key inward from F and J to D and K. Return to the home position after each reach.",
+      "fingerGuidance": "Left middle finger presses D and right middle finger presses K. Keep the index fingers near F and J.",
+      "screens": [
+        {
+          "id": "middle-fingers",
+          "kind": "instruction",
+          "instruction": "Feel D and K beside the index-finger home keys, then relax back to F and J."
+        },
+        {
+          "id": "dk-patterns",
+          "kind": "typing",
+          "instruction": "Practice the new reaches, returning your hands to the home row between groups.",
+          "text": "ddd kkk dk kd d k"
+        },
+        {
+          "id": "home-row-mix",
+          "kind": "typing",
+          "instruction": "Mix the new keys with F and J at a steady pace.",
+          "text": "df jk fd kj d f j k"
+        }
+      ],
+      "completion": {"minimumAccuracyPercent": 80, "minimumTypingScreens": 2},
+      "reviewOf": []
+    },
+    {
+      "id": "home-sl",
+      "title": "Reach S and L",
+      "order": 3,
+      "unitId": "home-row",
+      "kind": "focusedPractice",
+      "targetKeys": ["s", "l"],
+      "previouslyLearnedKeys": ["f", "j", "space", "d", "k"],
+      "instruction": "Reach S with the left ring finger and L with the right ring finger. Let each finger return to its home-row position.",
+      "fingerGuidance": "Left ring finger presses S; right ring finger presses L. Index fingers stay near F and J.",
+      "screens": [
+        {
+          "id": "ring-fingers",
+          "kind": "instruction",
+          "instruction": "Reach one key outward from D and K, then return without sliding the whole hand."
+        },
+        {
+          "id": "sl-patterns",
+          "kind": "typing",
+          "instruction": "Practice S and L in short groups.",
+          "text": "sss lll sl ls s l"
+        },
+        {
+          "id": "home-row-sequence",
+          "kind": "typing",
+          "instruction": "Mix S and L with the keys already introduced.",
+          "text": "sl fj dk ls jf kd"
+        }
+      ],
+      "completion": {"minimumAccuracyPercent": 82, "minimumTypingScreens": 2},
+      "reviewOf": []
+    },
+    {
+      "id": "home-a-semicolon",
+      "title": "Complete the Home Row",
+      "order": 4,
+      "unitId": "home-row",
+      "kind": "focusedPractice",
+      "targetKeys": ["a", "semicolon"],
+      "previouslyLearnedKeys": ["f", "j", "space", "d", "k", "s", "l"],
+      "instruction": "Reach A with the left little finger and semicolon with the right little finger, then return to the home row.",
+      "fingerGuidance": "Left little finger presses A; right little finger presses semicolon. Keep the other fingers resting lightly on the home row.",
+      "screens": [
+        {
+          "id": "little-fingers",
+          "kind": "instruction",
+          "instruction": "Move only the little finger for A and semicolon. Keep both hands relaxed."
+        },
+        {
+          "id": "little-finger-patterns",
+          "kind": "typing",
+          "instruction": "Practice the outer home-row keys and return to the home position.",
+          "text": "aaa ;;; a; ;a a ;"
+        },
+        {
+          "id": "home-row-words",
+          "kind": "typing",
+          "instruction": "Type short words and phrases using only keys introduced so far.",
+          "text": "ask a lad; a flask; ask"
+        }
+      ],
+      "completion": {"minimumAccuracyPercent": 82, "minimumTypingScreens": 2},
+      "reviewOf": []
+    },
+    {
+      "id": "home-row-review",
+      "title": "Review the Home Row",
+      "order": 5,
+      "unitId": "home-row",
+      "kind": "cumulativeReview",
+      "targetKeys": ["a", "s", "d", "f", "j", "k", "l", "semicolon", "space"],
+      "previouslyLearnedKeys": [],
+      "instruction": "Bring the whole home row together. Keep your fingers close to their resting positions and use a steady rhythm.",
+      "fingerGuidance": "Use the assigned finger for each home-row key and a thumb for Space.",
+      "screens": [
+        {
+          "id": "home-row-mix",
+          "kind": "typing",
+          "instruction": "Practice a mixed sequence without lifting your hands from the home row.",
+          "text": "asdf jkl; fj dk sl a;"
+        },
+        {
+          "id": "home-row-phrases",
+          "kind": "typing",
+          "instruction": "Type short original phrases using the full home row.",
+          "text": "ask a lad; a flask; a sad lad"
+        },
+        {
+          "id": "home-row-reflection",
+          "kind": "reflection",
+          "instruction": "Notice which keys felt easy and which keys need another round. You can repeat any lesson from this unit."
+        }
+      ],
+      "completion": {"minimumAccuracyPercent": 85, "minimumTypingScreens": 2},
+      "reviewOf": ["home-fj-space", "home-dk", "home-sl", "home-a-semicolon"]
+    }
+  ]
+}

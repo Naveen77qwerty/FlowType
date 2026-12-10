@@ -7,7 +7,7 @@ A typing tutor project being revamped as a cross-platform, windowed C++ applicat
 
 ## Current project status
 
-The repository still contains its original Java implementation under `src/` and a standalone C++ terminal prototype in `Typing_Speed_Tester_C++.cpp`. Neither is the planned desktop app yet. The new application is planned under `cpp/` so it can be built alongside the existing code during migration.
+The C++/Qt desktop foundation and Practice mode are implemented under `cpp/`. Practice includes varied prompt selection, character-level live feedback, scoring, attempt summaries, and versioned local history. The first versioned home-row lesson data and content validator are also in place; the guided Teaching interface is the next implementation step. The original Java implementation under `src/` and standalone C++ terminal prototype remain as migration references.
 
 The approved direction is C++20, Qt 6 Widgets, and CMake, targeting Windows, macOS, and Linux. Linux support includes native Wayland sessions such as Hyprland, with XWayland retained as a fallback. Exact minimum OS versions and release package formats will be set when packaging is implemented and tested.
 
@@ -26,9 +26,24 @@ The approved direction is C++20, Qt 6 Widgets, and CMake, targeting Windows, mac
 - [Personalization and optional AI](docs/personalization-and-ai.md)
 - [Small implementation prompts](docs/prompts/README.md)
 
-## Current build instructions
+## Build and run
 
-The new C++/Qt app has not been scaffolded yet, so there is no current desktop-app build command. Follow the ordered prompts in `docs/prompts/` when implementation begins. The Java and console prototypes are retained as references during migration and should not be treated as the target architecture.
+Install CMake, a C++20 compiler, and Qt 6 Widgets development files for your platform. Then configure and build:
+
+```sh
+cmake -S . -B build -DCMAKE_PREFIX_PATH=/path/to/Qt/6.x/<compiler-kit>
+cmake --build build --parallel
+```
+
+If Qt 6 is already discoverable by CMake, omit `-DCMAKE_PREFIX_PATH=...`. Run the app with `build/cpp/TypingSpeedTester` on Linux; Windows and macOS use the executable or application bundle produced by their generator.
+
+Run the automated checks with:
+
+```sh
+ctest --test-dir build --output-on-failure
+```
+
+The project is still under active development. Follow the ordered prompts in `docs/prompts/` for the next implementation steps; the Java and console prototypes are not the target architecture.
 
 ## Reference for lesson sequencing
 

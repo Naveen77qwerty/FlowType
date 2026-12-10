@@ -36,3 +36,19 @@ target_link_libraries(json_progress_repository_tests
 )
 
 add_test(NAME json_progress_repository_tests COMMAND json_progress_repository_tests)
+
+add_executable(json_lesson_repository_tests
+    JsonLessonRepositoryTest.cpp
+)
+
+target_link_libraries(json_lesson_repository_tests
+    PRIVATE
+        typing_infrastructure
+)
+
+target_compile_definitions(json_lesson_repository_tests
+    PRIVATE
+        TYPING_RESOURCES_DIR="${CMAKE_SOURCE_DIR}/resources"
+)
+
+add_test(NAME json_lesson_repository_tests COMMAND json_lesson_repository_tests)
