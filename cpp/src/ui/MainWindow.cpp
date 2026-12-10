@@ -9,6 +9,7 @@
 #include "ui/LiveTypingWidget.h"
 #include "ui/KeyboardWidget.h"
 #include "ui/SettingsView.h"
+#include "ui/SplashView.h"
 #include "ui/PracticeView.h"
 #include "ui/TeachingView.h"
 
@@ -73,12 +74,13 @@ std::shared_ptr<const typing::application::LessonRepository> createLessonReposit
 
 MainWindow::MainWindow(
     QWidget *parent,
-    std::shared_ptr<typing::application::ProgressService> progressService)
+    std::shared_ptr<typing::application::ProgressService> progressService,
+    int splashMilliseconds)
     : QMainWindow(parent),
       progressService_(std::move(progressService)),
       standardPalette_(QApplication::palette()) {
     setWindowTitle(QStringLiteral("FlowType"));
-    resize(960, 780);
+    resize(1280, 800);
     setMinimumSize(560, 440);  // pages scroll below their natural size
 
     stack_ = new QStackedWidget(this);
@@ -104,6 +106,7 @@ MainWindow::MainWindow(
         QStringLiteral("Practice with live feedback, or follow a guided course from the first key to full sentences."),
         homePage_);
     subtitleLabel->setAlignment(Qt::AlignCenter);
+    subtitleLabel->setWordWrap(true);
 
     auto *modesRow = new QHBoxLayout();
     modesRow->setSpacing(16);
@@ -116,15 +119,17 @@ MainWindow::MainWindow(
     auto *practiceTitle = new QLabel(QStringLiteral("Practice"), practiceBox);
     typing::ui::theme::setTextRole(practiceTitle, typing::ui::theme::TextRole::Subheading);
     practiceLayout->addWidget(practiceTitle);
-    practiceLayout->addWidget(new QLabel(
-        QStringLiteral("Varied typing passages with immediate character-level feedback."),
-        practiceBox));
-    auto *practiceShortcut = new QLabel(QStringLiteral("Shortcut · P"), practiceBox);
+    auto *practiceDescription = new QLabel(
+        QStringLiteral("Varied typing passages with immediate character-level feedback."), practiceBox);
+    practiceDescription->setWordWrap(true);
+    practiceLayout->addWidget(practiceDescription);
+    auto *practiceShortcut = new QLabel(QStringLiteral("Press P to select, Enter to open"), practiceBox);
+    practiceShortcut->setWordWrap(true);
     practiceLayout->addWidget(practiceShortcut);
     auto *practiceButton = new QPushButton(QStringLiteral("Start Practice"), practiceBox);
     practiceButton->setMinimumHeight(44);
     practiceButton->setObjectName(QStringLiteral("homePracticeButton"));
-    practiceButton->setAccessibleName(QStringLiteral("Start Practice, P"));
+    practiceButton->setAccessibleName(QStringLiteral("Start Practice. (P)"));
     practiceLayout->addWidget(practiceButton);
     practiceLayout->addStretch();
 
@@ -136,15 +141,17 @@ MainWindow::MainWindow(
     auto *teachingTitle = new QLabel(QStringLiteral("Teaching"), teachingBox);
     typing::ui::theme::setTextRole(teachingTitle, typing::ui::theme::TextRole::Subheading);
     teachingLayout->addWidget(teachingTitle);
-    teachingLayout->addWidget(new QLabel(
-        QStringLiteral("Short lessons with hand placement guidance and focused typing practice."),
-        teachingBox));
-    auto *teachingShortcut = new QLabel(QStringLiteral("Shortcut · T"), teachingBox);
+    auto *teachingDescription = new QLabel(
+        QStringLiteral("Short lessons with hand placement guidance and focused typing practice."), teachingBox);
+    teachingDescription->setWordWrap(true);
+    teachingLayout->addWidget(teachingDescription);
+    auto *teachingShortcut = new QLabel(QStringLiteral("Press T to select, Enter to open"), teachingBox);
+    teachingShortcut->setWordWrap(true);
     teachingLayout->addWidget(teachingShortcut);
     auto *teachingButton = new QPushButton(QStringLiteral("Start Teaching"), teachingBox);
     teachingButton->setMinimumHeight(44);
     teachingButton->setObjectName(QStringLiteral("homeTeachingButton"));
-    teachingButton->setAccessibleName(QStringLiteral("Start Teaching, T"));
+    teachingButton->setAccessibleName(QStringLiteral("Start Teaching. Press T to select it, then Enter"));
     teachingLayout->addWidget(teachingButton);
     teachingLayout->addStretch();
 
@@ -193,7 +200,7 @@ MainWindow::MainWindow(
 
     auto *settingsButton = new QPushButton(QStringLiteral("Accessibility && Settings (S)"), homeContent);
     settingsButton->setObjectName(QStringLiteral("homeSettingsButton"));
-    settingsButton->setAccessibleName(QStringLiteral("Accessibility and settings, S"));
+    settingsButton->setAccessibleName(QStringLiteral("Accessibility and settings. Press S to select it, then Enter"));
 
     connect(practiceButton, &QPushButton::clicked, this, [this]() {
         stack_->setCurrentWidget(practiceView_);
@@ -225,14 +232,50 @@ MainWindow::MainWindow(
     connect(settingsView_, &typing::ui::SettingsView::settingsSaved,
             this, &MainWindow::applyPreferences);
 
-    const auto addNavigationShortcut = [this](const QString &sequence, QPushButton *button) {
-        auto *shortcut = new QShortcut(QKeySequence(sequence), this);
+    // Home page keys: P, T and S highlight a choice, Enter opens the highlighted one. These are plain letters, so
+    // they are only enabled while the home page is showing; everywhere else the letters belong to typing.
+    for (QPushButton *button : {practiceButton, teachingButton, settingsButton}) {
+        button->setStyleSheet(typing::ui::theme::focusButtonStyleSheet());
+    }
+    std::vector<QShortcut *> homeShortcuts;
+    const auto addSelectShortcut = [this, &homeShortcuts](Qt::Key key, QPushButton *button) {
+        auto *shortcut = new QShortcut(QKeySequence(key), this);
         shortcut->setContext(Qt::WindowShortcut);
-        connect(shortcut, &QShortcut::activated, button, &QPushButton::click);
+        connect(shortcut, &QShortcut::activated, button, [button]() { button->setFocus(Qt::ShortcutFocusReason); });
+        homeShortcuts.push_back(shortcut);
     };
-    addNavigationShortcut(QStringLiteral("Alt+P"), practiceButton);
-    addNavigationShortcut(QStringLiteral("Alt+T"), teachingButton);
-    addNavigationShortcut(QStringLiteral("Alt+S"), settingsButton);
+    addSelectShortcut(Qt::Key_P, practiceButton);
+    addSelectShortcut(Qt::Key_T, teachingButton);
+    addSelectShortcut(Qt::Key_S, settingsButton);
+    for (const Qt::Key key : {Qt::Key_Return, Qt::Key_Enter}) {
+        auto *shortcut = new QShortcut(QKeySequence(key), this);
+        shortcut->setContext(Qt::WindowShortcut);
+        connect(shortcut, &QShortcut::activated, this, [this]() {
+            if (auto *button = qobject_cast<QPushButton *>(QApplication::focusWidget());
+                button && button->isVisible() && homePage_->isAncestorOf(button)) {
+                button->click();
+            }
+        });
+        homeShortcuts.push_back(shortcut);
+    }
+    const auto updateHomeShortcuts = [this, homeShortcuts]() {
+        const bool onHome = stack_->currentWidget() == homePage_;
+        for (QShortcut *shortcut : homeShortcuts) {
+            shortcut->setEnabled(onHome);
+        }
+    };
+    connect(stack_, &QStackedWidget::currentChanged, this, updateHomeShortcuts);
+    updateHomeShortcuts();
+
+    // The highlighted choice also lights its card.
+    connect(qApp, &QApplication::focusChanged, this,
+            [practiceBox, teachingBox, practiceButton, teachingButton](QWidget *, QWidget *now) {
+                using typing::ui::theme::cardStyleSheet;
+                practiceBox->setStyleSheet(cardStyleSheet(QStringLiteral("QFrame#homePracticeCard"), 12,
+                                                          typing::ui::theme::metrics::cardRadius, now == practiceButton));
+                teachingBox->setStyleSheet(cardStyleSheet(QStringLiteral("QFrame#homeTeachingCard"), 12,
+                                                          typing::ui::theme::metrics::cardRadius, now == teachingButton));
+            });
 
     rootLayout->addStretch();
     rootLayout->addWidget(titleLabel);
@@ -246,10 +289,27 @@ MainWindow::MainWindow(
 
     QWidget::setTabOrder(practiceButton, teachingButton);
     QWidget::setTabOrder(teachingButton, settingsButton);
+
+    if (splashMilliseconds > 0) {
+        splashView_ = new typing::ui::SplashView(stack_);
+        stack_->addWidget(splashView_);
+    }
     applyPreferences();
+    if (splashView_) {
+        stack_->setCurrentWidget(splashView_);
+        connect(splashView_, &typing::ui::SplashView::finished, this, &MainWindow::showHome);
+        splashView_->start(splashMilliseconds);
+    }
     auto *escapeShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), this);
     escapeShortcut->setContext(Qt::WindowShortcut);
     connect(escapeShortcut, &QShortcut::activated, this, &MainWindow::navigateBack);
+}
+
+void MainWindow::showHome() {
+    stack_->setCurrentWidget(homePage_);
+    if (auto *button = findChild<QPushButton *>(QStringLiteral("homePracticeButton"))) {
+        button->setFocus(Qt::OtherFocusReason);
+    }
 }
 
 void MainWindow::closeEvent(QCloseEvent *event) {

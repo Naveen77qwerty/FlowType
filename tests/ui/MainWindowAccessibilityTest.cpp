@@ -20,8 +20,10 @@
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
-    MainWindow window(nullptr, std::make_shared<typing::application::ProgressService>(nullptr));
+    MainWindow window(nullptr, std::make_shared<typing::application::ProgressService>(nullptr), 0);
     window.show();
+    window.activateWindow();
+    QTest::qWaitForWindowActive(&window);
     QApplication::processEvents();
 
     auto *practiceButton = window.findChild<QPushButton *>(QStringLiteral("homePracticeButton"));
@@ -29,7 +31,8 @@ int main(int argc, char *argv[]) {
     auto *settingsButton = window.findChild<QPushButton *>(QStringLiteral("homeSettingsButton"));
     assert(practiceButton != nullptr && teachingButton != nullptr && settingsButton != nullptr);
 
-    QTest::keyClick(&window, Qt::Key_P, Qt::AltModifier);
+    QTest::keyClick(&window, Qt::Key_P);
+    QTest::keyClick(&window, Qt::Key_Return);
     QApplication::processEvents();
     auto *practice = window.findChild<typing::ui::PracticeView *>();
     assert(practice != nullptr && practice->isVisible());
@@ -47,7 +50,8 @@ int main(int argc, char *argv[]) {
     assert(retryButton->hasFocus());
 
     QTest::keyClick(&window, Qt::Key_Escape);
-    QTest::keyClick(&window, Qt::Key_T, Qt::AltModifier);
+    QTest::keyClick(&window, Qt::Key_T);
+    QTest::keyClick(&window, Qt::Key_Return);
     QApplication::processEvents();
     auto *teaching = window.findChild<typing::ui::TeachingView *>();
     assert(teaching != nullptr && teaching->isVisible());
@@ -59,13 +63,15 @@ int main(int argc, char *argv[]) {
     QTest::keyClick(lessonStart, Qt::Key_Space);
     assert(teaching->isLessonPageVisible());
     auto *continueButton = teaching->findChild<QPushButton *>(QStringLiteral("lessonContinueButton"));
-    assert(continueButton != nullptr && !continueButton->isEnabled());
-    assert(teaching->typingWidget()->hasFocus());
+    // Every lesson opens on a welcome screen: Continue is ready and holds the focus.
+    assert(continueButton != nullptr && continueButton->isEnabled());
+    assert(continueButton->hasFocus());
 
     QTest::keyClick(&window, Qt::Key_Escape);
     assert(teaching->isCoursePageVisible());
     QTest::keyClick(&window, Qt::Key_Escape);
-    QTest::keyClick(&window, Qt::Key_S, Qt::AltModifier);
+    QTest::keyClick(&window, Qt::Key_S);
+    QTest::keyClick(&window, Qt::Key_Return);
     QApplication::processEvents();
     auto *settings = window.findChild<typing::ui::SettingsView *>();
     assert(settings != nullptr && settings->isVisible());

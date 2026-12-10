@@ -69,12 +69,17 @@ LiveTypingWidget::LiveTypingWidget(QWidget *parent)
     monoFont.setStyleHint(QFont::Monospace);
     promptDisplay_->setFont(monoFont);
 
-    statusBanner_ = new QLabel(this);
+    statusPanel_ = new QWidget(this);
+    statusPanel_->setObjectName(QStringLiteral("typingStatusPanel"));
+    auto *statusLayout = new QVBoxLayout(statusPanel_);
+    statusLayout->setContentsMargins(0, 0, 0, 0);
+    statusLayout->setSpacing(8);
+    statusBanner_ = new QLabel(statusPanel_);
     statusBanner_->setAccessibleName(QStringLiteral("Live typing status"));
     statusBanner_->setWordWrap(true);
     statusLegendLabel_ = new QLabel(
         QStringLiteral("Underlined = correct · crossed underline = incorrect · "
-                       "dashed underline = next · plain = upcoming."), this);
+                       "dashed underline = next · plain = upcoming."), statusPanel_);
     statusLegendLabel_->setObjectName(QStringLiteral("typingStatusLegend"));
     statusLegendLabel_->setAccessibleName(QStringLiteral("Typing status key"));
     statusLegendLabel_->setWordWrap(true);
@@ -84,8 +89,9 @@ LiveTypingWidget::LiveTypingWidget(QWidget *parent)
 
     layout->addWidget(promptDisplay_, 1);
     layout->addWidget(canvas_, 1);
-    layout->addWidget(statusLegendLabel_);
-    layout->addWidget(statusBanner_);
+    statusLayout->addWidget(statusLegendLabel_);
+    statusLayout->addWidget(statusBanner_);
+    layout->addWidget(statusPanel_);
 
     idlePauseTimer_ = new QTimer(this);
     idlePauseTimer_->setSingleShot(true);

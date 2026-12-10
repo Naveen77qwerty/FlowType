@@ -134,6 +134,8 @@ add_executable(main_window_accessibility_tests
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/LiveTypingWidget.h
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/SettingsView.cpp
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/SettingsView.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/SplashView.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/SplashView.h
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/KeyboardWidget.cpp
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/KeyboardWidget.h
 )
@@ -180,3 +182,49 @@ foreach(name typing_views_tests:TypingViewsTest theme_tests:ThemeTest keyboard_w
     add_test(NAME ${target} COMMAND ${target})
     set_tests_properties(${target} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endforeach()
+
+add_executable(home_navigation_tests
+    HomeNavigationTest.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/MainWindow.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/MainWindow.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/PracticeView.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/PracticeView.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/TeachingView.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/LessonListDelegate.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/LessonListDelegate.h
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/TeachingView.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/LiveTypingWidget.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/TypingViews.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/TypingViews.h
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/LiveTypingWidget.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/SettingsView.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/SettingsView.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/SplashView.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/SplashView.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/KeyboardWidget.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/KeyboardWidget.h
+)
+
+target_include_directories(home_navigation_tests
+    PRIVATE
+        ${CMAKE_SOURCE_DIR}/cpp/include
+)
+
+target_compile_definitions(home_navigation_tests
+    PRIVATE
+        TYPING_RESOURCES_DIR="${CMAKE_SOURCE_DIR}/resources"
+)
+
+target_link_libraries(home_navigation_tests
+    PRIVATE
+        typing_application
+        typing_infrastructure
+        typing_domain
+        Qt6::Widgets
+        Qt6::Test
+)
+
+add_test(NAME home_navigation_tests COMMAND home_navigation_tests)
+set_tests_properties(home_navigation_tests PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+)

@@ -17,6 +17,8 @@ namespace typing::ui::theme {
 /// anything that holds text derives its size from the widget's font instead.
 namespace metrics {
 inline constexpr int columnWidth = 720;
+/// The lesson screen has a side panel on each side of the typing view and keyboard.
+inline constexpr int wideColumnWidth = 1500;
 inline constexpr int pageMarginX = 32;
 inline constexpr int pageMarginY = 24;
 inline constexpr int spacing = 12;
@@ -46,7 +48,7 @@ inline void setTextRole(QWidget* widget, TextRole role) {
 /// column's layout. When the window is shorter than the content (small window, large text size) the page scrolls
 /// instead of squeezing widgets into each other. Margins stay fixed on purpose: margins that follow the window
 /// width feed back into the layout's minimum width and make the window grow without bound.
-inline QVBoxLayout* makeCenteredColumn(QWidget* page) {
+inline QVBoxLayout* makeCenteredColumn(QWidget* page, int maxWidth = metrics::columnWidth) {
     auto* pageLayout = new QVBoxLayout(page);
     pageLayout->setContentsMargins(0, 0, 0, 0);
     auto* scroll = new QScrollArea(page);
@@ -62,7 +64,7 @@ inline QVBoxLayout* makeCenteredColumn(QWidget* page) {
     outer->setContentsMargins(0, 0, 0, 0);
     auto* column = new QWidget(body);
     column->setObjectName(QStringLiteral("contentColumn"));
-    column->setMaximumWidth(metrics::columnWidth);
+    column->setMaximumWidth(maxWidth);
     auto* layout = new QVBoxLayout(column);
     layout->setContentsMargins(metrics::pageMarginX, metrics::pageMarginY, metrics::pageMarginX, metrics::pageMarginY);
     layout->setSpacing(metrics::spacing);
@@ -74,9 +76,37 @@ inline QVBoxLayout* makeCenteredColumn(QWidget* page) {
 
 /// One card look for frames, labels and panels. `selector` is a Qt style sheet selector such as "QFrame#card" or "QLabel".
 /// Colour, border, radius and padding only: never font-size, which would defeat the text-size setting.
-inline QString cardStyleSheet(const QString& selector, int padding = 14, int radius = metrics::cardRadius) {
-    return QStringLiteral("%1 { background: palette(base); border: 1px solid palette(mid); border-radius: %2px; padding: %3px; }")
-        .arg(selector).arg(radius).arg(padding);
+/// Centres a narrow page inside a wide one: `host` gets a row of stretch, a body capped at `maxWidth`, stretch.
+/// Returns the body's layout with no margins; the wide column around it already supplies them.
+inline QVBoxLayout* centerInside(QWidget* host, int maxWidth = metrics::columnWidth) {
+    auto* row = new QHBoxLayout(host);
+    row->setContentsMargins(0, 0, 0, 0);
+    auto* body = new QWidget(host);
+    body->setMaximumWidth(maxWidth);
+    auto* layout = new QVBoxLayout(body);
+    layout->setContentsMargins(0, 0, 0, 0);
+    row->addStretch(1);
+    row->addWidget(body, 100);
+    row->addStretch(1);
+    return layout;
+}
+
+inline QString cardStyleSheet(const QString& selector, int padding = 14, int radius = metrics::cardRadius,
+                              bool emphasised = false) {
+    // The emphasised card keeps the same box size (2 px border either way) so highlighting never shifts the layout.
+    return QStringLiteral("%1 { background: palette(base); border: 2px solid %4; border-radius: %2px; padding: %3px; }")
+        .arg(selector).arg(radius).arg(padding)
+        .arg(emphasised ? QStringLiteral("palette(highlight)") : QStringLiteral("palette(mid)"));
+}
+
+/// Push buttons whose keyboard focus must be unmistakable (the home page choices).
+inline QString focusButtonStyleSheet() {
+    return QStringLiteral(
+        "QPushButton { background: palette(button); color: palette(button-text); border: 2px solid palette(mid); "
+        "border-radius: 8px; padding: 6px 14px; }"
+        "QPushButton:hover { border-color: palette(highlight); }"
+        "QPushButton:focus { border: 2px solid palette(highlight); background: palette(highlight); "
+        "color: palette(highlighted-text); outline: none; }");
 }
 
 inline QString groupBoxStyleSheet() {

@@ -34,6 +34,8 @@ int main(int argc, char *argv[]) {
 
     SettingsView view(service);
     view.show();
+    view.activateWindow();
+    QTest::qWaitForWindowActive(&view);
     QApplication::processEvents();
     auto *scale = view.findChild<QComboBox *>(QStringLiteral("textScaleCombo"));
     auto *contrast = view.findChild<QCheckBox *>(QStringLiteral("highContrastCheck"));

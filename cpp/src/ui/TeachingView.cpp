@@ -106,7 +106,7 @@ TeachingView::TeachingView(
     : QWidget(parent),
       runner_(std::move(lessonRepository)),
       progressService_(std::move(progressService)) {
-    auto *rootLayout = theme::makeCenteredColumn(this);
+    auto *rootLayout = theme::makeCenteredColumn(this, theme::metrics::wideColumnWidth);
     pages_ = new QStackedWidget(this);
     buildCoursePage();
     buildLessonPage();
@@ -153,7 +153,7 @@ QString TeachingView::fingerGuidanceText() const {
 
 void TeachingView::buildCoursePage() {
     coursePage_ = new QWidget(this);
-    auto *layout = new QVBoxLayout(coursePage_);
+    auto *layout = theme::centerInside(coursePage_);
 
     auto *topBar = new QHBoxLayout();
     auto *backButton = new QPushButton(QStringLiteral("Back"), coursePage_);
@@ -284,16 +284,33 @@ void TeachingView::buildLessonPage() {
     actions->addStretch();
     actions->addWidget(continueButton_);
 
+    // Centre: only what is being typed and the keyboard under it, the same width, so the eyes stay in one column.
+    // Left: what to do. Right: how it is going.
+    keyboardGuidanceLabel_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    auto *leftSide = new QVBoxLayout();
+    leftSide->addWidget(lessonGuidanceLabel_);
+    leftSide->addWidget(fingerGuidanceLabel_);
+    leftSide->addWidget(screenInstructionLabel_);
+    leftSide->addStretch(1);
+    auto *center = new QVBoxLayout();
+    center->addWidget(screenContentStack_, 1);
+    center->addWidget(keyboardWidget_);
+    auto *rightSide = new QVBoxLayout();
+    rightSide->addWidget(timerLabel_);
+    rightSide->addWidget(keyboardGuidanceLabel_);
+    rightSide->addWidget(typingWidget_->statusPanel());
+    rightSide->addWidget(screenFeedbackLabel_);
+    rightSide->addStretch(1);
+    typingWidget_->statusPanel()->setVisible(false);
+    auto *body = new QHBoxLayout();
+    body->setSpacing(theme::metrics::spacing * 2);
+    body->addLayout(leftSide, 3);
+    body->addLayout(center, 10);
+    body->addLayout(rightSide, 3);
+
     layout->addLayout(topBar);
     layout->addWidget(progressLine_);
-    layout->addWidget(lessonGuidanceLabel_);
-    layout->addWidget(fingerGuidanceLabel_);
-    layout->addWidget(screenInstructionLabel_);
-    layout->addWidget(timerLabel_);
-    layout->addWidget(screenContentStack_, 1);
-    layout->addWidget(keyboardWidget_);
-    layout->addWidget(keyboardGuidanceLabel_);
-    layout->addWidget(screenFeedbackLabel_);
+    layout->addLayout(body, 1);
     layout->addLayout(actions);
 
     QWidget::setTabOrder(backButton, typingWidget_);
@@ -328,7 +345,7 @@ void TeachingView::buildLessonPage() {
 
 void TeachingView::buildCompletionPage() {
     completionPage_ = new QWidget(this);
-    auto *layout = new QVBoxLayout(completionPage_);
+    auto *layout = theme::centerInside(completionPage_);
     layout->addStretch();
 
     completionTitleLabel_ = new QLabel(completionPage_);
@@ -633,6 +650,7 @@ void TeachingView::renderCurrentScreen() {
 
     pauseButton_->setEnabled(true);
     const bool typed = usesTypingWidget(screen->kind);
+    typingWidget_->statusPanel()->setVisible(typed);
     pauseButton_->setVisible(typed);
     restartButton_->setVisible(typed);
     continueButton_->setVisible(!typed);

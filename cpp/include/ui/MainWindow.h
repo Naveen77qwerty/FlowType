@@ -17,6 +17,7 @@ namespace typing::ui {
 class PracticeView;
 class TeachingView;
 class SettingsView;
+class SplashView;
 }
 
 class MainWindow final : public QMainWindow {
@@ -25,7 +26,8 @@ class MainWindow final : public QMainWindow {
 public:
     explicit MainWindow(
         QWidget *parent = nullptr,
-        std::shared_ptr<typing::application::ProgressService> progressService = {});
+        std::shared_ptr<typing::application::ProgressService> progressService = {},
+        int splashMilliseconds = 1500);
     ~MainWindow() override = default;
 
 protected:
@@ -33,6 +35,7 @@ protected:
 
 private:
     void applyPreferences();
+    void showHome();
     void navigateBack();
 
     QStackedWidget *stack_ = nullptr;
@@ -43,4 +46,5 @@ private:
     std::shared_ptr<typing::application::ProgressService> progressService_;
     QPalette standardPalette_;
     QLabel *homeStatusLabel_ = nullptr;
+    typing::ui::SplashView *splashView_ = nullptr;
 };

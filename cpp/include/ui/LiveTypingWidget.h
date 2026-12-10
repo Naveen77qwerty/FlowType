@@ -59,6 +59,10 @@ public:
     }
 
     [[nodiscard]] QString lastNotice() const;
+
+    /// The status line and the legend. A host may move this panel beside the passage (the lesson screen puts it
+    /// in a side column); by default it sits under the passage.
+    [[nodiscard]] QWidget *statusPanel() const noexcept { return statusPanel_; }
     [[nodiscard]] char32_t currentExpected() const noexcept;
 
 signals:
@@ -85,6 +89,7 @@ private:
     QTextEdit *promptDisplay_ = nullptr;
     TypingCanvas *canvas_ = nullptr;
     domain::TypingPresentation presentation_ = domain::TypingPresentation::Text;
+    QWidget *statusPanel_ = nullptr;
     QLabel *statusBanner_ = nullptr;
     QLabel *statusLegendLabel_ = nullptr;
     QTimer *idlePauseTimer_ = nullptr;
