@@ -59,8 +59,7 @@ int main(int argc, char *argv[]) {
     QTest::keyClick(lessonStart, Qt::Key_Space);
     assert(teaching->isLessonPageVisible());
     auto *continueButton = teaching->findChild<QPushButton *>(QStringLiteral("lessonContinueButton"));
-    assert(continueButton != nullptr && continueButton->hasFocus());
-    QTest::keyClick(continueButton, Qt::Key_Space);
+    assert(continueButton != nullptr && !continueButton->isEnabled());
     assert(teaching->typingWidget()->hasFocus());
 
     QTest::keyClick(&window, Qt::Key_Escape);

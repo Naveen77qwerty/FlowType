@@ -49,7 +49,7 @@ target_link_libraries(typing_infrastructure
 )
 target_compile_features(typing_infrastructure PUBLIC cxx_std_20)
 
-qt_add_executable(typing_speed_tester
+qt_add_executable(flowtype
     src/app/main.cpp
     src/ui/LiveTypingWidget.cpp
     src/ui/MainWindow.cpp
@@ -63,19 +63,19 @@ qt_add_executable(typing_speed_tester
     include/ui/TeachingView.h
 )
 
-target_include_directories(typing_speed_tester PRIVATE "${TYPING_INCLUDE_DIR}")
+target_include_directories(flowtype PRIVATE "${TYPING_INCLUDE_DIR}")
 
-target_compile_definitions(typing_speed_tester
+target_compile_definitions(flowtype
     PRIVATE
         TYPING_RESOURCES_DIR="${CMAKE_SOURCE_DIR}/resources"
 )
 
-target_link_libraries(typing_speed_tester PRIVATE typing_domain typing_application typing_infrastructure Qt6::Widgets)
+target_link_libraries(flowtype PRIVATE typing_domain typing_application typing_infrastructure Qt6::Widgets)
 
-set_target_properties(typing_speed_tester PROPERTIES
-    OUTPUT_NAME "TypingSpeedTester"
+set_target_properties(flowtype PROPERTIES
+    OUTPUT_NAME "FlowType"
     WIN32_EXECUTABLE TRUE
     MACOSX_BUNDLE TRUE
-    MACOSX_BUNDLE_BUNDLE_NAME "Typing Speed Tester"
-    MACOSX_BUNDLE_GUI_IDENTIFIER "org.typingspeedtester.app"
+    MACOSX_BUNDLE_BUNDLE_NAME "FlowType"
+    MACOSX_BUNDLE_GUI_IDENTIFIER "org.flowtype.app"
 )

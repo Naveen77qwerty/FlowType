@@ -74,7 +74,7 @@ MainWindow::MainWindow(
     : QMainWindow(parent),
       progressService_(std::move(progressService)),
       standardPalette_(QApplication::palette()) {
-    setWindowTitle(QStringLiteral("Typing Speed Tester"));
+    setWindowTitle(QStringLiteral("FlowType"));
     resize(860, 560);
     setMinimumSize(600, 420);
 
@@ -85,7 +85,7 @@ MainWindow::MainWindow(
     rootLayout->setContentsMargins(32, 32, 32, 32);
     rootLayout->setSpacing(20);
 
-    auto *titleLabel = new QLabel(QStringLiteral("Typing Speed Tester"), homePage_);
+    auto *titleLabel = new QLabel(QStringLiteral("FlowType"), homePage_);
     titleLabel->setObjectName(QStringLiteral("homeTitleLabel"));
     QFont titleFont = titleLabel->font();
     titleFont.setPointSize(22);

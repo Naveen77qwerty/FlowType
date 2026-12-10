@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(TypingSpeedTester
+project(FlowType
     VERSION 0.1.0
-    DESCRIPTION "Cross-platform desktop typing tutor"
+    DESCRIPTION "FlowType cross-platform desktop typing tutor"
     LANGUAGES CXX
 )
 

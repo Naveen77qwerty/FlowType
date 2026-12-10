@@ -350,7 +350,7 @@ These are only needed if you want the matching UI feature; none is required for 
 
 ## 12. Build and file changes
 
-New UI files go in `cpp/include/ui/` and `cpp/src/ui/`, and must be added to the `qt_add_executable(typing_speed_tester ...)` list in `cpp/CMakeLists.txt`. Qt-free files go into the `typing_application` static library list. No new Qt module is needed (Widgets only; the app still sets `CMAKE_CXX_STANDARD 20`).
+New UI files go in `cpp/include/ui/` and `cpp/src/ui/`, and must be added to the `qt_add_executable(flowtype ...)` list in `cpp/CMakeLists.txt`. Qt-free files go into the `typing_application` static library list. No new Qt module is needed (Widgets only; the app still sets `CMAKE_CXX_STANDARD 20`).
 
 ```
 cpp/include/application/KeyboardLayout.h      cpp/src/application/KeyboardLayout.cpp   (typing_application)

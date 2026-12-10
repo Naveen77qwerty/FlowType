@@ -54,7 +54,7 @@ void testFirstLessonPauseRetryFinishAndReturn() {
     auto *returnButton = view.findChild<QPushButton *>(QStringLiteral("returnToLessonsButton"));
     auto *typingWidget = view.findChild<LiveTypingWidget *>(QStringLiteral("lessonTypingWidget"));
 
-    assert(lessonList != nullptr && lessonList->count() == 5);
+    assert(lessonList != nullptr && lessonList->count() == 6);
     assert(startButton != nullptr && startButton->isEnabled());
     assert(continueButton != nullptr);
     assert(pauseButton != nullptr);
@@ -64,15 +64,12 @@ void testFirstLessonPauseRetryFinishAndReturn() {
 
     startButton->click();
     assert(view.isLessonPageVisible());
-    assert(view.screenInstructionText().contains(QStringLiteral("raised marks")));
-    assert(view.fingerGuidanceText().contains(QStringLiteral("index finger")));
-
-    continueButton->click();
+    assert(view.screenInstructionText().contains(QStringLiteral("Find J")));
+    assert(view.fingerGuidanceText().contains(QStringLiteral("right index")));
     assert(typingWidget->attempt().has_value());
-    assert(typingWidget->attempt()->promptUtf8() == "fff jjj fj jf f j");
-    assert(!continueButton->isEnabled());
+    assert(typingWidget->attempt()->promptUtf8() == "j jjjjjjjj");
 
-    sendCharacter(typingWidget, QLatin1Char('f'));
+    sendCharacter(typingWidget, QLatin1Char('j'));
     pauseButton->click();
     assert(typingWidget->isPaused());
     assert(typingWidget->attempt()->state() == typing::domain::AttemptState::Paused);
@@ -83,15 +80,19 @@ void testFirstLessonPauseRetryFinishAndReturn() {
     assert(typingWidget->attempt()->typedLength() == 0);
     assert(!typingWidget->attempt()->isComplete());
 
-    typePrompt(typingWidget);
-    assert(typingWidget->attempt()->isComplete());
-    assert(continueButton->isEnabled());
-    continueButton->click();
-    assert(typingWidget->attempt()->promptUtf8() == "f j fj jf f  j");
-    typePrompt(typingWidget);
-    continueButton->click();
+    while (!view.isCompletionPageVisible()) {
+        const auto *screen = view.runner().currentScreen();
+        assert(screen != nullptr);
+        if (screen->kind == typing::domain::LessonScreenKind::Instruction) {
+            continueButton->click();
+            continue;
+        }
+        typePrompt(typingWidget);
+        assert(typingWidget->attempt()->isComplete());
+        assert(continueButton->isEnabled());
+        continueButton->click();
+    }
 
-    assert(view.isCompletionPageVisible());
     returnButton->click();
     assert(view.isCoursePageVisible());
     assert(typingWidget->attempt() == std::nullopt);
@@ -102,18 +103,22 @@ void testFirstLessonPauseRetryFinishAndReturn() {
     assert(startButton->isEnabled());
     lessonList->setCurrentRow(4);
     assert(!startButton->isEnabled());
+    lessonList->setCurrentRow(5);
+    assert(!startButton->isEnabled());
 
     auto reloadedProgress = std::make_shared<typing::application::ProgressService>(
         std::make_shared<JsonProgressRepository>(progressPath));
     TeachingView reloadedView(repository, reloadedProgress);
     auto *reloadedList = reloadedView.findChild<QListWidget *>(QStringLiteral("lessonList"));
     auto *reloadedStart = reloadedView.findChild<QPushButton *>(QStringLiteral("lessonStartButton"));
-    assert(reloadedList != nullptr && reloadedStart != nullptr);
+    assert(reloadedList != nullptr && reloadedList->count() == 6 && reloadedStart != nullptr);
     reloadedList->setCurrentRow(0);
     assert(reloadedStart->isEnabled());
     reloadedList->setCurrentRow(1);
     assert(reloadedStart->isEnabled());
     reloadedList->setCurrentRow(4);
+    assert(!reloadedStart->isEnabled());
+    reloadedList->setCurrentRow(5);
     assert(!reloadedStart->isEnabled());
 }
 

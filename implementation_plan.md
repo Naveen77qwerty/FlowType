@@ -1,4 +1,4 @@
-# Typing Speed Tester Revamp Plan
+# FlowType Implementation Plan
 
 > This is the working roadmap for the cross-platform C++ desktop application. Completed prompt briefs are removed; only unfinished briefs remain under `docs/prompts/`. Keep each task independently reviewable and runnable.
 

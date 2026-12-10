@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://typingspeedtester.local/schemas/lesson.schema.json",
-  "title": "Typing Speed Tester lesson content",
+  "$id": "https://flowtype.local/schemas/lesson.schema.json",
+  "title": "FlowType lesson content",
   "description": "Version 1 lesson and screen content contract. Cross-record ID and review reference checks are performed by the C++ loader.",
   "type": "object",
   "required": ["schemaVersion", "lessons"],

@@ -27,12 +27,13 @@ void testLoadsStarterCurriculum() {
     std::unique_ptr<typing::application::LessonRepository> repo =
         std::make_unique<JsonLessonContentRepository>(path);
 
-    assert(repo->lessons().size() >= 5);
+    assert(repo->lessons().size() == 6);
     assert(repo->lessons().front().id == "home-fj-space");
     assert(repo->lessons().front().targetKeys.size() == 3);
 
-    const auto review = repo->lessons().back();
+    const auto review = repo->lessons().at(4);
     assert(review.id == "home-row-review");
+    assert(repo->lessons().back().id == "shift-capitalization");
     assert(review.kind == LessonKind::CumulativeReview);
     assert(review.reviewOf.size() >= 4);
 }

@@ -24,7 +24,7 @@ Reference links:
 ## Repository layout during migration
 
 ```text
-Typing-Speed-Tester/
+FlowType/
 ├── CMakeLists.txt
 ├── cpp/
 │   ├── CMakeLists.txt

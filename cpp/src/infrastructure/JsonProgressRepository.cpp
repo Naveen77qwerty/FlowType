@@ -178,7 +178,7 @@ QJsonObject serializeLessonProgress(const domain::LessonProgress& progress) {
 std::string JsonProgressRepository::defaultFilePath() {
     QString baseDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     if (baseDir.isEmpty()) {
-        baseDir = QDir::homePath() + QStringLiteral("/.typing-speed-tester");
+        baseDir = QDir::homePath() + QStringLiteral("/.flowtype");
     }
     return QDir(baseDir).filePath(QStringLiteral("progress.json")).toStdString();
 }
