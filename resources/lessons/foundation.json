@@ -208,6 +208,144 @@
       ],
       "completion": {"minimumAccuracyPercent": 85, "minimumTypingScreens": 2},
       "reviewOf": ["home-fj-space", "home-dk", "home-sl", "home-a-semicolon"]
+    },
+    {
+      "id": "shift-capitalization",
+      "title": "Shift and Capital Letters",
+      "order": 6,
+      "unitId": "capitalization",
+      "kind": "focusedPractice",
+      "targetKeys": ["shift", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"],
+      "previouslyLearnedKeys": ["a", "s", "d", "f", "j", "k", "l", "semicolon", "space"],
+      "instruction": "Use Shift with the opposite hand to type capital letters. Keep the other fingers near their usual home-row positions.",
+      "fingerGuidance": "Hold Shift with one little finger and press the letter with the other hand. Release Shift after each capital.",
+      "screens": [
+        {
+          "id": "capital-j-row-1",
+          "kind": "typing",
+          "instruction": "Practice lowercase and capital J. Keep each line as its own short round.",
+          "text": "Jjjj Jjjj Jjjj Jjjj Jjjj"
+        },
+        {
+          "id": "capital-f-row-1",
+          "kind": "typing",
+          "instruction": "Practice lowercase and capital F.",
+          "text": "Ffff Ffff Ffff Ffff Ffff"
+        },
+        {
+          "id": "capital-j-mix-1",
+          "kind": "typing",
+          "instruction": "Alternate uppercase and lowercase J in each group.",
+          "text": "jJj jJj jJj jJj jJj jJj"
+        },
+        {
+          "id": "capital-f-mix-1",
+          "kind": "typing",
+          "instruction": "Alternate uppercase and lowercase F in each group.",
+          "text": "fFf fFf fFf fFf fFf fFf"
+        },
+        {
+          "id": "capital-home-row-lower-first",
+          "kind": "typing",
+          "instruction": "Practice mixed lower and uppercase pairs from the home row.",
+          "text": "jJ fF jJ fF kK dD kK dD lL sS hH gG aA"
+        },
+        {
+          "id": "capital-home-row-upper-first",
+          "kind": "typing",
+          "instruction": "Continue with the same home-row letters, beginning each pair with a capital.",
+          "text": "Jj Ff Jj Ff Kk Dd Kk Dd Ll Ss Hh Gg Aa"
+        },
+        {
+          "id": "capital-upper-row-lower-first-a",
+          "kind": "typing",
+          "instruction": "Practice capital and lowercase pairs from the upper row.",
+          "text": "uU rR uU rR iI eE iI eE"
+        },
+        {
+          "id": "capital-upper-row-lower-first-b",
+          "kind": "typing",
+          "instruction": "Continue the upper-row pairs from left to right.",
+          "text": "oO wW oO wW pP qQ pP qQ"
+        },
+        {
+          "id": "capital-upper-row-upper-first-a",
+          "kind": "typing",
+          "instruction": "Reverse the letter order in each upper-row pair.",
+          "text": "Uu Rr Uu Rr Ii Ee Ii Ee"
+        },
+        {
+          "id": "capital-upper-row-upper-first-b",
+          "kind": "typing",
+          "instruction": "Finish the upper-row pairs with capitals first.",
+          "text": "Oo Ww Oo Ww Pp Qq Pp Qq"
+        },
+        {
+          "id": "capital-lower-row-lower-first-a",
+          "kind": "typing",
+          "instruction": "Practice lowercase and uppercase pairs from the lower row.",
+          "text": "mM vV mM vV cC nN cC"
+        },
+        {
+          "id": "capital-lower-row-lower-first-b",
+          "kind": "typing",
+          "instruction": "Continue the lower-row pairs, including the outer keys.",
+          "text": "nN xX bB xX bB zZ zZ"
+        },
+        {
+          "id": "capital-lower-row-upper-first-a",
+          "kind": "typing",
+          "instruction": "Reverse the letter order in each lower-row pair.",
+          "text": "Mm Vv Mm Vv Cc Nn Cc"
+        },
+        {
+          "id": "capital-lower-row-upper-first-b",
+          "kind": "typing",
+          "instruction": "Finish the letter-pair drills with capital letters first.",
+          "text": "Nn Xx Bb Xx Bb Zz Zz"
+        },
+        {
+          "id": "capitalization-name-guidance",
+          "kind": "instruction",
+          "instruction": "Names begin with a capital letter. Continue when you are ready to practice names."
+        },
+        {
+          "id": "capitalized-names",
+          "kind": "typing",
+          "instruction": "Type each name with its first letter capitalized.",
+          "text": "Charlotte Kiyana Fernando Liam Elsa Daniel Theodore Isabelle Malik"
+        },
+        {
+          "id": "capitalization-place-guidance",
+          "kind": "instruction",
+          "instruction": "Place names also begin with capitals. Continue to practice places and cities."
+        },
+        {
+          "id": "capitalized-places",
+          "kind": "typing",
+          "instruction": "Type each place name with its first letter capitalized.",
+          "text": "Mexico Morocco Nepal Kenya Ukraine London Sydney Budapest Tokyo Singapore Barcelona"
+        },
+        {
+          "id": "capitalization-sentence-guidance",
+          "kind": "instruction",
+          "instruction": "Start each new sentence with a capital letter. Continue to the sentence practice."
+        },
+        {
+          "id": "capitalized-sentences-1",
+          "kind": "typing",
+          "instruction": "Type the sentences, using capitals at the beginning of each sentence and for names.",
+          "text": "Sofia and Josiah love waffles. They eat waffles every Wednesday. Strawberries and syrup are their favorite toppings."
+        },
+        {
+          "id": "capitalized-sentences-2",
+          "kind": "typing",
+          "instruction": "Finish by typing these sentences with their capital letters.",
+          "text": "There are many types of vegetables. Broccoli is my favorite. It looks like a little tree."
+        }
+      ],
+      "completion": {"minimumAccuracyPercent": 80, "minimumTypingScreens": 18},
+      "reviewOf": []
     }
   ]
 }
