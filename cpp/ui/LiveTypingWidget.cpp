@@ -76,6 +76,7 @@ LiveTypingWidget::LiveTypingWidget(QWidget *parent)
 }
 
 void LiveTypingWidget::setPrompt(const QString &promptText) {
+    inputPaused_ = false;
     currentPrompt_ = promptText;
     if (currentPrompt_.isEmpty()) {
         attempt_.reset();
@@ -97,6 +98,26 @@ void LiveTypingWidget::restart() {
     setPrompt(currentPrompt_);
 }
 
+void LiveTypingWidget::setPaused(bool paused) {
+    if (!attempt_.has_value() || attempt_->isComplete() || inputPaused_ == paused) {
+        return;
+    }
+
+    if (paused) {
+        if (attempt_->state() == domain::AttemptState::InProgress) {
+            attempt_->pause();
+        }
+        inputPaused_ = true;
+    } else {
+        if (attempt_->state() == domain::AttemptState::Paused) {
+            attempt_->resume();
+        }
+        inputPaused_ = false;
+    }
+    updateStatusBanner();
+    emit attemptUpdated();
+}
+
 QString LiveTypingWidget::lastNotice() const {
     return statusBanner_->text();
 }
@@ -104,6 +125,11 @@ QString LiveTypingWidget::lastNotice() const {
 void LiveTypingWidget::keyPressEvent(QKeyEvent *event) {
     if (!attempt_.has_value()) {
         QWidget::keyPressEvent(event);
+        return;
+    }
+
+    if (inputPaused_) {
+        event->accept();
         return;
     }
 
@@ -164,6 +190,11 @@ void LiveTypingWidget::inputMethodEvent(QInputMethodEvent *event) {
         return;
     }
 
+    if (inputPaused_) {
+        event->accept();
+        return;
+    }
+
     const QString committed = event->commitString();
     if (!committed.isEmpty()) {
         const auto ucs4 = committed.toUcs4();
@@ -217,7 +248,6 @@ void LiveTypingWidget::renderPrompt() {
         promptDisplay_->clear();
         return;
     }
-
     const QPalette pal = palette();
     const bool isDark = pal.color(QPalette::Window).lightness() < 128;
 
@@ -286,6 +316,10 @@ void LiveTypingWidget::updateStatusBanner(const QString &notice) {
     }
     if (!attempt_.has_value()) {
         statusBanner_->setText(QStringLiteral("No prompt loaded."));
+        return;
+    }
+    if (inputPaused_) {
+        statusBanner_->setText(QStringLiteral("Paused. Press Resume to continue this screen."));
         return;
     }
     if (attempt_->isComplete()) {

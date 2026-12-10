@@ -2,9 +2,11 @@
 
 #include "application/PracticeContentPool.h"
 #include "application/ProgressService.h"
+#include "infrastructure/JsonLessonContentRepository.h"
 #include "infrastructure/JsonPracticeContentRepository.h"
 #include "infrastructure/JsonProgressRepository.h"
 #include "ui/PracticeView.h"
+#include "ui/TeachingView.h"
 
 #include <QCloseEvent>
 #include <QCoreApplication>
@@ -38,6 +40,22 @@ std::shared_ptr<typing::application::ContentRepository> createPracticeRepository
         errorOut = QString::fromUtf8(ex.what());
         return std::make_shared<typing::application::PracticeContentPool>(
             std::vector<typing::domain::PracticePrompt>{});
+    }
+}
+
+std::shared_ptr<const typing::application::LessonRepository> createLessonRepository(QString &errorOut) {
+    const QString bundledPath =
+        QCoreApplication::applicationDirPath() + QStringLiteral("/resources/lessons/foundation.json");
+    const QString devPath =
+        QStringLiteral(TYPING_RESOURCES_DIR) + QStringLiteral("/lessons/foundation.json");
+
+    const QString chosenPath = QFileInfo::exists(bundledPath) ? bundledPath : devPath;
+    try {
+        return std::make_shared<typing::infrastructure::JsonLessonContentRepository>(
+            chosenPath.toStdString());
+    } catch (const std::exception &ex) {
+        errorOut = QString::fromUtf8(ex.what());
+        return {};
     }
 }
 
@@ -83,9 +101,9 @@ MainWindow::MainWindow(QWidget *parent)
     auto *teachingBox = new QGroupBox(QStringLiteral("Teaching Mode"), homePage_);
     auto *teachingLayout = new QVBoxLayout(teachingBox);
     teachingLayout->addWidget(new QLabel(
-        QStringLiteral("Guided touch-typing course and lessons (coming in Phase 2)."),
+        QStringLiteral("Short lessons with hand placement guidance and focused typing practice."),
         teachingBox));
-    auto *teachingButton = new QPushButton(QStringLiteral("Teaching (Placeholder)"), teachingBox);
+    auto *teachingButton = new QPushButton(QStringLiteral("Start Teaching"), teachingBox);
     teachingLayout->addWidget(teachingButton);
     teachingLayout->addStretch();
 
@@ -98,6 +116,8 @@ MainWindow::MainWindow(QWidget *parent)
 
     QString loadError;
     auto contentRepo = createPracticeRepository(loadError);
+    QString lessonLoadError;
+    auto lessonRepo = createLessonRepository(lessonLoadError);
 
     auto progressRepo = std::make_shared<typing::infrastructure::JsonProgressRepository>();
     auto progressService = std::make_shared<typing::application::ProgressService>(progressRepo);
@@ -110,24 +130,33 @@ MainWindow::MainWindow(QWidget *parent)
         warnings << QStringLiteral("Saved progress: %1")
                         .arg(QString::fromStdString(progressService->lastWarning()));
     }
+    if (!lessonLoadError.isEmpty()) {
+        warnings << QStringLiteral("Teaching lessons: %1").arg(lessonLoadError);
+        teachingButton->setEnabled(false);
+    }
     if (!warnings.isEmpty()) {
         homeStatusLabel_->setText(QStringLiteral("Warning: %1").arg(warnings.join(QStringLiteral(" | "))));
     }
 
     practiceView_ = new typing::ui::PracticeView(
         std::move(contentRepo), std::move(progressService), stack_);
+    teachingView_ = new typing::ui::TeachingView(std::move(lessonRepo), stack_);
 
     stack_->addWidget(homePage_);
     stack_->addWidget(practiceView_);
+    stack_->addWidget(teachingView_);
 
     connect(practiceButton, &QPushButton::clicked, this, [this]() {
         stack_->setCurrentWidget(practiceView_);
         practiceView_->focusTypingArea();
     });
     connect(teachingButton, &QPushButton::clicked, this, [this]() {
-        homeStatusLabel_->setText(QStringLiteral("Teaching mode is not implemented yet."));
+        stack_->setCurrentWidget(teachingView_);
     });
     connect(practiceView_, &typing::ui::PracticeView::backRequested, this, [this]() {
+        stack_->setCurrentWidget(homePage_);
+    });
+    connect(teachingView_, &typing::ui::TeachingView::backRequested, this, [this]() {
         stack_->setCurrentWidget(homePage_);
     });
 

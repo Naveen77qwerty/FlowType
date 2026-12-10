@@ -105,9 +105,10 @@ The phases can be done on separate days. Finish and commit each prompt before st
 - [x] Prompt 05 — live metrics and practice summary.
 - [x] Prompt 06 — local profile, preferences, and practice-history persistence.
 - [x] Prompt 07 — versioned lesson format, validator, original home-row lessons, and cumulative review.
-- [ ] Prompt 08 — guided lesson runner and Teaching UI (next).
+- [x] Prompt 08 — guided lesson runner and first Teaching UI flow.
+- [ ] Prompt 09 — course progress, lesson unlocking, and retakes (next).
 
-This snapshot was checked against the source tree and recent commits. The application builds, and all six domain/application/content/persistence tests pass. The two Qt UI tests could not run in this environment because the platform plugin attempts to open display `:0`; their existing test sources remain in place and need a graphical/working Qt offscreen environment for verification.
+This snapshot was checked against the source tree and build. The application builds and all ten automated tests pass. Qt UI tests require clearing the local `QT_QPA_PLATFORMTHEME` override when run offscreen in this environment: `env -u QT_QPA_PLATFORMTHEME QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure`.
 
 ## Suggested day-sized batches
 

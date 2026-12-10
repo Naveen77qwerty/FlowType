@@ -52,3 +52,14 @@ target_compile_definitions(json_lesson_repository_tests
 )
 
 add_test(NAME json_lesson_repository_tests COMMAND json_lesson_repository_tests)
+
+add_executable(lesson_runner_tests
+    LessonRunnerTest.cpp
+)
+
+target_link_libraries(lesson_runner_tests
+    PRIVATE
+        typing_application
+)
+
+add_test(NAME lesson_runner_tests COMMAND lesson_runner_tests)

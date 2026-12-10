@@ -7,7 +7,7 @@ A typing tutor project being revamped as a cross-platform, windowed C++ applicat
 
 ## Current project status
 
-The C++/Qt desktop foundation and Practice mode are implemented under `cpp/`. Practice includes varied prompt selection, character-level live feedback, scoring, attempt summaries, and versioned local history. The first versioned home-row lesson data and content validator are also in place; the guided Teaching interface is the next implementation step. The original Java implementation under `src/` and standalone C++ terminal prototype remain as migration references.
+The C++/Qt desktop foundation and Practice mode are implemented under `cpp/`. Practice includes varied prompt selection, character-level live feedback, scoring, attempt summaries, and versioned local history. Teaching mode now has course selection, hand/finger guidance, live lesson screens, pause/restart, and completion review for the initial home-row curriculum. Saved lesson completion and unlocking rules are the next step. The original Java implementation under `src/` and standalone C++ terminal prototype remain as migration references.
 
 The approved direction is C++20, Qt 6 Widgets, and CMake, targeting Windows, macOS, and Linux. Linux support includes native Wayland sessions such as Hyprland, with XWayland retained as a fallback. Exact minimum OS versions and release package formats will be set when packaging is implemented and tested.
 

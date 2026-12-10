@@ -1,0 +1,457 @@
+#include "ui/TeachingView.h"
+
+#include "domain/ScoreCalculator.h"
+#include "ui/LiveTypingWidget.h"
+
+#include <QFont>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QListWidget>
+#include <QPushButton>
+#include <QStackedWidget>
+#include <QVBoxLayout>
+
+#include <QStringList>
+#include <utility>
+
+namespace typing::ui {
+
+namespace {
+
+QString lessonKeyLabel(const std::string &key) {
+    if (key == "space") {
+        return QStringLiteral("Space");
+    }
+    if (key == "semicolon") {
+        return QStringLiteral("semicolon (;)");
+    }
+    return QString::fromStdString(key).toUpper();
+}
+
+QString lessonKeysLabel(const std::vector<std::string> &keys) {
+    QStringList labels;
+    labels.reserve(static_cast<qsizetype>(keys.size()));
+    for (const std::string &key : keys) {
+        labels.push_back(lessonKeyLabel(key));
+    }
+    return labels.join(QStringLiteral(", "));
+}
+
+QString screenKindLabel(domain::LessonScreenKind kind) {
+    switch (kind) {
+        case domain::LessonScreenKind::Instruction:
+            return QStringLiteral("Learn");
+        case domain::LessonScreenKind::Typing:
+            return QStringLiteral("Practice");
+        case domain::LessonScreenKind::Reflection:
+            return QStringLiteral("Review");
+    }
+    return QStringLiteral("Lesson");
+}
+
+}  // namespace
+
+TeachingView::TeachingView(
+    std::shared_ptr<const application::LessonRepository> lessonRepository,
+    QWidget *parent)
+    : QWidget(parent),
+      runner_(std::move(lessonRepository)) {
+    auto *rootLayout = new QVBoxLayout(this);
+    rootLayout->setContentsMargins(20, 20, 20, 20);
+    pages_ = new QStackedWidget(this);
+    buildCoursePage();
+    buildLessonPage();
+    buildCompletionPage();
+
+    pages_->addWidget(coursePage_);
+    pages_->addWidget(lessonPage_);
+    pages_->addWidget(completionPage_);
+    rootLayout->addWidget(pages_);
+
+    populateLessons();
+
+    connect(lessonList_, &QListWidget::currentRowChanged,
+            this, &TeachingView::updateSelectedLessonDetails);
+    connect(startButton_, &QPushButton::clicked,
+            this, &TeachingView::startSelectedLesson);
+    connect(continueButton_, &QPushButton::clicked,
+            this, &TeachingView::continueCurrentScreen);
+    connect(pauseButton_, &QPushButton::clicked,
+            this, &TeachingView::togglePause);
+    connect(restartButton_, &QPushButton::clicked,
+            this, &TeachingView::restartCurrentScreen);
+}
+
+bool TeachingView::isCoursePageVisible() const {
+    return pages_->currentWidget() == coursePage_;
+}
+
+bool TeachingView::isLessonPageVisible() const {
+    return pages_->currentWidget() == lessonPage_;
+}
+
+bool TeachingView::isCompletionPageVisible() const {
+    return pages_->currentWidget() == completionPage_;
+}
+
+QString TeachingView::screenInstructionText() const {
+    return screenInstructionLabel_->text();
+}
+
+QString TeachingView::fingerGuidanceText() const {
+    return fingerGuidanceLabel_->text();
+}
+
+void TeachingView::buildCoursePage() {
+    coursePage_ = new QWidget(this);
+    auto *layout = new QVBoxLayout(coursePage_);
+
+    auto *topBar = new QHBoxLayout();
+    auto *backButton = new QPushButton(QStringLiteral("Back to modes"), coursePage_);
+    backButton->setObjectName(QStringLiteral("teachingBackButton"));
+    auto *heading = new QLabel(QStringLiteral("Teaching Mode"), coursePage_);
+    QFont headingFont = heading->font();
+    headingFont.setPointSize(18);
+    headingFont.setBold(true);
+    heading->setFont(headingFont);
+    topBar->addWidget(backButton);
+    topBar->addWidget(heading);
+    topBar->addStretch();
+
+    lessonList_ = new QListWidget(coursePage_);
+    lessonList_->setObjectName(QStringLiteral("lessonList"));
+    lessonList_->setMinimumHeight(180);
+    courseDetailsLabel_ = new QLabel(coursePage_);
+    courseDetailsLabel_->setWordWrap(true);
+    startButton_ = new QPushButton(QStringLiteral("Start lesson"), coursePage_);
+    startButton_->setObjectName(QStringLiteral("lessonStartButton"));
+
+    layout->addLayout(topBar);
+    layout->addWidget(new QLabel(
+        QStringLiteral("Choose a lesson. You can open any lesson and repeat it whenever you like."),
+        coursePage_));
+    layout->addWidget(lessonList_, 1);
+    layout->addWidget(courseDetailsLabel_);
+    layout->addWidget(startButton_);
+
+    connect(backButton, &QPushButton::clicked, this, &TeachingView::backRequested);
+}
+
+void TeachingView::buildLessonPage() {
+    lessonPage_ = new QWidget(this);
+    auto *layout = new QVBoxLayout(lessonPage_);
+
+    auto *topBar = new QHBoxLayout();
+    auto *backButton = new QPushButton(QStringLiteral("Back to lessons"), lessonPage_);
+    backButton->setObjectName(QStringLiteral("backToCourseListButton"));
+    lessonTitleLabel_ = new QLabel(lessonPage_);
+    QFont titleFont = lessonTitleLabel_->font();
+    titleFont.setPointSize(17);
+    titleFont.setBold(true);
+    lessonTitleLabel_->setFont(titleFont);
+    screenProgressLabel_ = new QLabel(lessonPage_);
+    topBar->addWidget(backButton);
+    topBar->addWidget(lessonTitleLabel_);
+    topBar->addStretch();
+    topBar->addWidget(screenProgressLabel_);
+
+    lessonGuidanceLabel_ = new QLabel(lessonPage_);
+    lessonGuidanceLabel_->setWordWrap(true);
+    fingerGuidanceLabel_ = new QLabel(lessonPage_);
+    fingerGuidanceLabel_->setWordWrap(true);
+    screenInstructionLabel_ = new QLabel(lessonPage_);
+    screenInstructionLabel_->setWordWrap(true);
+
+    screenContentStack_ = new QStackedWidget(lessonPage_);
+    instructionPanelLabel_ = new QLabel(screenContentStack_);
+    instructionPanelLabel_->setWordWrap(true);
+    typingWidget_ = new LiveTypingWidget(screenContentStack_);
+    typingWidget_->setObjectName(QStringLiteral("lessonTypingWidget"));
+    reflectionLabel_ = new QLabel(screenContentStack_);
+    reflectionLabel_->setWordWrap(true);
+    screenContentStack_->addWidget(instructionPanelLabel_);
+    screenContentStack_->addWidget(typingWidget_);
+    screenContentStack_->addWidget(reflectionLabel_);
+
+    screenFeedbackLabel_ = new QLabel(lessonPage_);
+    screenFeedbackLabel_->setWordWrap(true);
+
+    auto *actions = new QHBoxLayout();
+    pauseButton_ = new QPushButton(QStringLiteral("Pause"), lessonPage_);
+    pauseButton_->setObjectName(QStringLiteral("lessonPauseButton"));
+    restartButton_ = new QPushButton(QStringLiteral("Restart screen"), lessonPage_);
+    restartButton_->setObjectName(QStringLiteral("lessonRestartButton"));
+    continueButton_ = new QPushButton(QStringLiteral("Continue"), lessonPage_);
+    continueButton_->setObjectName(QStringLiteral("lessonContinueButton"));
+    actions->addWidget(pauseButton_);
+    actions->addWidget(restartButton_);
+    actions->addStretch();
+    actions->addWidget(continueButton_);
+
+    layout->addLayout(topBar);
+    layout->addWidget(lessonGuidanceLabel_);
+    layout->addWidget(fingerGuidanceLabel_);
+    layout->addWidget(screenInstructionLabel_);
+    layout->addWidget(screenContentStack_, 1);
+    layout->addWidget(screenFeedbackLabel_);
+    layout->addLayout(actions);
+
+    connect(backButton, &QPushButton::clicked, this, &TeachingView::returnToCourseList);
+    connect(typingWidget_, &LiveTypingWidget::attemptCompleted,
+            this, &TeachingView::onTypingScreenCompleted);
+}
+
+void TeachingView::buildCompletionPage() {
+    completionPage_ = new QWidget(this);
+    auto *layout = new QVBoxLayout(completionPage_);
+    layout->addStretch();
+
+    completionTitleLabel_ = new QLabel(completionPage_);
+    QFont titleFont = completionTitleLabel_->font();
+    titleFont.setPointSize(20);
+    titleFont.setBold(true);
+    completionTitleLabel_->setFont(titleFont);
+    completionTitleLabel_->setAlignment(Qt::AlignCenter);
+
+    completionReviewLabel_ = new QLabel(completionPage_);
+    completionReviewLabel_->setWordWrap(true);
+    completionReviewLabel_->setAlignment(Qt::AlignCenter);
+
+    auto *actions = new QHBoxLayout();
+    auto *repeatButton = new QPushButton(QStringLiteral("Repeat lesson"), completionPage_);
+    repeatButton->setObjectName(QStringLiteral("repeatLessonButton"));
+    auto *returnButton = new QPushButton(QStringLiteral("Return to lessons"), completionPage_);
+    returnButton->setObjectName(QStringLiteral("returnToLessonsButton"));
+    actions->addStretch();
+    actions->addWidget(repeatButton);
+    actions->addWidget(returnButton);
+    actions->addStretch();
+
+    layout->addWidget(completionTitleLabel_);
+    layout->addWidget(completionReviewLabel_);
+    layout->addLayout(actions);
+    layout->addStretch();
+
+    connect(repeatButton, &QPushButton::clicked, this, &TeachingView::repeatCurrentLesson);
+    connect(returnButton, &QPushButton::clicked, this, &TeachingView::returnToCourseList);
+}
+
+void TeachingView::populateLessons() {
+    for (const domain::Lesson &lesson : runner_.availableLessons()) {
+        auto *item = new QListWidgetItem(
+            QStringLiteral("%1  ·  %2")
+                .arg(QString::number(lesson.order), QString::fromStdString(lesson.title)),
+            lessonList_);
+        item->setData(Qt::UserRole, QString::fromStdString(lesson.id));
+        item->setData(Qt::UserRole + 1, lessonKeysLabel(lesson.targetKeys));
+    }
+    if (lessonList_->count() > 0) {
+        lessonList_->setCurrentRow(0);
+    }
+    updateSelectedLessonDetails();
+}
+
+void TeachingView::updateSelectedLessonDetails() {
+    const int row = lessonList_->currentRow();
+    const auto &lessons = runner_.availableLessons();
+    if (row < 0 || static_cast<std::size_t>(row) >= lessons.size()) {
+        courseDetailsLabel_->setText(QStringLiteral("No lessons are available."));
+        startButton_->setEnabled(false);
+        return;
+    }
+
+    const domain::Lesson &lesson = lessons[static_cast<std::size_t>(row)];
+    courseDetailsLabel_->setText(
+        QStringLiteral("Keys: %1\n%2\n%3")
+            .arg(lessonKeysLabel(lesson.targetKeys),
+                 QString::fromStdString(lesson.instruction),
+                 QString::fromStdString(lesson.fingerGuidance)));
+    startButton_->setEnabled(true);
+}
+
+std::string TeachingView::selectedLessonId() const {
+    const QListWidgetItem *item = lessonList_->currentItem();
+    return item ? item->data(Qt::UserRole).toString().toStdString() : std::string{};
+}
+
+void TeachingView::startSelectedLesson() {
+    const std::string lessonId = selectedLessonId();
+    if (lessonId.empty() || !runner_.startLesson(lessonId)) {
+        return;
+    }
+    pages_->setCurrentWidget(lessonPage_);
+    renderCurrentScreen();
+}
+
+void TeachingView::returnToCourseList() {
+    typingWidget_->setPaused(false);
+    typingWidget_->setPrompt(QString());
+    runner_.returnToCourseList();
+    completedLessonId_.clear();
+    screenFeedbackLabel_->clear();
+    pauseButton_->setText(QStringLiteral("Pause"));
+    pages_->setCurrentWidget(coursePage_);
+    lessonList_->setFocus(Qt::OtherFocusReason);
+}
+
+void TeachingView::restartCurrentScreen() {
+    if (!runner_.currentScreen() ||
+        runner_.currentScreen()->kind != domain::LessonScreenKind::Typing) {
+        return;
+    }
+    typingWidget_->setPaused(false);
+    typingWidget_->restart();
+    screenFeedbackLabel_->clear();
+    continueButton_->setEnabled(false);
+    continueButton_->setText(QStringLiteral("Continue"));
+    pauseButton_->setText(QStringLiteral("Pause"));
+    typingWidget_->setFocus(Qt::OtherFocusReason);
+}
+
+void TeachingView::togglePause() {
+    if (!typingWidget_->attempt().has_value() || typingWidget_->attempt()->isComplete()) {
+        return;
+    }
+    const bool pause = !typingWidget_->isPaused();
+    typingWidget_->setPaused(pause);
+    pauseButton_->setText(pause ? QStringLiteral("Resume") : QStringLiteral("Pause"));
+    if (!pause) {
+        typingWidget_->setFocus(Qt::OtherFocusReason);
+    }
+}
+
+void TeachingView::continueCurrentScreen() {
+    const domain::LessonScreen *screen = runner_.currentScreen();
+    if (!screen) {
+        return;
+    }
+
+    double accuracy = 100.0;
+    if (screen->kind == domain::LessonScreenKind::Typing) {
+        if (!typingWidget_->attempt().has_value() || !typingWidget_->attempt()->isComplete()) {
+            return;
+        }
+        accuracy = domain::ScoreCalculator::evaluate(*typingWidget_->attempt()).accuracy;
+    }
+
+    const application::ScreenTransition transition = runner_.completeCurrentScreen(accuracy);
+    switch (transition) {
+        case application::ScreenTransition::Advanced:
+            renderCurrentScreen();
+            break;
+        case application::ScreenTransition::RetryRequired:
+            screenFeedbackLabel_->setText(
+                QStringLiteral("Complete the typing screens with at least %1% accuracy before finishing this lesson.")
+                    .arg(QString::number(runner_.currentLesson()->completion.minimumAccuracyPercent, 'f', 0)));
+            break;
+        case application::ScreenTransition::Completed:
+            showCompletionPage();
+            break;
+        case application::ScreenTransition::NoActiveLesson:
+            break;
+    }
+}
+
+void TeachingView::onTypingScreenCompleted() {
+    const domain::Lesson *lesson = runner_.currentLesson();
+    if (!lesson) {
+        return;
+    }
+    const domain::ScoreMetrics metrics = domain::ScoreCalculator::evaluate(*typingWidget_->attempt());
+    const double threshold = lesson->completion.minimumAccuracyPercent;
+    if (metrics.accuracy >= threshold) {
+        screenFeedbackLabel_->setText(
+            QStringLiteral("Screen complete — %1% accuracy. Continue when you're ready.")
+                .arg(QString::number(metrics.accuracy, 'f', 1)));
+        continueButton_->setEnabled(true);
+        const bool lastScreen = runner_.currentScreenIndex() + 1 == lesson->screens.size();
+        continueButton_->setText(lastScreen ? QStringLiteral("Finish lesson")
+                                            : QStringLiteral("Next screen"));
+    } else {
+        screenFeedbackLabel_->setText(
+            QStringLiteral("You reached %1% accuracy. This screen needs %2%. Restart it and try again.")
+                .arg(QString::number(metrics.accuracy, 'f', 1),
+                     QString::number(threshold, 'f', 0)));
+        continueButton_->setEnabled(false);
+    }
+    pauseButton_->setEnabled(false);
+}
+
+void TeachingView::repeatCurrentLesson() {
+    if (completedLessonId_.empty() || !runner_.startLesson(completedLessonId_)) {
+        return;
+    }
+    pages_->setCurrentWidget(lessonPage_);
+    renderCurrentScreen();
+}
+
+void TeachingView::renderCurrentScreen() {
+    const domain::Lesson *lesson = runner_.currentLesson();
+    const domain::LessonScreen *screen = runner_.currentScreen();
+    if (!lesson || !screen) {
+        return;
+    }
+    if (screen->kind != domain::LessonScreenKind::Typing) {
+        typingWidget_->setPaused(false);
+        typingWidget_->setPrompt(QString());
+    }
+
+    lessonTitleLabel_->setText(QString::fromStdString(lesson->title));
+    screenProgressLabel_->setText(
+        QStringLiteral("Screen %1 of %2 · %3")
+            .arg(runner_.currentScreenIndex() + 1)
+            .arg(lesson->screens.size())
+            .arg(screenKindLabel(screen->kind)));
+    lessonGuidanceLabel_->setText(QString::fromStdString(lesson->instruction));
+    fingerGuidanceLabel_->setText(
+        QStringLiteral("Hand and finger guidance: %1")
+            .arg(QString::fromStdString(lesson->fingerGuidance)));
+    screenInstructionLabel_->setText(QString::fromStdString(screen->instruction));
+    instructionPanelLabel_->setText(QString::fromStdString(screen->instruction));
+    reflectionLabel_->setText(QString::fromStdString(screen->instruction));
+    screenFeedbackLabel_->clear();
+
+    pauseButton_->setEnabled(true);
+    pauseButton_->setVisible(screen->kind == domain::LessonScreenKind::Typing);
+    restartButton_->setVisible(screen->kind == domain::LessonScreenKind::Typing);
+    continueButton_->setVisible(screen->kind != domain::LessonScreenKind::Typing);
+    continueButton_->setEnabled(screen->kind != domain::LessonScreenKind::Typing);
+    continueButton_->setText(QStringLiteral("Continue"));
+
+    switch (screen->kind) {
+        case domain::LessonScreenKind::Instruction:
+            screenInstructionLabel_->setVisible(false);
+            screenContentStack_->setCurrentWidget(instructionPanelLabel_);
+            break;
+        case domain::LessonScreenKind::Typing:
+            screenInstructionLabel_->setVisible(true);
+            screenContentStack_->setCurrentWidget(typingWidget_);
+            typingWidget_->setPrompt(QString::fromStdString(screen->text));
+            typingWidget_->setFocus(Qt::OtherFocusReason);
+            continueButton_->setVisible(true);
+            continueButton_->setEnabled(false);
+            break;
+        case domain::LessonScreenKind::Reflection:
+            screenInstructionLabel_->setVisible(false);
+            screenContentStack_->setCurrentWidget(reflectionLabel_);
+            break;
+    }
+}
+
+void TeachingView::showCompletionPage() {
+    const domain::Lesson *lesson = runner_.currentLesson();
+    if (!lesson) {
+        return;
+    }
+    completedLessonId_ = lesson->id;
+    completionTitleLabel_->setText(QStringLiteral("Lesson complete: %1")
+                                       .arg(QString::fromStdString(lesson->title)));
+    completionReviewLabel_->setText(
+        QStringLiteral("You practiced %1.\n\n%2\n%3\n\nYou can repeat this lesson or return to the course.")
+            .arg(lessonKeysLabel(lesson->targetKeys),
+                 QString::fromStdString(lesson->instruction),
+                 QString::fromStdString(lesson->fingerGuidance)));
+    pages_->setCurrentWidget(completionPage_);
+}
+
+}  // namespace typing::ui

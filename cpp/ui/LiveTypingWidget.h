@@ -32,6 +32,11 @@ public:
     /// Resets the current prompt to a fresh unstarted attempt.
     void restart();
 
+    /// Temporarily stops input and freezes attempt time. Resuming retains typed input.
+    void setPaused(bool paused);
+
+    [[nodiscard]] bool isPaused() const noexcept { return inputPaused_; }
+
     [[nodiscard]] const std::optional<domain::Attempt> &attempt() const noexcept {
         return attempt_;
     }
@@ -58,6 +63,7 @@ private:
     QLabel *statusBanner_ = nullptr;
     QString currentPrompt_;
     std::optional<domain::Attempt> attempt_;
+    bool inputPaused_ = false;
 };
 
 }  // namespace typing::ui

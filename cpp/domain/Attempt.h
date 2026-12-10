@@ -15,6 +15,7 @@ namespace typing::domain {
 enum class AttemptState {
     NotStarted,  ///< Created, waiting for the first input or explicit start.
     InProgress,  ///< Started and accepting input/backspace.
+    Paused,      ///< Started but temporarily not accepting input or counting time.
     Completed    ///< Finished (all prompt characters typed or ended early).
 };
 
@@ -38,6 +39,12 @@ public:
     /// Explicitly starts the attempt timer if it has not started yet.
     /// Returns false if already started or completed.
     bool start(TimePoint now = Clock::now());
+
+    /// Pauses an active attempt and freezes elapsed time until resume().
+    bool pause(TimePoint now = Clock::now());
+
+    /// Resumes a paused attempt without counting the paused interval.
+    bool resume(TimePoint now = Clock::now());
 
     /// Applies one Unicode code point of typed input.
     /// Starts the attempt on first input, ignores input if completed or already at prompt length,
@@ -89,6 +96,8 @@ private:
     AttemptState state_ = AttemptState::NotStarted;
     std::optional<TimePoint> startTime_;
     std::optional<TimePoint> endTime_;
+    std::optional<TimePoint> pauseStartTime_;
+    Clock::duration pausedDuration_{};
     std::size_t errorEvents_ = 0;
     std::size_t backspaceCount_ = 0;
 };

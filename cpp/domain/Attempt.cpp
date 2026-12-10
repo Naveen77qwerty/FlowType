@@ -107,8 +107,29 @@ bool Attempt::start(TimePoint now) {
     return true;
 }
 
+bool Attempt::pause(TimePoint now) {
+    if (state_ != AttemptState::InProgress) {
+        return false;
+    }
+    state_ = AttemptState::Paused;
+    pauseStartTime_ = now;
+    return true;
+}
+
+bool Attempt::resume(TimePoint now) {
+    if (state_ != AttemptState::Paused || !pauseStartTime_.has_value()) {
+        return false;
+    }
+    if (now > *pauseStartTime_) {
+        pausedDuration_ += now - *pauseStartTime_;
+    }
+    pauseStartTime_.reset();
+    state_ = AttemptState::InProgress;
+    return true;
+}
+
 bool Attempt::applyInput(char32_t codePoint, TimePoint now) {
-    if (state_ == AttemptState::Completed) {
+    if (state_ == AttemptState::Completed || state_ == AttemptState::Paused) {
         return false;
     }
     if (input_.size() >= prompt_.size()) {
@@ -159,6 +180,9 @@ bool Attempt::finish(TimePoint now) {
     if (state_ == AttemptState::NotStarted) {
         startTime_ = now;
     }
+    if (state_ == AttemptState::Paused && pauseStartTime_.has_value()) {
+        now = *pauseStartTime_;
+    }
     state_ = AttemptState::Completed;
     endTime_ = (startTime_.has_value() && now < *startTime_) ? *startTime_ : now;
     return true;
@@ -206,11 +230,19 @@ double Attempt::elapsedSeconds(TimePoint now) const noexcept {
     if (!startTime_.has_value()) {
         return 0.0;
     }
-    const TimePoint effectiveEnd = endTime_.has_value() ? *endTime_ : now;
+    const TimePoint effectiveEnd = endTime_.has_value()
+                                       ? *endTime_
+                                       : (state_ == AttemptState::Paused && pauseStartTime_.has_value()
+                                              ? *pauseStartTime_
+                                              : now);
     if (effectiveEnd <= *startTime_) {
         return 0.0;
     }
-    return std::chrono::duration<double>(effectiveEnd - *startTime_).count();
+    const Clock::duration activeDuration = effectiveEnd - *startTime_ - pausedDuration_;
+    if (activeDuration <= Clock::duration::zero()) {
+        return 0.0;
+    }
+    return std::chrono::duration<double>(activeDuration).count();
 }
 
 }  // namespace typing::domain

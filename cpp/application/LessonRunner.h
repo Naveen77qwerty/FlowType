@@ -1,0 +1,42 @@
+#pragma once
+
+#include "application/LessonRepository.h"
+
+#include <cstddef>
+#include <memory>
+#include <string_view>
+
+namespace typing::application {
+
+enum class ScreenTransition {
+    Advanced,
+    RetryRequired,
+    Completed,
+    NoActiveLesson,
+};
+
+/// Tracks selection and screen order for one lesson session without storing progress.
+class LessonRunner {
+public:
+    explicit LessonRunner(std::shared_ptr<const LessonRepository> repository);
+
+    [[nodiscard]] const std::vector<domain::Lesson>& availableLessons() const noexcept;
+    [[nodiscard]] const domain::Lesson* currentLesson() const noexcept;
+    [[nodiscard]] const domain::LessonScreen* currentScreen() const noexcept;
+    [[nodiscard]] std::size_t currentScreenIndex() const noexcept { return currentScreenIndex_; }
+    [[nodiscard]] int completedTypingScreens() const noexcept { return completedTypingScreens_; }
+    [[nodiscard]] bool isFinished() const noexcept { return finished_; }
+
+    [[nodiscard]] bool startLesson(std::string_view lessonId);
+    void returnToCourseList() noexcept;
+    [[nodiscard]] ScreenTransition completeCurrentScreen(double accuracyPercent = 100.0) noexcept;
+
+private:
+    std::shared_ptr<const LessonRepository> repository_;
+    const domain::Lesson* currentLesson_ = nullptr;
+    std::size_t currentScreenIndex_ = 0;
+    int completedTypingScreens_ = 0;
+    bool finished_ = false;
+};
+
+}  // namespace typing::application

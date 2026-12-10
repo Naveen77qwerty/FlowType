@@ -8,6 +8,7 @@ class QStackedWidget;
 
 namespace typing::ui {
 class PracticeView;
+class TeachingView;
 }
 
 class MainWindow final : public QMainWindow {
@@ -24,5 +25,6 @@ private:
     QStackedWidget *stack_ = nullptr;
     QWidget *homePage_ = nullptr;
     typing::ui::PracticeView *practiceView_ = nullptr;
+    typing::ui::TeachingView *teachingView_ = nullptr;
     QLabel *homeStatusLabel_ = nullptr;
 };

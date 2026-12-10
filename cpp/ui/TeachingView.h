@@ -1,0 +1,90 @@
+#pragma once
+
+#include "application/LessonRunner.h"
+
+#include <QWidget>
+
+#include <memory>
+#include <string>
+
+class QLabel;
+class QListWidget;
+class QPushButton;
+class QStackedWidget;
+
+namespace typing::ui {
+
+class LiveTypingWidget;
+
+/// Course selection and guided screen flow for Teaching mode.
+class TeachingView final : public QWidget {
+    Q_OBJECT
+
+public:
+    explicit TeachingView(
+        std::shared_ptr<const application::LessonRepository> lessonRepository,
+        QWidget *parent = nullptr);
+
+    [[nodiscard]] bool isCoursePageVisible() const;
+    [[nodiscard]] bool isLessonPageVisible() const;
+    [[nodiscard]] bool isCompletionPageVisible() const;
+    [[nodiscard]] QString screenInstructionText() const;
+    [[nodiscard]] QString fingerGuidanceText() const;
+    [[nodiscard]] LiveTypingWidget *typingWidget() const noexcept { return typingWidget_; }
+    [[nodiscard]] const application::LessonRunner &runner() const noexcept { return runner_; }
+
+public slots:
+    void startSelectedLesson();
+    void returnToCourseList();
+    void restartCurrentScreen();
+    void togglePause();
+
+signals:
+    void backRequested();
+
+private slots:
+    void updateSelectedLessonDetails();
+    void continueCurrentScreen();
+    void onTypingScreenCompleted();
+    void repeatCurrentLesson();
+
+private:
+    void buildCoursePage();
+    void buildLessonPage();
+    void buildCompletionPage();
+    void populateLessons();
+    void renderCurrentScreen();
+    void showCompletionPage();
+    [[nodiscard]] std::string selectedLessonId() const;
+
+    application::LessonRunner runner_;
+
+    QStackedWidget *pages_ = nullptr;
+    QWidget *coursePage_ = nullptr;
+    QWidget *lessonPage_ = nullptr;
+    QWidget *completionPage_ = nullptr;
+
+    QListWidget *lessonList_ = nullptr;
+    QLabel *courseDetailsLabel_ = nullptr;
+    QPushButton *startButton_ = nullptr;
+
+    QLabel *lessonTitleLabel_ = nullptr;
+    QLabel *screenProgressLabel_ = nullptr;
+    QLabel *lessonGuidanceLabel_ = nullptr;
+    QLabel *fingerGuidanceLabel_ = nullptr;
+    QLabel *screenInstructionLabel_ = nullptr;
+    QLabel *screenFeedbackLabel_ = nullptr;
+    QStackedWidget *screenContentStack_ = nullptr;
+    QLabel *instructionPanelLabel_ = nullptr;
+    QLabel *reflectionLabel_ = nullptr;
+    LiveTypingWidget *typingWidget_ = nullptr;
+    QPushButton *pauseButton_ = nullptr;
+    QPushButton *restartButton_ = nullptr;
+    QPushButton *continueButton_ = nullptr;
+
+    QLabel *completionTitleLabel_ = nullptr;
+    QLabel *completionReviewLabel_ = nullptr;
+    std::string completedLessonId_;
+};
+
+}  // namespace typing::ui

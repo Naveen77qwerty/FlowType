@@ -48,3 +48,35 @@ add_test(NAME practice_view_tests COMMAND practice_view_tests)
 set_tests_properties(practice_view_tests PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
+
+add_executable(teaching_view_tests
+    TeachingViewTest.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/ui/LiveTypingWidget.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/ui/LiveTypingWidget.h
+    ${CMAKE_SOURCE_DIR}/cpp/ui/TeachingView.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/ui/TeachingView.h
+)
+
+target_include_directories(teaching_view_tests
+    PRIVATE
+        ${CMAKE_SOURCE_DIR}/cpp
+)
+
+target_link_libraries(teaching_view_tests
+    PRIVATE
+        typing_application
+        typing_infrastructure
+        typing_domain
+        Qt6::Widgets
+        Qt6::Test
+)
+
+target_compile_definitions(teaching_view_tests
+    PRIVATE
+        TYPING_RESOURCES_DIR="${CMAKE_SOURCE_DIR}/resources"
+)
+
+add_test(NAME teaching_view_tests COMMAND teaching_view_tests)
+set_tests_properties(teaching_view_tests PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+)

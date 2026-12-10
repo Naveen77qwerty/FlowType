@@ -107,6 +107,25 @@ void testBackspaceAndErrorEventRetention() {
     assert(attempt.errorEvents() == 1);
 }
 
+void testPauseFreezesAttemptDurationAndInput() {
+    const auto t0 = Attempt::Clock::now();
+    Attempt attempt("ab");
+
+    assert(attempt.applyInput(U'a', t0));
+    assert(attempt.pause(t0 + 2s));
+    assert(attempt.state() == AttemptState::Paused);
+    assert(std::abs(attempt.elapsedSeconds(t0 + 9s) - 2.0) < 1e-6);
+    assert(!attempt.applyInput(U'b', t0 + 9s));
+    assert(attempt.typedLength() == 1);
+
+    assert(attempt.resume(t0 + 10s));
+    assert(attempt.state() == AttemptState::InProgress);
+    assert(std::abs(attempt.elapsedSeconds(t0 + 12s) - 4.0) < 1e-6);
+    assert(attempt.applyInput(U'b', t0 + 13s));
+    assert(attempt.state() == AttemptState::Completed);
+    assert(std::abs(attempt.elapsedSeconds(t0 + 20s) - 5.0) < 1e-6);
+}
+
 void testUnfinishedAttemptStoppedEarly() {
     const auto t0 = Attempt::Clock::now();
     const auto t1 = t0 + 4s;
@@ -199,6 +218,7 @@ int main() {
     testInitialUnstartedState();
     testInputLongerThanPromptIgnoredAndAutoCompletes();
     testBackspaceAndErrorEventRetention();
+    testPauseFreezesAttemptDurationAndInput();
     testUnfinishedAttemptStoppedEarly();
     testUtf8CodePointLength();
     testResultAndUserProfileInvariants();
