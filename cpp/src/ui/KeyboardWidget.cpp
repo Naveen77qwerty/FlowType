@@ -4,7 +4,9 @@
 #include "ui/Theme.h"
 
 #include <QFont>
+#include <QFontMetricsF>
 #include <QPainter>
+#include <QSizePolicy>
 #include <QPaintEvent>
 #include <QResizeEvent>
 #include <QTimer>
@@ -32,10 +34,11 @@ KeyboardWidget::KeyboardWidget(QWidget *parent) : QWidget(parent) {
     setFocusPolicy(Qt::NoFocus);
     setAccessibleName(QStringLiteral("On-screen keyboard"));
     setAccessibleDescription(QStringLiteral("Finger zones and the next target key."));
-    setMinimumHeight(120);
+    // The owning view decides whether the keyboard is shown at all; this is only the smallest readable size.
+    setMinimumHeight(112);
 }
 
-QSize KeyboardWidget::sizeHint() const { return {640, 230}; }
+QSize KeyboardWidget::sizeHint() const { return {640, 170}; }
 
 void KeyboardWidget::setLessonKeys(const std::vector<std::string>& keyIds) {
     lessonKeys_ = keyIds;
@@ -82,11 +85,6 @@ void KeyboardWidget::setHighContrast(bool enabled) {
     update();
 }
 
-void KeyboardWidget::resizeEvent(QResizeEvent *event) {
-    QWidget::resizeEvent(event);
-    setVisible(event->size().height() >= 230);
-}
-
 void KeyboardWidget::paintEvent(QPaintEvent *) {
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
@@ -126,10 +124,15 @@ void KeyboardWidget::paintEvent(QPaintEvent *) {
                             isTarget || (isFlashed && wrongFlash_) ? 2.0 : 1.0));
         painter.drawRoundedRect(rect, 5, 5);
         painter.setPen(isTarget ? (tokens.dark ? Qt::black : Qt::white) : tokens.keyText);
-        painter.setFont(keyFont);
-        const QString label = QString::fromStdString(key.label);
-        painter.drawText(rect, Qt::AlignCenter, isFlashed && wrongFlash_
-                            ? QStringLiteral("×") : label);
+        const QString label = isFlashed && wrongFlash_ ? QStringLiteral("×") : QString::fromStdString(key.label);
+        // Shrink the label until it fits the key, so "Tab" and "Enter" are never clipped.
+        QFont fitted = keyFont;
+        while (fitted.pointSizeF() > 5.0 &&
+               QFontMetricsF(fitted).horizontalAdvance(label) > rect.width() - 4.0) {
+            fitted.setPointSizeF(fitted.pointSizeF() - 0.5);
+        }
+        painter.setFont(fitted);
+        painter.drawText(rect, Qt::AlignCenter, label);
         if (isTarget && application::KeyboardLayout::usQwerty().needsShift(target_)) {
             painter.setFont(font());
             painter.drawText(rect.adjusted(0, -2, 0, -2), Qt::AlignTop | Qt::AlignHCenter,

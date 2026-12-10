@@ -21,11 +21,7 @@ SettingsView::SettingsView(
     : QWidget(parent),
       progressService_(std::move(progressService)) {
     setObjectName(QStringLiteral("settingsView"));
-    rootLayout_ = new QVBoxLayout(this);
-    rootLayout_->setContentsMargins(theme::metrics::pageMarginX, theme::metrics::pageMarginY,
-                                    theme::metrics::pageMarginX, theme::metrics::pageMarginY);
-    rootLayout_->setSpacing(theme::metrics::spacing);
-    auto *layout = rootLayout_;
+    auto *layout = theme::makeCenteredColumn(this);
     auto *header = new QHBoxLayout();
     auto *backButton = new QPushButton(QStringLiteral("Back"), this);
     backButton->setObjectName(QStringLiteral("settingsBackButton"));
@@ -103,12 +99,6 @@ SettingsView::SettingsView(
     connect(soundCheck, &QCheckBox::toggled, this, clearStatus);
     connect(backButton, &QPushButton::clicked, this, &SettingsView::backRequested);
     connect(saveButton, &QPushButton::clicked, this, &SettingsView::saveSettings);
-}
-
-void SettingsView::resizeEvent(QResizeEvent *event) {
-    QWidget::resizeEvent(event);
-    const int margin = theme::centeredMargin(width());
-    rootLayout_->setContentsMargins(margin, theme::metrics::pageMarginY, margin, theme::metrics::pageMarginY);
 }
 
 void SettingsView::saveSettings() {

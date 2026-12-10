@@ -16,7 +16,6 @@ class QTimer;
 class QPushButton;
 class QProgressBar;
 class QResizeEvent;
-class QVBoxLayout;
 class QStackedWidget;
 
 namespace typing::ui {
@@ -62,6 +61,7 @@ private slots:
     void repeatCurrentLesson();
 
 private:
+    void setKeyboardWanted(bool wanted);
     void buildCoursePage();
     void buildLessonPage();
     void buildCompletionPage();
@@ -73,7 +73,7 @@ private:
     void handleTargetKeyPress(class QKeyEvent *event);
     [[nodiscard]] std::string selectedLessonId() const;
 
-    QVBoxLayout *rootLayout_ = nullptr;
+    bool keyboardWanted_ = false;
     application::LessonRunner runner_;
     std::shared_ptr<application::ProgressService> progressService_;
 

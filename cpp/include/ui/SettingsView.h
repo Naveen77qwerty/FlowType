@@ -7,8 +7,6 @@
 #include <memory>
 
 class QLabel;
-class QResizeEvent;
-class QVBoxLayout;
 
 namespace typing::ui {
 
@@ -24,15 +22,11 @@ signals:
     void backRequested();
     void settingsSaved();
 
-protected:
-    void resizeEvent(QResizeEvent *event) override;
-
 private slots:
     void saveSettings();
 
 private:
     std::shared_ptr<application::ProgressService> progressService_;
-    QVBoxLayout *rootLayout_ = nullptr;
     QLabel *saveStatusLabel_ = nullptr;
 };
 

@@ -78,8 +78,8 @@ MainWindow::MainWindow(
       progressService_(std::move(progressService)),
       standardPalette_(QApplication::palette()) {
     setWindowTitle(QStringLiteral("FlowType"));
-    resize(960, 700);
-    setMinimumSize(720, 560);
+    resize(960, 780);
+    setMinimumSize(560, 440);  // pages scroll below their natural size
 
     stack_ = new QStackedWidget(this);
 

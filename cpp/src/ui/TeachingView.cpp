@@ -106,10 +106,7 @@ TeachingView::TeachingView(
     : QWidget(parent),
       runner_(std::move(lessonRepository)),
       progressService_(std::move(progressService)) {
-    rootLayout_ = new QVBoxLayout(this);
-    rootLayout_->setContentsMargins(theme::metrics::pageMarginX, theme::metrics::pageMarginY,
-                                    theme::metrics::pageMarginX, theme::metrics::pageMarginY);
-    auto *rootLayout = rootLayout_;
+    auto *rootLayout = theme::makeCenteredColumn(this);
     pages_ = new QStackedWidget(this);
     buildCoursePage();
     buildLessonPage();
@@ -264,7 +261,7 @@ void TeachingView::buildLessonPage() {
     connect(timedTestTimer_, &QTimer::timeout, this, &TeachingView::tickTimedTest);
     connect(freeResponseEdit_, &QPlainTextEdit::textChanged, this, &TeachingView::updateFreeResponseState);
     keyboardWidget_ = new KeyboardWidget(lessonPage_);
-    keyboardWidget_->setVisible(false);
+    setKeyboardWanted(false);
     keyboardGuidanceLabel_ = new QLabel(lessonPage_);
     keyboardGuidanceLabel_->setObjectName(QStringLiteral("lessonKeyboardGuidance"));
     keyboardGuidanceLabel_->setAlignment(Qt::AlignCenter);
@@ -648,7 +645,7 @@ void TeachingView::renderCurrentScreen() {
             if (!screen->targetKey.empty()) {
                 // Key-finding: the learner presses the named key to continue.
                 const char32_t target = characterForKeyId(screen->targetKey);
-                keyboardWidget_->setVisible(true);
+                setKeyboardWanted(true);
                 keyboardGuidanceLabel_->setVisible(true);
                 keyboardWidget_->setTarget(target);
                 const auto &layout = application::KeyboardLayout::usQwerty();
@@ -659,14 +656,14 @@ void TeachingView::renderCurrentScreen() {
                 continueButton_->setEnabled(false);
                 instructionPanelLabel_->setFocus(Qt::OtherFocusReason);
             } else {
-                keyboardWidget_->setVisible(false);
+                setKeyboardWanted(false);
                 keyboardGuidanceLabel_->setVisible(false);
                 keyboardWidget_->setTarget(0);
                 continueButton_->setFocus(Qt::OtherFocusReason);
             }
             break;
         case domain::LessonScreenKind::FreeResponse:
-            keyboardWidget_->setVisible(false);
+            setKeyboardWanted(false);
             keyboardGuidanceLabel_->setVisible(false);
             keyboardWidget_->setTarget(0);
             screenInstructionLabel_->setVisible(true);
@@ -684,7 +681,7 @@ void TeachingView::renderCurrentScreen() {
                 timerLabel_->setVisible(true);
                 timedTestTimer_->start();
             }
-            keyboardWidget_->setVisible(true);
+            setKeyboardWanted(true);
             keyboardGuidanceLabel_->setVisible(true);
             screenInstructionLabel_->setVisible(true);
             screenContentStack_->setCurrentWidget(typingWidget_);
@@ -695,7 +692,7 @@ void TeachingView::renderCurrentScreen() {
             continueButton_->setEnabled(false);
             break;
         case domain::LessonScreenKind::Reflection:
-            keyboardWidget_->setVisible(false);
+            setKeyboardWanted(false);
             keyboardGuidanceLabel_->setVisible(false);
             keyboardWidget_->setTarget(0);
             screenInstructionLabel_->setVisible(false);
@@ -786,10 +783,15 @@ void TeachingView::updateFreeResponseState() {
                                  : QStringLiteral("Next screen"));
 }
 
+void TeachingView::setKeyboardWanted(bool wanted) {
+    keyboardWanted_ = wanted;
+    // The view owns keyboard visibility: show it only when there is room for readable keys.
+    keyboardWidget_->setVisible(wanted && height() >= theme::metrics::keyboardMinViewHeight);
+}
+
 void TeachingView::resizeEvent(QResizeEvent *event) {
     QWidget::resizeEvent(event);
-    const int margin = theme::centeredMargin(width());
-    rootLayout_->setContentsMargins(margin, theme::metrics::pageMarginY, margin, theme::metrics::pageMarginY);
+    keyboardWidget_->setVisible(keyboardWanted_ && height() >= theme::metrics::keyboardMinViewHeight);
 }
 
 bool TeachingView::eventFilter(QObject *watched, QEvent *event) {

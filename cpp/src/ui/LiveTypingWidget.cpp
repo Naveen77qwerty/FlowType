@@ -1,4 +1,5 @@
 #include "ui/LiveTypingWidget.h"
+#include "ui/Theme.h"
 
 #include <QFocusEvent>
 #include <QApplication>
@@ -59,7 +60,7 @@ LiveTypingWidget::LiveTypingWidget(QWidget *parent)
     promptDisplay_->setTextInteractionFlags(Qt::NoTextInteraction);
     promptDisplay_->setFocusPolicy(Qt::NoFocus);
     promptDisplay_->setWordWrapMode(QTextOption::WordWrap);
-    promptDisplay_->setMinimumHeight(160);
+    promptDisplay_->setMinimumHeight(promptDisplay_->fontMetrics().lineSpacing() * 3 + 32);
     promptDisplay_->setFrameStyle(QFrame::StyledPanel | QFrame::Plain);
 
     QFont monoFont = promptDisplay_->font();
@@ -352,17 +353,17 @@ void LiveTypingWidget::renderPrompt() {
         return;
     }
     const QPalette pal = palette();
-    const bool isDark = pal.color(QPalette::Window).lightness() < 128;
+    const auto tokens = theme::fromPalette(pal, highContrast_);
 
-    const QColor correctFg = highContrast_ ? Qt::white
-                                           : (isDark ? QColor(125, 226, 150) : QColor(17, 110, 47));
-    const QColor incorrectFg = highContrast_ ? Qt::yellow
-                                             : (isDark ? QColor(255, 138, 138) : QColor(175, 25, 25));
-    const QColor incorrectBg = highContrast_ ? QColor(55, 55, 0)
-                                             : (isDark ? QColor(90, 28, 28) : QColor(255, 224, 224));
+    const QColor correctFg = tokens.correct;
+    const QColor incorrectFg = tokens.incorrect;
+    const QColor incorrectBg = tokens.incorrectBackground;
     const QColor currentFg = pal.color(QPalette::HighlightedText);
     const QColor currentBg = pal.color(QPalette::Highlight);
-    const QColor pendingFg = isDark ? QColor(175, 182, 194) : QColor(95, 102, 114);
+    const QColor pendingFg = tokens.pending;
+
+    // Keep room for about three lines at the current text size instead of a fixed 160 px.
+    promptDisplay_->setMinimumHeight(promptDisplay_->fontMetrics().lineSpacing() * 3 + 32);
 
     // Enter and Tab are shown as visible symbols; both are one UTF-16 unit, so offsets still line up.
     QString displayText = currentPrompt_;

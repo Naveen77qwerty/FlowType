@@ -50,11 +50,7 @@ PracticeView::PracticeView(
       lessonRepository_(std::move(lessonRepository)),
       adaptiveGenerator_(std::make_unique<application::AdaptivePracticeGenerator>(
           contentRepository_)) {
-    rootLayout_ = new QVBoxLayout(this);
-    rootLayout_->setContentsMargins(theme::metrics::pageMarginX, theme::metrics::pageMarginY,
-                                    theme::metrics::pageMarginX, theme::metrics::pageMarginY);
-    rootLayout_->setSpacing(theme::metrics::spacing);
-    auto *rootLayout = rootLayout_;
+    auto *rootLayout = theme::makeCenteredColumn(this);
 
     auto *topBar = new QHBoxLayout();
     backButton_ = new QPushButton(QStringLiteral("Back"), this);
@@ -105,7 +101,7 @@ PracticeView::PracticeView(
     promptMetaLabel_ = new QLabel(this);
 
     adaptiveDrillBox_ = new QGroupBox(QStringLiteral("Personalized practice"), this);
-    adaptiveDrillBox_->setStyleSheet(theme::groupBoxStyleSheet());
+    adaptiveDrillBox_->setStyleSheet(theme::compactGroupBoxStyleSheet());
     auto *adaptiveLayout = new QHBoxLayout(adaptiveDrillBox_);
     adaptiveDrillLabel_ = new QLabel(
         QStringLiteral("Use saved typing results to find a short focused drill."), adaptiveDrillBox_);
@@ -430,8 +426,7 @@ void PracticeView::restartPrompt() {
 
 void PracticeView::resizeEvent(QResizeEvent *event) {
     QWidget::resizeEvent(event);
-    const int margin = theme::centeredMargin(width());
-    rootLayout_->setContentsMargins(margin, theme::metrics::pageMarginY, margin, theme::metrics::pageMarginY);
+    keyboardWidget_->setVisible(height() >= theme::metrics::practiceKeyboardMinViewHeight);
 }
 
 void PracticeView::hideEvent(QHideEvent *event) {
