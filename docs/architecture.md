@@ -28,22 +28,28 @@ Typing-Speed-Tester/
 ├── CMakeLists.txt
 ├── cpp/
 │   ├── CMakeLists.txt
-│   ├── app/                  # executable setup and app wiring
-│   ├── domain/               # Attempt, TestResult, per-key summaries, LessonProgress
-│   ├── application/          # use cases, key analysis, and ports/interfaces
-│   ├── infrastructure/      # JSON files, clocks, content repositories
-│   └── ui/                   # Qt windows, widgets, view models/controllers
+│   ├── include/               # public .h files, grouped by component
+│   │   ├── domain/
+│   │   ├── application/
+│   │   ├── infrastructure/
+│   │   └── ui/
+│   └── src/                   # .cpp implementations, grouped to match include/
+│       ├── app/
+│       ├── domain/
+│       ├── application/
+│       ├── infrastructure/
+│       └── ui/
 ├── resources/
 │   ├── lessons/              # original course data
 │   └── practice/             # original passage data
 ├── tests/
 │   ├── domain/
-│   └── application/
-├── docs/
-└── src/                      # legacy Java kept during migration
+│   ├── application/
+│   └── ui/
+└── docs/
 ```
 
-Add or adjust folders as real features require them; do not pre-build a generic plugin framework. The existing `src/` is Java, so new C++ code belongs in `cpp/` until migration is complete.
+The working tree contains the C++ application only; the earlier Java and terminal prototypes have been removed. Add or adjust folders as real features require them; do not pre-build a generic plugin framework.
 
 ## Dependency direction
 

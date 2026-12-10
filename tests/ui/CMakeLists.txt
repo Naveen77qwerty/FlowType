@@ -2,13 +2,13 @@ find_package(Qt6 REQUIRED COMPONENTS Widgets Test)
 
 add_executable(live_typing_widget_tests
     LiveTypingWidgetTest.cpp
-    ${CMAKE_SOURCE_DIR}/cpp/ui/LiveTypingWidget.cpp
-    ${CMAKE_SOURCE_DIR}/cpp/ui/LiveTypingWidget.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/LiveTypingWidget.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/LiveTypingWidget.h
 )
 
 target_include_directories(live_typing_widget_tests
     PRIVATE
-        ${CMAKE_SOURCE_DIR}/cpp
+        ${CMAKE_SOURCE_DIR}/cpp/include
 )
 
 target_link_libraries(live_typing_widget_tests
@@ -25,15 +25,15 @@ set_tests_properties(live_typing_widget_tests PROPERTIES
 
 add_executable(practice_view_tests
     PracticeViewTest.cpp
-    ${CMAKE_SOURCE_DIR}/cpp/ui/LiveTypingWidget.cpp
-    ${CMAKE_SOURCE_DIR}/cpp/ui/LiveTypingWidget.h
-    ${CMAKE_SOURCE_DIR}/cpp/ui/PracticeView.cpp
-    ${CMAKE_SOURCE_DIR}/cpp/ui/PracticeView.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/LiveTypingWidget.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/LiveTypingWidget.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/PracticeView.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/PracticeView.h
 )
 
 target_include_directories(practice_view_tests
     PRIVATE
-        ${CMAKE_SOURCE_DIR}/cpp
+        ${CMAKE_SOURCE_DIR}/cpp/include
 )
 
 target_link_libraries(practice_view_tests
@@ -51,15 +51,15 @@ set_tests_properties(practice_view_tests PROPERTIES
 
 add_executable(teaching_view_tests
     TeachingViewTest.cpp
-    ${CMAKE_SOURCE_DIR}/cpp/ui/LiveTypingWidget.cpp
-    ${CMAKE_SOURCE_DIR}/cpp/ui/LiveTypingWidget.h
-    ${CMAKE_SOURCE_DIR}/cpp/ui/TeachingView.cpp
-    ${CMAKE_SOURCE_DIR}/cpp/ui/TeachingView.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/LiveTypingWidget.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/LiveTypingWidget.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/TeachingView.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/TeachingView.h
 )
 
 target_include_directories(teaching_view_tests
     PRIVATE
-        ${CMAKE_SOURCE_DIR}/cpp
+        ${CMAKE_SOURCE_DIR}/cpp/include
 )
 
 target_link_libraries(teaching_view_tests
@@ -83,13 +83,13 @@ set_tests_properties(teaching_view_tests PROPERTIES
 
 add_executable(settings_view_tests
     SettingsViewTest.cpp
-    ${CMAKE_SOURCE_DIR}/cpp/ui/SettingsView.cpp
-    ${CMAKE_SOURCE_DIR}/cpp/ui/SettingsView.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/SettingsView.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/SettingsView.h
 )
 
 target_include_directories(settings_view_tests
     PRIVATE
-        ${CMAKE_SOURCE_DIR}/cpp
+        ${CMAKE_SOURCE_DIR}/cpp/include
 )
 
 target_link_libraries(settings_view_tests
@@ -108,21 +108,21 @@ set_tests_properties(settings_view_tests PROPERTIES
 
 add_executable(main_window_accessibility_tests
     MainWindowAccessibilityTest.cpp
-    ${CMAKE_SOURCE_DIR}/cpp/ui/MainWindow.cpp
-    ${CMAKE_SOURCE_DIR}/cpp/ui/MainWindow.h
-    ${CMAKE_SOURCE_DIR}/cpp/ui/PracticeView.cpp
-    ${CMAKE_SOURCE_DIR}/cpp/ui/PracticeView.h
-    ${CMAKE_SOURCE_DIR}/cpp/ui/TeachingView.cpp
-    ${CMAKE_SOURCE_DIR}/cpp/ui/TeachingView.h
-    ${CMAKE_SOURCE_DIR}/cpp/ui/LiveTypingWidget.cpp
-    ${CMAKE_SOURCE_DIR}/cpp/ui/LiveTypingWidget.h
-    ${CMAKE_SOURCE_DIR}/cpp/ui/SettingsView.cpp
-    ${CMAKE_SOURCE_DIR}/cpp/ui/SettingsView.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/MainWindow.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/MainWindow.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/PracticeView.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/PracticeView.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/TeachingView.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/TeachingView.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/LiveTypingWidget.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/LiveTypingWidget.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/SettingsView.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/SettingsView.h
 )
 
 target_include_directories(main_window_accessibility_tests
     PRIVATE
-        ${CMAKE_SOURCE_DIR}/cpp
+        ${CMAKE_SOURCE_DIR}/cpp/include
 )
 
 target_compile_definitions(main_window_accessibility_tests
