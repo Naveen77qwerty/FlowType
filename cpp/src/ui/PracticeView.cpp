@@ -19,7 +19,6 @@
 #include <QMessageBox>
 #include <QSignalBlocker>
 #include <QTimer>
-#include <QToolButton>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -57,13 +56,13 @@ PracticeView::PracticeView(
     auto *rootLayout = theme::makeCenteredColumn(this);
 
     auto *topBar = new QHBoxLayout();
+    topBar->setSpacing(theme::metrics::headerSpacing);
     backButton_ = new QPushButton(QStringLiteral("Back"), this);
     backButton_->setObjectName(QStringLiteral("practiceBackButton"));
     auto *heading = new QLabel(QStringLiteral("Practice"), this);
     theme::setTextRole(heading, theme::TextRole::Heading);
 
     topBar->addWidget(backButton_);
-    topBar->addSpacing(12);
     topBar->addWidget(heading);
     topBar->addStretch();
     // The prompt actions sit in the header, where there is room; the filter row below holds only the filters.
@@ -96,12 +95,8 @@ PracticeView::PracticeView(
     difficultyCombo_->addItem(QStringLiteral("Hard"), static_cast<int>(domain::PracticeDifficulty::Hard));
     filterBar->addWidget(difficultyCombo_);
 
-    adaptiveToggleButton_ = new QToolButton(this);
-    adaptiveToggleButton_->setText(QStringLiteral("Personalized practice"));
-    adaptiveToggleButton_->setAccessibleName(QStringLiteral("Show or hide personalized practice options"));
+    adaptiveToggleButton_ = new QPushButton(QStringLiteral("Show personalized practice"), this);
     adaptiveToggleButton_->setCheckable(true);
-    adaptiveToggleButton_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    adaptiveToggleButton_->setArrowType(Qt::RightArrow);
 
     filterBar->addStretch();
 
@@ -128,6 +123,7 @@ PracticeView::PracticeView(
     adaptiveRecommendButton_->setObjectName(QStringLiteral("adaptiveRecommendButton"));
     adaptiveStartButton_ = new QPushButton(QStringLiteral("Start drill"), adaptiveDrillBox_);
     adaptiveStartButton_->setObjectName(QStringLiteral("adaptiveStartButton"));
+    theme::setPrimary(adaptiveStartButton_);
     adaptiveDismissButton_ = new QPushButton(QStringLiteral("Dismiss"), adaptiveDrillBox_);
     adaptiveDismissButton_->setObjectName(QStringLiteral("adaptiveDismissButton"));
     adaptiveStartButton_->setVisible(false);
@@ -233,9 +229,10 @@ PracticeView::PracticeView(
     connect(clearHistoryButton_, &QPushButton::clicked, this, &PracticeView::onClearHistoryClicked);
     connect(categoryCombo_, &QComboBox::currentIndexChanged, this, &PracticeView::onCategoryChanged);
     connect(difficultyCombo_, &QComboBox::currentIndexChanged, this, &PracticeView::onDifficultyChanged);
-    connect(adaptiveToggleButton_, &QToolButton::toggled, this, [this](bool expanded) {
+    connect(adaptiveToggleButton_, &QPushButton::toggled, this, [this](bool expanded) {
         adaptiveDrillBox_->setVisible(expanded);
-        adaptiveToggleButton_->setArrowType(expanded ? Qt::DownArrow : Qt::RightArrow);
+        adaptiveToggleButton_->setText(expanded ? QStringLiteral("Hide personalized practice")
+                                                : QStringLiteral("Show personalized practice"));
     });
 
     connect(typingWidget_, &LiveTypingWidget::attemptUpdated, this, &PracticeView::onAttemptUpdated);

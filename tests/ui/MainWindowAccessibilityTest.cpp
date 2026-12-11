@@ -14,9 +14,52 @@
 #include <QPalette>
 #include <QPushButton>
 #include <QTest>
+#include <QToolButton>
 
+#include <algorithm>
 #include <cassert>
+#include <cstdio>
 #include <memory>
+
+namespace {
+
+/// One button look everywhere: every visible push button on a page is the same height, and there are no other kinds
+/// of clickable button (a tool button would not carry the shared style).
+void assertButtonsConsistent(MainWindow &window, const char *page) {
+    QApplication::processEvents();
+    int smallest = 100000;
+    int tallest = 0;
+    QString shortest;
+    QString tallestText;
+    for (auto *button : window.findChildren<QPushButton *>()) {
+        if (!button->isVisible()) {
+            continue;
+        }
+        if (button->height() < smallest) {
+            smallest = button->height();
+            shortest = button->text();
+        }
+        if (button->height() > tallest) {
+            tallest = button->height();
+            tallestText = button->text();
+        }
+    }
+    bool ok = tallest - smallest <= 1;
+    if (!ok) {
+        std::fprintf(stderr, "%s: buttons differ in height: '%s' is %dpx, '%s' is %dpx\n", page,
+                     shortest.toLocal8Bit().constData(), smallest, tallestText.toLocal8Bit().constData(), tallest);
+    }
+    for (auto *toolButton : window.findChildren<QToolButton *>()) {
+        if (toolButton->isVisible()) {
+            std::fprintf(stderr, "%s: '%s' is a QToolButton, not a push button\n", page,
+                         toolButton->text().toLocal8Bit().constData());
+            ok = false;
+        }
+    }
+    assert(ok);
+}
+
+}  // namespace
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
@@ -30,12 +73,14 @@ int main(int argc, char *argv[]) {
     auto *teachingButton = window.findChild<QPushButton *>(QStringLiteral("homeTeachingButton"));
     auto *settingsButton = window.findChild<QPushButton *>(QStringLiteral("homeSettingsButton"));
     assert(practiceButton != nullptr && teachingButton != nullptr && settingsButton != nullptr);
+    assertButtonsConsistent(window, "home");
 
     QTest::keyClick(&window, Qt::Key_P);
     QTest::keyClick(&window, Qt::Key_Return);
     QApplication::processEvents();
     auto *practice = window.findChild<typing::ui::PracticeView *>();
     assert(practice != nullptr && practice->isVisible());
+    assertButtonsConsistent(window, "practice");
 
     auto *retryButton = practice->findChild<QPushButton *>(QStringLiteral("summaryRetryButton"));
     assert(retryButton != nullptr && retryButton->focusPolicy() != Qt::NoFocus);
@@ -57,6 +102,7 @@ int main(int argc, char *argv[]) {
     auto *lessonList = teaching->findChild<QListWidget *>(QStringLiteral("lessonList"));
     auto *lessonStart = teaching->findChild<QPushButton *>(QStringLiteral("lessonStartButton"));
     assert(lessonList != nullptr && lessonStart != nullptr && lessonList->hasFocus());
+    assertButtonsConsistent(window, "lessons");
     QTest::keyClick(lessonList, Qt::Key_Tab);
     assert(lessonStart->hasFocus());
     QTest::keyClick(lessonStart, Qt::Key_Space);
@@ -64,6 +110,7 @@ int main(int argc, char *argv[]) {
     auto *continueButton = teaching->findChild<QPushButton *>(QStringLiteral("lessonContinueButton"));
     // Every lesson opens on a welcome screen: Continue is ready and holds the focus.
     assert(continueButton != nullptr && continueButton->isEnabled());
+    assertButtonsConsistent(window, "lesson");
     assert(continueButton->hasFocus());
 
     QTest::keyClick(&window, Qt::Key_Escape);
@@ -74,6 +121,7 @@ int main(int argc, char *argv[]) {
     QApplication::processEvents();
     auto *settings = window.findChild<typing::ui::SettingsView *>();
     assert(settings != nullptr && settings->isVisible());
+    assertButtonsConsistent(window, "settings");
 
     auto *scale = settings->findChild<QComboBox *>(QStringLiteral("textScaleCombo"));
     auto *save = settings->findChild<QPushButton *>(QStringLiteral("saveSettingsButton"));

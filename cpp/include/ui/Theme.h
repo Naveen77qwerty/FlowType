@@ -25,6 +25,8 @@ inline constexpr int pageMarginY = 12;
 inline constexpr int spacing = 12;
 inline constexpr int cardRadius = 14;
 inline constexpr int smallRadius = 10;
+/// Space between the Back button and the page heading (and between buttons in a page header).
+inline constexpr int headerSpacing = 12;
 /// Below this view height the on-screen keyboard is hidden; the "Next:" guidance line still names the key.
 inline constexpr int keyboardMinViewHeight = 640;
 /// Practice stacks filters, metrics and a summary above the passage, so it needs more room before showing the keyboard.
@@ -107,7 +109,7 @@ inline QString cardStyleSheet(const QString& selector, int padding = 14, int rad
 inline QString focusButtonStyleSheet() {
     return QStringLiteral(
         "QPushButton { background: palette(button); color: palette(button-text); border: 2px solid palette(mid); "
-        "border-radius: 8px; padding: 6px 14px; }"
+        "border-radius: 8px; padding: 6px 14px; min-height: 28px; }"
         "QPushButton[primary=\"true\"] { border-color: palette(highlight); font-weight: bold; }"
         "QPushButton:hover { border-color: palette(highlight); }"
         "QPushButton:focus { border: 2px solid palette(highlight); background: palette(highlight); "

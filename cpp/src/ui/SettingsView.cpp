@@ -24,6 +24,7 @@ SettingsView::SettingsView(
     setObjectName(QStringLiteral("settingsView"));
     auto *layout = theme::makeCenteredColumn(this);
     auto *header = new QHBoxLayout();
+    header->setSpacing(theme::metrics::headerSpacing);
     auto *backButton = new QPushButton(QStringLiteral("Back"), this);
     backButton->setObjectName(QStringLiteral("settingsBackButton"));
     backButton->setAccessibleName(QStringLiteral("Back to modes from settings"));

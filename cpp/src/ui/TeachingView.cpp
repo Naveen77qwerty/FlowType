@@ -182,6 +182,7 @@ void TeachingView::buildCoursePage() {
     auto *layout = theme::centerInside(coursePage_);
 
     auto *topBar = new QHBoxLayout();
+    topBar->setSpacing(theme::metrics::headerSpacing);
     auto *backButton = new QPushButton(QStringLiteral("Back"), coursePage_);
     backButton->setObjectName(QStringLiteral("teachingBackButton"));
     backButton->setAccessibleName(QStringLiteral("Back to modes from Lessons"));
@@ -228,6 +229,7 @@ void TeachingView::buildLessonPage() {
     auto *layout = new QVBoxLayout(lessonPage_);
 
     auto *topBar = new QHBoxLayout();
+    topBar->setSpacing(theme::metrics::headerSpacing);
     auto *backButton = new QPushButton(QStringLiteral("Back"), lessonPage_);
     backButton->setObjectName(QStringLiteral("backToCourseListButton"));
     backButton->setAccessibleName(QStringLiteral("Back to lessons"));

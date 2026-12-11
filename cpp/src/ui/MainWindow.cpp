@@ -161,7 +161,6 @@ MainWindow::MainWindow(
     practiceLayout->addWidget(practiceShortcut);
     auto *practiceButton = new QPushButton(QStringLiteral("Start practice"), practiceBox);
     typing::ui::theme::setPrimary(practiceButton);
-    practiceButton->setMinimumHeight(44);
     practiceButton->setObjectName(QStringLiteral("homePracticeButton"));
     practiceButton->setAccessibleName(QStringLiteral("Start practice. Press P to select it, then Enter"));
     practiceLayout->addWidget(practiceButton);
@@ -184,7 +183,6 @@ MainWindow::MainWindow(
     teachingLayout->addWidget(teachingShortcut);
     auto *teachingButton = new QPushButton(QStringLiteral("Start lessons"), teachingBox);
     typing::ui::theme::setPrimary(teachingButton);
-    teachingButton->setMinimumHeight(44);
     teachingButton->setObjectName(QStringLiteral("homeTeachingButton"));
     teachingButton->setAccessibleName(QStringLiteral("Start lessons. Press L to select it, then Enter"));
     teachingLayout->addWidget(teachingButton);
@@ -271,9 +269,6 @@ MainWindow::MainWindow(
 
     // Home page keys: P, L and S highlight a choice, Enter opens the highlighted one (as on every page). These are plain letters, so
     // they are only enabled while the home page is showing; everywhere else the letters belong to typing.
-    for (QPushButton *button : {practiceButton, teachingButton, settingsButton}) {
-        button->setStyleSheet(typing::ui::theme::focusButtonStyleSheet());
-    }
     std::vector<QShortcut *> homeShortcuts;
     const auto addSelectShortcut = [this, &homeShortcuts](Qt::Key key, QPushButton *button) {
         auto *shortcut = new QShortcut(QKeySequence(key), this);
