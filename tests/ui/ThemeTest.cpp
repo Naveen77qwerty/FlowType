@@ -135,7 +135,7 @@ void testTokensKeepTextReadable() {
 }
 
 void testStyleSheetsNeverFixTextSize() {
-    const QString sheets[] = {theme::cardStyleSheet(QStringLiteral("QLabel")), theme::groupBoxStyleSheet(), theme::scrollBarStyleSheet(),
+    const QString sheets[] = {theme::cardStyleSheet(QStringLiteral("QLabel")), theme::groupBoxStyleSheet(), theme::scrollBarStyleSheet(), theme::comboBoxStyleSheet(QPalette()),
                               theme::compactGroupBoxStyleSheet(), theme::progressLineStyleSheet()};
     for (const QString &sheet : sheets) {
         assert(!sheet.contains(QStringLiteral("font-size")));

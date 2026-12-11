@@ -2,7 +2,13 @@
 
 #include <QPushButton>
 #include <QColor>
+#include <QDir>
+#include <QFile>
 #include <QFont>
+#include <QImage>
+#include <QPainter>
+#include <QPen>
+#include <QPolygonF>
 #include <QHBoxLayout>
 #include <QPalette>
 #include <QScrollArea>
@@ -115,6 +121,49 @@ inline QString focusButtonStyleSheet() {
         "QPushButton:focus { border: 2px solid palette(highlight); background: palette(highlight); "
         "color: palette(highlighted-text); outline: none; }"
         "QPushButton:disabled { border-style: dashed; border-color: palette(mid); color: palette(mid); }");
+}
+
+/// Selection menus (combo boxes) in the same look as the push buttons: the same height, border, radius and padding, a
+/// highlighted border while open or hovered, and a drop-down list in the card look. Applied with the button look.
+/// A small drop-down chevron in `color`, saved once as an image file the style sheet can point at (a style sheet can
+/// only draw an arrow from an image). Returns its path, forward slashes, or an empty string if it could not be written.
+inline QString comboArrowImage(const QColor& color) {
+    const QString directory = QDir::tempPath() + QStringLiteral("/flowtype-menu-arrows");
+    QDir().mkpath(directory);
+    const QString path = QStringLiteral("%1/arrow-%2.png").arg(directory, color.name().mid(1));
+    if (!QFile::exists(path)) {
+        QImage image(24, 24, QImage::Format_ARGB32);
+        image.fill(Qt::transparent);
+        QPainter painter(&image);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(QPen(color, 2.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        painter.drawPolyline(QPolygonF({QPointF(6.5, 9.0), QPointF(12.0, 15.0), QPointF(17.5, 9.0)}));
+        painter.end();
+        if (!image.save(path)) {
+            return {};
+        }
+    }
+    return path;
+}
+
+inline QString comboBoxStyleSheet(const QPalette& palette) {
+    const QString rest = comboArrowImage(palette.color(QPalette::ButtonText));
+    const QString focused = comboArrowImage(palette.color(QPalette::HighlightedText));
+    return QStringLiteral(
+        "QComboBox { background: palette(button); color: palette(button-text); border: 2px solid palette(mid); "
+        "border-radius: 8px; padding: 6px 14px; min-height: 28px; }"
+        "QComboBox:hover, QComboBox:on { border-color: palette(highlight); }"
+        "QComboBox:focus { border: 2px solid palette(highlight); background: palette(highlight); "
+        "color: palette(highlighted-text); }"
+        "QComboBox QAbstractItemView { background: palette(base); color: palette(text); "
+        "border: 2px solid palette(mid); border-radius: 8px; padding: 4px; outline: none; "
+        "selection-background-color: palette(highlight); selection-color: palette(highlighted-text); }"
+        "QComboBox QAbstractItemView::item { min-height: 28px; padding: 2px 8px; }"
+        "QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: center right; width: 30px; "
+        "border: none; background: transparent; }"
+        "QComboBox::down-arrow { image: url(%1); width: 18px; height: 18px; }"
+        "QComboBox::down-arrow:focus { image: url(%2); }")
+        .arg(rest, focused);
 }
 
 /// Slim scroll bars: a thin rounded handle on a clear track, no arrow buttons. The handle lightens on hover and takes

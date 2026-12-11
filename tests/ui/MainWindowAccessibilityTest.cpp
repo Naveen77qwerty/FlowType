@@ -18,6 +18,9 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStyle>
+#include <QFile>
+#include <QRegularExpression>
+#include <QStackedWidget>
 #include <QTest>
 #include <QToolButton>
 
@@ -26,28 +29,38 @@
 #include <cassert>
 #include <cstdio>
 #include <memory>
+#include <utility>
+#include <vector>
 
 namespace {
 
-/// One button look everywhere: every visible push button on a page is the same height, and there are no other kinds
-/// of clickable button (a tool button would not carry the shared style).
+/// One control look everywhere: every visible push button and every visible selection menu (combo box) on a page is the
+/// same height, and there are no other kinds of clickable button (a tool button would not carry the shared style).
 void assertButtonsConsistent(MainWindow &window, const char *page) {
     QApplication::processEvents();
     int smallest = 100000;
     int tallest = 0;
     QString shortest;
     QString tallestText;
+    std::vector<std::pair<QString, int>> controls;
     for (auto *button : window.findChildren<QPushButton *>()) {
-        if (!button->isVisible()) {
-            continue;
+        if (button->isVisible()) {
+            controls.emplace_back(button->text(), button->height());
         }
-        if (button->height() < smallest) {
-            smallest = button->height();
-            shortest = button->text();
+    }
+    for (auto *combo : window.findChildren<QComboBox *>()) {
+        if (combo->isVisible()) {
+            controls.emplace_back(QStringLiteral("menu '%1'").arg(combo->accessibleName()), combo->height());
         }
-        if (button->height() > tallest) {
-            tallest = button->height();
-            tallestText = button->text();
+    }
+    for (const auto &[name, height] : controls) {
+        if (height < smallest) {
+            smallest = height;
+            shortest = name;
+        }
+        if (height > tallest) {
+            tallest = height;
+            tallestText = name;
         }
     }
     bool ok = tallest - smallest <= 1;
@@ -75,6 +88,31 @@ int colouredPixels(const QImage &image) {
         }
     }
     return count;
+}
+
+/// A selection menu looks like the buttons: a flat face with a drawn arrow at its right end, and no separate
+/// drop-down box (the default style puts a bevelled box there).
+void assertMenuLooksLikeAButton(QComboBox *combo, const char *what) {
+    QApplication::processEvents();
+    const QImage image = combo->grab().toImage();
+    const int w = image.width();
+    const QRgb face = image.pixel(w - 20, 6);  // face colour, above where the text and the arrow are
+    int arrowPixels = 0;
+    for (int y = 14; y < 30; ++y) {
+        for (int x = w - 30; x < w - 8; ++x) {
+            arrowPixels += image.pixel(x, y) != face ? 1 : 0;
+        }
+    }
+    // The default style's drop-down box covers the right end of the face from top to bottom; here it is all one face.
+    int dividerPixels = 0;
+    for (int x = w - 14; x < w - 6; ++x) {
+        dividerPixels += (image.pixel(x, 8) != face ? 1 : 0) + (image.pixel(x, image.height() - 9) != face ? 1 : 0);
+    }
+    if (arrowPixels < 8 || dividerPixels > 0) {
+        std::fprintf(stderr, "%s: arrow pixels %d (need some), divider pixels %d (need none)\n", what, arrowPixels,
+                     dividerPixels);
+    }
+    assert(arrowPixels >= 8 && dividerPixels == 0);
 }
 
 /// The chosen look reaches every painted widget: monochrome turns the whole palette grey, a finger accent colours
@@ -285,6 +323,23 @@ int main(int argc, char *argv[]) {
     auto *scale = settings->findChild<QComboBox *>(QStringLiteral("textScaleCombo"));
     auto *save = settings->findChild<QPushButton *>(QStringLiteral("saveSettingsButton"));
     auto *settingsBack = settings->findChild<QPushButton *>(QStringLiteral("settingsBackButton"));
+    // The menu arrow is a drawn image the stylesheet points at (one for the resting face, one for the focused face).
+    {
+        const QString sheet = window.findChild<QStackedWidget *>()->styleSheet();
+        const QRegularExpression arrow(QStringLiteral("down-arrow(?::focus)?\\s*\\{\\s*image:\\s*url\\(([^)]+)\\)"));
+        auto matches = arrow.globalMatch(sheet);
+        int found = 0;
+        while (matches.hasNext()) {
+            assert(QFile::exists(matches.next().captured(1)));
+            ++found;
+        }
+        assert(found == 2);
+    }
+    assertMenuLooksLikeAButton(scale, "settings: text size menu");
+    assertMenuLooksLikeAButton(settings->findChild<QComboBox *>(QStringLiteral("colorSchemeCombo")), "settings: color scheme menu");
+    scale->setFocus();
+    assertMenuLooksLikeAButton(scale, "settings: focused menu");  // the arrow stays visible on the highlighted face
+    settingsBack->setFocus();
     auto *visual = settings->findChild<QCheckBox *>(QStringLiteral("visualFeedbackCheck"));
     auto *sound = settings->findChild<QCheckBox *>(QStringLiteral("soundFeedbackCheck"));
     assert(scale != nullptr && save != nullptr && settingsBack != nullptr);

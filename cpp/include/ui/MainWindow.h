@@ -36,6 +36,7 @@ protected:
 
 private:
     void applyPreferences();
+    void applyControlStyles(const QPalette &palette);
     void showHome();
     void navigateBack();
 

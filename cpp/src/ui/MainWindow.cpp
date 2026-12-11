@@ -398,8 +398,7 @@ MainWindow::MainWindow(
     rootLayout->addLayout(footerRow);
 
     setCentralWidget(stack_);
-    // One button look and one scroll bar look on every page.
-    stack_->setStyleSheet(typing::ui::theme::focusButtonStyleSheet() + typing::ui::theme::scrollBarStyleSheet());
+    applyControlStyles(standardPalette_);
 
     QWidget::setTabOrder(practiceButton, teachingButton);
     QWidget::setTabOrder(teachingButton, settingsButton);
@@ -444,6 +443,13 @@ void MainWindow::showHome() {
 
 void MainWindow::closeEvent(QCloseEvent *event) {
     event->accept();
+}
+
+void MainWindow::applyControlStyles(const QPalette &palette) {
+    // One button look, one selection-menu look and one scroll bar look on every page. The menu arrow is an image in the
+    // palette's own colours, so it is made again whenever the palette changes.
+    stack_->setStyleSheet(typing::ui::theme::focusButtonStyleSheet() + typing::ui::theme::comboBoxStyleSheet(palette) +
+                          typing::ui::theme::scrollBarStyleSheet());
 }
 
 void MainWindow::applyPreferences() {
@@ -494,6 +500,7 @@ void MainWindow::applyPreferences() {
                                                                                      : standardPalette_;
     QApplication::setPalette(palette);
     setPalette(palette);
+    applyControlStyles(palette);
     // Style sheets resolve palette colours and font-relative sizes when they are applied, so re-apply them.
     for (QWidget *widget : widgets) {
         if (!widget->styleSheet().isEmpty()) {
