@@ -103,7 +103,7 @@ inline QString cardStyleSheet(const QString& selector, int padding = 14, int rad
 
 /// The one push-button look, applied to the whole page stack. Keyboard focus is unmistakable (filled), a button
 /// with the dynamic property primary=true is the page's main action (highlight border, bold), and a disabled button
-/// has a dashed border so it reads as disabled even in high contrast, where every colour is yellow.
+/// has a dashed border so it reads as disabled without relying on colour alone.
 inline QString focusButtonStyleSheet() {
     return QStringLiteral(
         "QPushButton { background: palette(button); color: palette(button-text); border: 2px solid palette(mid); "
@@ -149,14 +149,8 @@ struct Tokens {
     bool dark = false;
 };
 
-inline Tokens fromPalette(const QPalette& palette, bool highContrast = false) {
+inline Tokens fromPalette(const QPalette& palette) {
     const bool dark = palette.color(QPalette::Window).lightness() < 128;
-    if (highContrast) {
-        return {palette.color(QPalette::Base), palette.color(QPalette::Base),
-                palette.color(QPalette::Base), palette.color(QPalette::ButtonText),
-                palette.color(QPalette::Highlight), Qt::white, Qt::yellow,
-                QColor(55, 55, 0), palette.color(QPalette::Text), true};
-    }
     return {dark ? QColor("#1C2127") : QColor("#F6F7F9"),
             dark ? QColor("#242B33") : QColor("#FFFFFF"),
             dark ? QColor("#2E3640") : QColor("#FFFFFF"),

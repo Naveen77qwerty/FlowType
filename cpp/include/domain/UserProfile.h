@@ -18,7 +18,6 @@ struct ProfilePreferences {
     std::string preferredCategory;
     std::string preferredDifficulty;
     int textScalePercent = 100;
-    bool highContrast = false;
     bool showCharacterFeedback = true;
     bool soundEnabled = false;
 };

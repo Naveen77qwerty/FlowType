@@ -111,8 +111,7 @@ MainWindow::MainWindow(
     std::shared_ptr<typing::application::ProgressService> progressService,
     int splashMilliseconds)
     : QMainWindow(parent),
-      progressService_(std::move(progressService)),
-      standardPalette_(QApplication::palette()) {
+      progressService_(std::move(progressService)) {
     setWindowTitle(QStringLiteral("FlowType"));
     resize(1280, 800);
     setMinimumSize(560, 440);  // pages scroll below their natural size
@@ -378,41 +377,16 @@ void MainWindow::applyPreferences() {
         widget->setFont(font);
     }
 
-    QPalette palette = standardPalette_;
-    if (preferences.highContrast) {
-        palette.setColor(QPalette::Window, Qt::black);
-        palette.setColor(QPalette::WindowText, Qt::yellow);
-        palette.setColor(QPalette::Base, Qt::black);
-        palette.setColor(QPalette::AlternateBase, QColor(24, 24, 24));
-        palette.setColor(QPalette::Text, Qt::yellow);
-        palette.setColor(QPalette::Button, Qt::black);
-        palette.setColor(QPalette::ButtonText, Qt::yellow);
-        palette.setColor(QPalette::Highlight, Qt::cyan);
-        palette.setColor(QPalette::HighlightedText, Qt::black);
-        palette.setColor(QPalette::Mid, Qt::yellow);
-        palette.setColor(QPalette::ToolTipBase, Qt::yellow);
-        palette.setColor(QPalette::ToolTipText, Qt::black);
-    }
-    QApplication::setPalette(palette);
-    setPalette(palette);
-    // Style sheets resolve palette(...) when they are applied, so re-apply them to pick up the new colours.
+    // Style sheets resolve font-relative sizes when they are applied, so re-apply them to pick up the new font sizes.
     for (QWidget *widget : widgets) {
         if (!widget->styleSheet().isEmpty()) {
             widget->setStyleSheet(widget->styleSheet());
         }
     }
     practiceView_->typingWidget()->setAccessibilityPreferences(
-        preferences.showCharacterFeedback, preferences.soundEnabled, preferences.highContrast);
+        preferences.showCharacterFeedback, preferences.soundEnabled);
     teachingView_->typingWidget()->setAccessibilityPreferences(
-        preferences.showCharacterFeedback, preferences.soundEnabled, preferences.highContrast);
-    if (auto *practiceKeyboard = practiceView_->findChild<typing::ui::KeyboardWidget *>(
-            QStringLiteral("onScreenKeyboard"))) {
-        practiceKeyboard->setHighContrast(preferences.highContrast);
-    }
-    if (auto *teachingKeyboard = teachingView_->findChild<typing::ui::KeyboardWidget *>(
-            QStringLiteral("onScreenKeyboard"))) {
-        teachingKeyboard->setHighContrast(preferences.highContrast);
-    }
+        preferences.showCharacterFeedback, preferences.soundEnabled);
 }
 
 void MainWindow::navigateBack() {

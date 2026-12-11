@@ -50,7 +50,7 @@ public:
     /// Turns presentation motion off (tests, reduced motion).
     void setAnimationsEnabled(bool enabled);
 
-    void setAccessibilityPreferences(bool showCharacterFeedback, bool soundEnabled, bool highContrast);
+    void setAccessibilityPreferences(bool showCharacterFeedback, bool soundEnabled);
 
     [[nodiscard]] bool isPaused() const noexcept { return inputPaused_; }
 
@@ -99,7 +99,6 @@ private:
     bool idlePaused_ = false;
     bool showCharacterFeedback_ = true;
     bool soundEnabled_ = false;
-    bool highContrast_ = false;
     QString lastInputNotice_;
 };
 

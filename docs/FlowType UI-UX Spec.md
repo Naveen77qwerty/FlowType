@@ -17,7 +17,7 @@ Interaction ideas come from studying Learn the Keys 1 and 2 on Typing.com (key-f
 | Lesson JSON                   | Screen kinds: `instruction`, `typing`, `reflection`. Each lesson has `targetKeys` (e.g. `"f"`, `"space"`, `"semicolon"`), `fingerGuidance`, and `completion.minimumAccuracyPercent` (80 to 85 in the current data).                                              |
 | `ProgressService`           | Stores attempts, best and latest accuracy per lesson, and preferences. There is **no** XP, no star count and no timer-test record.                                                                                                                                           |
 | `AdaptivePracticeGenerator` | Weak-key drills with an explanation. UI shows a preview with Start and Dismiss.                                                                                                                                                                                                    |
-| `ProfilePreferences`        | `textScalePercent` (100, 125, 150), `highContrast`, `showCharacterFeedback`, `soundEnabled`. Applied in `MainWindow::applyPreferences()`.                                                                                                                                |
+| `ProfilePreferences`        | `textScalePercent` (100, 125, 150), `showCharacterFeedback`, `soundEnabled`. Applied in `MainWindow::applyPreferences()`.                                                                                                                                |
 
 Rules that constrain the UI:
 
@@ -32,7 +32,7 @@ Rules that constrain the UI:
 
 1. **One source of truth.** Every typing visual (text, tiles, falling letters, word game, on-screen keyboard) renders from the same `domain::Attempt`. Switching visual never changes scoring.
 2. **Keep the public API of existing widgets.** `LiveTypingWidget`, `TeachingView`, `PracticeView` keep their signals, public methods and `objectName`s, so the 14 existing tests keep passing.
-3. **Palette-driven colours.** `MainWindow::applyPreferences()` swaps the `QPalette` for high contrast and scales fonts per widget. Custom-painted widgets must read colours from `palette()` and sizes from `font()`. Hard-coded hex values would ignore high contrast and text scaling.
+3. **Palette-driven colours.** `MainWindow::applyPreferences()` scales fonts per widget. Custom-painted widgets must read colours from `palette()` and sizes from `font()`. Hard-coded hex values would ignore the system palette and text scaling.
 4. **No QSS `font-size`.** A stylesheet font size overrides `setFont()` and breaks the text-scale setting. Use QSS only for colour, border, radius and padding.
 5. **Original look.** FlowType gets its own colours, copy and illustrations.
 
@@ -60,16 +60,16 @@ Home page copy stays as it is today. Only layout changes.
 
 The palette is FlowType's own: a calm dark-slate base with a teal accent, and a light variant. A token resolves from `QPalette` plus an `isDark` check (the same pattern `LiveTypingWidget::renderPrompt()` uses today).
 
-| Token             | Dark                               | Light                               | High contrast                          |
-| ----------------- | ---------------------------------- | ----------------------------------- | -------------------------------------- |
-| surface           | `#1C2127`                        | `#F6F7F9`                         | palette `Base` (black)               |
-| card              | `#242B33`                        | `#FFFFFF`                         | palette `Base` + 2 px `Mid` border |
-| keyCap            | `#2E3640`                        | `#FFFFFF`                         | black, `Mid` border                  |
-| keyText           | `#C9D1D9`                        | `#3B4350`                         | palette `ButtonText`                 |
-| target            | `#2FB5A3` (teal)                 | `#0E8C7C`                         | palette `Highlight` (cyan)           |
-| correct fg        | `QColor(125,226,150)`            | `QColor(17,110,47)`               | white                                  |
-| incorrect fg / bg | `(255,138,138)` / `(90,28,28)` | `(175,25,25)` / `(255,224,224)` | yellow / `(55,55,0)`                 |
-| pending fg        | `(175,182,194)`                  | `(95,102,114)`                    | palette `Text`                       |
+| Token             | Dark                               | Light                               |
+| ----------------- | ---------------------------------- | ----------------------------------- |
+| surface           | `#1C2127`                        | `#F6F7F9`                         |
+| card              | `#242B33`                        | `#FFFFFF`                         |
+| keyCap            | `#2E3640`                        | `#FFFFFF`                         |
+| keyText           | `#C9D1D9`                        | `#3B4350`                         |
+| target            | `#2FB5A3` (teal)                 | `#0E8C7C`                         |
+| correct fg        | `QColor(125,226,150)`            | `QColor(17,110,47)`               |
+| incorrect fg / bg | `(255,138,138)` / `(90,28,28)` | `(175,25,25)` / `(255,224,224)` |
+| pending fg        | `(175,182,194)`                  | `(95,102,114)`                    |
 
 The correct/incorrect/pending colours are copied from the existing `renderPrompt()` so the new widgets match the current text view.
 
@@ -322,7 +322,6 @@ Suggested use in the existing course (data only, no code): first screen of "Find
 | Concern                                            | Spec                                                                                                                                                                                                                                                    |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Text scale (100/125/150)                           | `MainWindow::applyPreferences()` already scales every child by its `baseFontPointSize` property. New widgets derive geometry from `fontMetrics()` and must be created before `applyPreferences()` runs or get the property set on construction. |
-| High contrast                                      | All colours come from `Theme` tokens resolved against the active `QPalette`. Finger tints are hidden in high contrast.                                                                                                                              |
 | Character feedback off (`showCharacterFeedback`) | Text view already drops formats. Tiles, falling views and keyboard "Wrong" flash must also stop colouring; they only show a neutral state.                                                                                                              |
 | Sound                                              | Existing `QApplication::beep()` on an incorrect key; no new audio dependency.                                                                                                                                                                         |
 | Reduce motion                                      | Add a constant `kAnimationsEnabled`. When off (for example under `QT_QPA_PLATFORM=offscreen` tests, or a future setting), views snap with no animation. Tests should run with animations off.                                                       |
@@ -366,7 +365,7 @@ tests/ui/KeyboardWidgetTest.cpp               tests/ui/ResultCardTest.cpp
 
 Existing files touched: `LiveTypingWidget` (signal, presentation, idle pause), `TeachingView` (lesson page layout, result card, key-found interaction), `PracticeView` (metric cards, keyboard, summary card), `MainWindow` (home cards, window size, header), `domain/Lesson.h`, `JsonLessonContentRepository.cpp`, `lesson.schema.json`, `tests/*/CMakeLists.txt`.
 
-Tests to keep green (object names and strings they rely on): `lessonList`, `lessonStartButton`, `lessonContinueButton`, `lessonPauseButton`, `lessonRestartButton`, `returnToLessonsButton`, `repeatLessonButton`, `lessonTypingWidget`, `backToCourseListButton`, `practiceBackButton`, `summaryRetryButton`, `summaryNewPromptButton`, `adaptiveRecommendButton`, `adaptiveStartButton`, `adaptiveDismissButton`, `settingsBackButton`, `textScaleCombo`, `highContrastCheck`, `visualFeedbackCheck`, `soundFeedbackCheck`, `saveSettingsButton`, `typingStatusLegend`, plus the metric strings `WPM:`, `Accuracy:`, `Errors:`, `Time:`.
+Tests to keep green (object names and strings they rely on): `lessonList`, `lessonStartButton`, `lessonContinueButton`, `lessonPauseButton`, `lessonRestartButton`, `returnToLessonsButton`, `repeatLessonButton`, `lessonTypingWidget`, `backToCourseListButton`, `practiceBackButton`, `summaryRetryButton`, `summaryNewPromptButton`, `adaptiveRecommendButton`, `adaptiveStartButton`, `adaptiveDismissButton`, `settingsBackButton`, `textScaleCombo`, `visualFeedbackCheck`, `soundFeedbackCheck`, `saveSettingsButton`, `typingStatusLegend`, plus the metric strings `WPM:`, `Accuracy:`, `Errors:`, `Time:`.
 
 Unit tests for the new Qt-free code: `KeyboardLayoutTest` (finger and hand for every letter, shift detection for `F`, `:`, `!`, space centre), `StarRatingTest` (boundaries 79.9 / 80 / 94.9 / 95 / 97.9 / 98, a custom threshold). UI tests run offscreen with animations off, as the README already describes.
 

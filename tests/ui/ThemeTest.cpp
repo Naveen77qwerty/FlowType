@@ -36,8 +36,6 @@ void testTokensKeepTextReadable() {
         assert(contrast(t.pending, t.card) >= 4.5);
         assert(contrast(t.keyText, t.keyCap) >= 4.5);
     }
-    const auto hc = theme::fromPalette(dark, true);
-    assert(hc.incorrect == QColor(Qt::yellow) && hc.correct == QColor(Qt::white));
 }
 
 void testStyleSheetsNeverFixTextSize() {

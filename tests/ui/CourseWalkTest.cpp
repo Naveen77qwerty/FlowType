@@ -1,6 +1,6 @@
 // Plays the whole course the way a keyboard-only learner would, and checks every screen on the way.
 //
-// For each setup (normal, large text + high contrast, small window) the test completes all lessons using key
+// For each setup (normal, large text, small window) the test completes all lessons using key
 // presses alone: it finds keys, types passages (failing each gated passage once first, then recovering with the
 // keyboard), writes free responses with Ctrl+Enter, and moves on with Enter. On every new screen it checks that
 //   - something actionable has keyboard focus, and it is not hidden below the fold of the page,
@@ -43,7 +43,6 @@ struct Setup {
     const char *name;
     QSize window;
     int textScalePercent;
-    bool highContrast;
 };
 
 QWidget *keyTarget(MainWindow &window) {
@@ -162,7 +161,6 @@ std::vector<std::string> walkCourse(const Setup &setup, std::size_t &screensChec
     auto service = std::make_shared<ProgressService>(nullptr);
     typing::domain::ProfilePreferences preferences = service->profile().preferences();
     preferences.textScalePercent = setup.textScalePercent;
-    preferences.highContrast = setup.highContrast;
     (void)service->updatePreferences(preferences);
 
     MainWindow window(nullptr, service, 0);
@@ -265,9 +263,9 @@ std::vector<std::string> walkCourse(const Setup &setup, std::size_t &screensChec
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     const Setup setups[] = {
-        {"normal", QSize(1280, 820), 100, false},
-        {"large text + high contrast", QSize(1280, 820), 150, true},
-        {"small window", QSize(1024, 640), 100, false},
+        {"normal", QSize(1280, 820), 100},
+        {"large text", QSize(1280, 820), 150},
+        {"small window", QSize(1024, 640), 100},
     };
     bool ok = true;
     for (const Setup &setup : setups) {

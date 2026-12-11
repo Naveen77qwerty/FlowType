@@ -86,11 +86,6 @@ void KeyboardWidget::setGuideVisible(bool visible) {
     update();
 }
 
-void KeyboardWidget::setHighContrast(bool enabled) {
-    highContrast_ = enabled;
-    update();
-}
-
 
 namespace {
 
@@ -165,7 +160,7 @@ double KeyboardWidget::laneCenter(char32_t typed) {
 void KeyboardWidget::paintEvent(QPaintEvent *) {
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
-    const auto tokens = theme::fromPalette(palette(), highContrast_);
+    const auto tokens = theme::fromPalette(palette());
     const auto &layout = application::KeyboardLayout::usQwerty();
 
     const double unit = std::max(8.0, std::min((width() - 2 * kPad) / kBoardUnits, (height() - 2 * kPad) / kBoardRows));
@@ -207,7 +202,7 @@ void KeyboardWidget::paintEvent(QPaintEvent *) {
             }
 
             QColor fill = tokens.keyCap;
-            if (guideVisible_ && !highContrast_) {
+            if (guideVisible_) {
                 const application::Finger finger = isShift ? application::Finger::Pinky : (info ? info->finger : application::Finger::Pinky);
                 if (info || isShift) {
                     QColor tint = zoneColor(finger);

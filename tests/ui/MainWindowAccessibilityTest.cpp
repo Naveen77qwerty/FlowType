@@ -76,20 +76,17 @@ int main(int argc, char *argv[]) {
     assert(settings != nullptr && settings->isVisible());
 
     auto *scale = settings->findChild<QComboBox *>(QStringLiteral("textScaleCombo"));
-    auto *contrast = settings->findChild<QCheckBox *>(QStringLiteral("highContrastCheck"));
     auto *save = settings->findChild<QPushButton *>(QStringLiteral("saveSettingsButton"));
     auto *settingsBack = settings->findChild<QPushButton *>(QStringLiteral("settingsBackButton"));
     auto *visual = settings->findChild<QCheckBox *>(QStringLiteral("visualFeedbackCheck"));
     auto *sound = settings->findChild<QCheckBox *>(QStringLiteral("soundFeedbackCheck"));
-    assert(scale != nullptr && contrast != nullptr && save != nullptr && settingsBack != nullptr);
+    assert(scale != nullptr && save != nullptr && settingsBack != nullptr);
     assert(visual != nullptr && sound != nullptr && settingsBack->hasFocus());
     QTest::keyClick(settingsBack, Qt::Key_Tab);
     assert(scale->hasFocus());
     scale->setCurrentIndex(scale->findData(150));
     QTest::keyClick(scale, Qt::Key_Tab);
-    assert(contrast->hasFocus());
-    contrast->setChecked(true);
-    QTest::keyClick(contrast, Qt::Key_Tab);
+    assert(visual->hasFocus());
     QTest::keyClick(visual, Qt::Key_Tab);
     QTest::keyClick(sound, Qt::Key_Tab);
     assert(save->hasFocus());
@@ -97,5 +94,4 @@ int main(int argc, char *argv[]) {
 
     const auto titleFontSize = window.findChild<QLabel *>(QStringLiteral("homeTitleLabel"))->font().pointSizeF();
     assert(titleFontSize >= 32.0);
-    assert(window.palette().color(QPalette::Window).lightness() < 20);
 }

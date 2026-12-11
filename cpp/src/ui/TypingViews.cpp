@@ -90,13 +90,12 @@ void TypingCanvas::setAnimationsEnabled(bool enabled) {
 }
 
 void TypingCanvas::setState(const QString &prompt, const std::vector<CharacterStatus> &statuses,
-                            bool showFeedback, bool highContrast, bool focused) {
+                            bool showFeedback, bool focused) {
     const QList<uint> ucs4 = prompt.toUcs4();
     chars_.assign(ucs4.begin(), ucs4.end());
     statuses_ = statuses;
     statuses_.resize(chars_.size(), CharacterStatus::Pending);
     showFeedback_ = showFeedback;
-    highContrast_ = highContrast;
     focused_ = focused;
 
     cursor_ = static_cast<int>(chars_.size());
@@ -171,7 +170,7 @@ std::vector<TypingCanvas::Word> TypingCanvas::words() const {
 }
 
 void TypingCanvas::paintTile(QPainter &painter, const QRectF &rect, int index, qreal scale, qreal opacity) const {
-    const auto tokens = theme::fromPalette(palette(), highContrast_);
+    const auto tokens = theme::fromPalette(palette());
     const CharacterStatus status = showFeedback_ ? statuses_[static_cast<std::size_t>(index)] : CharacterStatus::Pending;
     const QPalette &pal = palette();
 
@@ -302,12 +301,12 @@ void TypingCanvas::paintTiles(QPainter &painter, const QRect &area) const {
         const QRectF bubble(left, top - bubbleHeight - 10, bubbleWidth, bubbleHeight);
         painter.save();
         painter.setPen(Qt::NoPen);
-        painter.setBrush(highContrast_ ? palette().color(QPalette::Text) : QColor(70, 70, 74));
+        painter.setBrush(QColor(70, 70, 74));
         painter.drawRoundedRect(bubble, 7, 7);
         const qreal cx = left + side / 2.0;
         painter.drawPolygon(QPolygonF({{cx - 8, bubble.bottom() - 1}, {cx + 8, bubble.bottom() - 1}, {cx, bubble.bottom() + 8}}));
         painter.setFont(displayFont(0.85));
-        painter.setPen(highContrast_ ? palette().color(QPalette::Base) : QColor(Qt::white));
+        painter.setPen(QColor(Qt::white));
         painter.drawText(bubble, Qt::AlignCenter, tip);
         painter.restore();
     }
@@ -317,7 +316,7 @@ void TypingCanvas::paintFallingLetters(QPainter &painter, const QRect &area) con
     if (chars_.empty()) {
         return;
     }
-    const auto tokens = theme::fromPalette(palette(), highContrast_);
+    const auto tokens = theme::fromPalette(palette());
     // Each letter falls down the lane of its own key: the keyboard sits directly below this canvas at the same
     // width, so the lane is just the key's horizontal position scaled to our width.
     const double pad = KeyboardWidget::kBoardPadding;
@@ -384,7 +383,7 @@ void TypingCanvas::paintFallingWords(QPainter &painter, const QRect &area) const
     if (chars_.empty()) {
         return;
     }
-    const auto tokens = theme::fromPalette(palette(), highContrast_);
+    const auto tokens = theme::fromPalette(palette());
     const QPalette &pal = palette();
     const auto list = words();
     int current = static_cast<int>(list.size()) - 1;

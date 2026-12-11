@@ -32,7 +32,6 @@ void testTargetAndFlashRender() {
     }
     keyboard.flashWrong(U'x');
     keyboard.flashPressed(U'j');
-    keyboard.setHighContrast(true);
     keyboard.setGuideVisible(false);
     assert(!keyboard.grab().isNull());
 }

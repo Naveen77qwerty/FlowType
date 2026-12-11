@@ -44,7 +44,6 @@ private:
     typing::ui::TeachingView *teachingView_ = nullptr;
     typing::ui::SettingsView *settingsView_ = nullptr;
     std::shared_ptr<typing::application::ProgressService> progressService_;
-    QPalette standardPalette_;
     QLabel *homeStatusLabel_ = nullptr;
     typing::ui::SplashView *splashView_ = nullptr;
 };

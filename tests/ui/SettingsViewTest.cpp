@@ -43,7 +43,6 @@ int main(int argc, char *argv[]) {
 
     ProfilePreferences initial;
     initial.textScalePercent = 125;
-    initial.highContrast = true;
     initial.showCharacterFeedback = false;
     initial.soundEnabled = true;
     assert(service->updatePreferences(initial).ok);
@@ -54,12 +53,11 @@ int main(int argc, char *argv[]) {
     QTest::qWaitForWindowActive(&view);
     QApplication::processEvents();
     auto *scale = view.findChild<QComboBox *>(QStringLiteral("textScaleCombo"));
-    auto *contrast = view.findChild<QCheckBox *>(QStringLiteral("highContrastCheck"));
     auto *visual = view.findChild<QCheckBox *>(QStringLiteral("visualFeedbackCheck"));
     auto *sound = view.findChild<QCheckBox *>(QStringLiteral("soundFeedbackCheck"));
     auto *save = view.findChild<QPushButton *>(QStringLiteral("saveSettingsButton"));
     auto *back = view.findChild<QPushButton *>(QStringLiteral("settingsBackButton"));
-    assert(scale != nullptr && contrast != nullptr && visual != nullptr && sound != nullptr && save != nullptr);
+    assert(scale != nullptr && visual != nullptr && sound != nullptr && save != nullptr);
     assert(back != nullptr);
 
     back->setFocus();
@@ -67,25 +65,21 @@ int main(int argc, char *argv[]) {
     assert(scale->hasFocus());
 
     assert(scale->currentData().toInt() == 125);
-    assert(contrast->isChecked());
     assert(!visual->isChecked());
     assert(sound->isChecked());
 
     scale->setCurrentIndex(scale->findData(150));
-    contrast->setChecked(false);
     visual->setChecked(true);
     sound->setChecked(false);
     save->click();
 
     const auto &saved = service->profile().preferences();
     assert(saved.textScalePercent == 150);
-    assert(!saved.highContrast);
     assert(saved.showCharacterFeedback);
     assert(!saved.soundEnabled);
 
     auto reloaded = JsonProgressRepository(directory.filePath(QStringLiteral("profile.json")).toStdString()).load();
     assert(reloaded.profile.preferences().textScalePercent == 150);
-    assert(!reloaded.profile.preferences().highContrast);
     assert(reloaded.profile.preferences().showCharacterFeedback);
     assert(!reloaded.profile.preferences().soundEnabled);
 
@@ -100,14 +94,13 @@ int main(int argc, char *argv[]) {
     QSignalSpy left(&view, &SettingsView::backRequested);
     view.requestBack();
     assert(left.count() == 1);  // nothing changed since the save: no question
-    contrast->setChecked(true);
+    visual->setChecked(false);
     answerNextDialog(QMessageBox::Cancel);
     back->click();
-    assert(left.count() == 1 && contrast->isChecked());
+    assert(left.count() == 1 && !visual->isChecked());
     answerNextDialog(QMessageBox::Discard);
     back->click();
-    assert(left.count() == 2 && !contrast->isChecked());
-    assert(!service->profile().preferences().highContrast);
+    assert(left.count() == 2 && visual->isChecked());
     // Save keeps the change.
     sound->setChecked(true);
     answerNextDialog(QMessageBox::Save);

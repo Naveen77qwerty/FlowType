@@ -55,7 +55,7 @@ void testLiveTypingBackspaceNavigationPasteAndIme() {
     wrongCharacter.movePosition(QTextCursor::NextCharacter, QTextCursor::KeepAnchor);
     assert(wrongCharacter.charFormat().fontStrikeOut());
 
-    widget.setAccessibilityPreferences(false, false, true);
+    widget.setAccessibilityPreferences(false, false);
     assert(!widget.findChild<QLabel *>(QStringLiteral("typingStatusLegend"))->isVisible());
     assert(widget.lastNotice().contains(QStringLiteral("Incorrect"), Qt::CaseInsensitive));
 

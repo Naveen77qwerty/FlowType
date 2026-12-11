@@ -49,10 +49,6 @@ SettingsView::SettingsView(
     scaleCombo->addItem(QStringLiteral("150%"), 150);
     scaleCombo->setAccessibleName(QStringLiteral("Text size"));
 
-    auto *contrastCheck = new QCheckBox(QStringLiteral("Use high contrast"), this);
-    contrastCheck->setObjectName(QStringLiteral("highContrastCheck"));
-    contrastCheck->setAccessibleDescription(
-        QStringLiteral("Uses a high contrast palette and keeps typing states distinct without color alone."));
     auto *visualCheck = new QCheckBox(QStringLiteral("Highlight each character as I type"), this);
     visualCheck->setObjectName(QStringLiteral("visualFeedbackCheck"));
     visualCheck->setAccessibleDescription(
@@ -61,20 +57,18 @@ SettingsView::SettingsView(
     soundCheck->setObjectName(QStringLiteral("soundFeedbackCheck"));
     soundCheck->setAccessibleDescription(QStringLiteral("Sound is disabled by default."));
 
-    // Draw the box from palette colours so it stays visible in high contrast, where the default
-    // indicator nearly disappears. Checked is a filled box, so the state does not rely on colour.
+    // Draw the box from palette colours so it stays visible. Checked is a filled box, so the state does not rely on colour.
     const QString checkStyle = QStringLiteral(
         "QCheckBox { spacing: 0.5em; }"
         "QCheckBox::indicator { width: 1em; height: 1em; border: 2px solid palette(window-text);"
         " border-radius: 3px; background: palette(base); }"
         "QCheckBox::indicator:checked { background: palette(highlight); }"
         "QCheckBox:focus { outline: 2px solid palette(highlight); }");
-    for (QCheckBox *check : {contrastCheck, visualCheck, soundCheck}) {
+    for (QCheckBox *check : {visualCheck, soundCheck}) {
         check->setStyleSheet(checkStyle);
     }
 
     form->addRow(QStringLiteral("Text size:"), scaleCombo);
-    form->addRow(contrastCheck);
     form->addRow(visualCheck);
     form->addRow(soundCheck);
     layout->addLayout(form);
@@ -93,15 +87,13 @@ SettingsView::SettingsView(
     showSavedPreferences();
 
     QWidget::setTabOrder(backButton, scaleCombo);
-    QWidget::setTabOrder(scaleCombo, contrastCheck);
-    QWidget::setTabOrder(contrastCheck, visualCheck);
+    QWidget::setTabOrder(scaleCombo, visualCheck);
     QWidget::setTabOrder(visualCheck, soundCheck);
     QWidget::setTabOrder(soundCheck, saveButton);
 
     // A changed control makes "Settings saved." stale, so clear it until the next save.
     const auto clearStatus = [this]() { saveStatusLabel_->clear(); };
     connect(scaleCombo, &QComboBox::currentIndexChanged, this, clearStatus);
-    connect(contrastCheck, &QCheckBox::toggled, this, clearStatus);
     connect(visualCheck, &QCheckBox::toggled, this, clearStatus);
     connect(soundCheck, &QCheckBox::toggled, this, clearStatus);
     connect(backButton, &QPushButton::clicked, this, &SettingsView::requestBack);
@@ -134,7 +126,6 @@ domain::ProfilePreferences SettingsView::preferencesFromForm() const {
         progressService_ ? progressService_->profile().preferences() : domain::ProfilePreferences{};
     preferences.textScalePercent =
         findChild<QComboBox *>(QStringLiteral("textScaleCombo"))->currentData().toInt();
-    preferences.highContrast = findChild<QCheckBox *>(QStringLiteral("highContrastCheck"))->isChecked();
     preferences.showCharacterFeedback =
         findChild<QCheckBox *>(QStringLiteral("visualFeedbackCheck"))->isChecked();
     preferences.soundEnabled = findChild<QCheckBox *>(QStringLiteral("soundFeedbackCheck"))->isChecked();
@@ -147,7 +138,7 @@ bool SettingsView::hasUnsavedChanges() const {
     }
     const domain::ProfilePreferences saved = progressService_->profile().preferences();
     const domain::ProfilePreferences form = preferencesFromForm();
-    return form.textScalePercent != saved.textScalePercent || form.highContrast != saved.highContrast ||
+    return form.textScalePercent != saved.textScalePercent ||
            form.showCharacterFeedback != saved.showCharacterFeedback || form.soundEnabled != saved.soundEnabled;
 }
 
@@ -158,7 +149,6 @@ void SettingsView::showSavedPreferences() {
     auto *scaleCombo = findChild<QComboBox *>(QStringLiteral("textScaleCombo"));
     const int index = scaleCombo->findData(preferences.textScalePercent);
     scaleCombo->setCurrentIndex(index >= 0 ? index : 0);
-    findChild<QCheckBox *>(QStringLiteral("highContrastCheck"))->setChecked(preferences.highContrast);
     findChild<QCheckBox *>(QStringLiteral("visualFeedbackCheck"))->setChecked(preferences.showCharacterFeedback);
     findChild<QCheckBox *>(QStringLiteral("soundFeedbackCheck"))->setChecked(preferences.soundEnabled);
 }

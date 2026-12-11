@@ -4,7 +4,7 @@ FlowType is a windowed typing tutor built with C++20, Qt 6 Widgets, and CMake. I
 
 ## Current status
 
-The built-in course has 28 lessons in two parts. **Course 1** teaches every letter, the comma, period, semicolon and Enter, with reviews, personalized practice and a one-minute assessment. **Course 2** covers capital letters, apostrophe and slash, question mark, quotes, colon and Tab, the number row, and shifted symbols, then free-writing practice, a final review and a second assessment. All lesson text is original; Typing.com is a reference for sequencing only. Practice, Teaching, adaptive offline drills, keyboard navigation, scalable text, high contrast, and configurable typing feedback are available. Progress is saved locally on the device.
+The built-in course has 28 lessons in two parts. **Course 1** teaches every letter, the comma, period, semicolon and Enter, with reviews, personalized practice and a one-minute assessment. **Course 2** covers capital letters, apostrophe and slash, question mark, quotes, colon and Tab, the number row, and shifted symbols, then free-writing practice, a final review and a second assessment. All lesson text is original; Typing.com is a reference for sequencing only. Practice, Teaching, adaptive offline drills, keyboard navigation, scalable text, and configurable typing feedback are available. Progress is saved locally on the device.
 
 AI integration is on hold while the project owner reviews the findings in [`docs/ai-spike-results.md`](docs/ai-spike-results.md). The app does not use a model or send data to an AI service. Platform packaging and release preparation are also on hold. Windows, macOS, Wayland, and Hyprland packages have not yet been verified.
 
@@ -39,7 +39,7 @@ QT_QPA_PLATFORM=wayland ./build/cpp/FlowType
 
 For an X11 or XWayland launch, use `QT_QPA_PLATFORM=xcb` instead.
 
-From the home screen, **Alt+P**, **Alt+T**, and **Alt+S** open Practice, Teaching, and Accessibility & Settings. Press **Escape** to go back. Settings include text size, high contrast, character feedback, and optional error sounds. Sound is off by default.
+From the home screen, **Alt+P**, **Alt+T**, and **Alt+S** open Practice, Teaching, and Accessibility & Settings. Press **Escape** to go back. Settings include text size, character feedback, and optional error sounds. Sound is off by default.
 
 ## Run the checks
 
