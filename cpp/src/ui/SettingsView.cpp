@@ -46,6 +46,7 @@ SettingsView::SettingsView(
     layout->addWidget(description);
 
     auto *form = new QFormLayout();
+    form->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);  // rows differ in height (the Add font button)
     auto *scaleCombo = new QComboBox(this);
     scaleCombo->setObjectName(QStringLiteral("textScaleCombo"));
     scaleCombo->addItem(QStringLiteral("100%"), 100);
