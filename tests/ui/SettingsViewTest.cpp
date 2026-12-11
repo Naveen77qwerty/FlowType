@@ -5,6 +5,9 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QMessageBox>
+#include <QSignalSpy>
+#include <QTimer>
 #include <QPushButton>
 #include <QTest>
 #include <QTemporaryDir>
@@ -16,6 +19,19 @@ using typing::application::ProgressService;
 using typing::domain::ProfilePreferences;
 using typing::infrastructure::JsonProgressRepository;
 using typing::ui::SettingsView;
+
+namespace {
+
+/// Answers the next message box with `which` as soon as it opens.
+void answerNextDialog(QMessageBox::StandardButton which) {
+    QTimer::singleShot(0, [which]() {
+        auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+        assert(box != nullptr);
+        box->button(which)->click();
+    });
+}
+
+}  // namespace
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
@@ -79,4 +95,22 @@ int main(int argc, char *argv[]) {
     SettingsView defaultView(defaults);
     auto *defaultSound = defaultView.findChild<QCheckBox *>(QStringLiteral("soundFeedbackCheck"));
     assert(defaultSound != nullptr && !defaultSound->isChecked());
+
+    // Leaving with unsaved changes asks first. Cancel stays; Discard leaves and shows the saved values again.
+    QSignalSpy left(&view, &SettingsView::backRequested);
+    view.requestBack();
+    assert(left.count() == 1);  // nothing changed since the save: no question
+    contrast->setChecked(true);
+    answerNextDialog(QMessageBox::Cancel);
+    back->click();
+    assert(left.count() == 1 && contrast->isChecked());
+    answerNextDialog(QMessageBox::Discard);
+    back->click();
+    assert(left.count() == 2 && !contrast->isChecked());
+    assert(!service->profile().preferences().highContrast);
+    // Save keeps the change.
+    sound->setChecked(true);
+    answerNextDialog(QMessageBox::Save);
+    view.requestBack();
+    assert(left.count() == 3 && service->profile().preferences().soundEnabled);
 }

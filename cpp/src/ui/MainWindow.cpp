@@ -373,6 +373,12 @@ void MainWindow::applyPreferences() {
     }
     QApplication::setPalette(palette);
     setPalette(palette);
+    // Style sheets resolve palette(...) when they are applied, so re-apply them to pick up the new colours.
+    for (QWidget *widget : widgets) {
+        if (!widget->styleSheet().isEmpty()) {
+            widget->setStyleSheet(widget->styleSheet());
+        }
+    }
     practiceView_->typingWidget()->setAccessibilityPreferences(
         preferences.showCharacterFeedback, preferences.soundEnabled, preferences.highContrast);
     teachingView_->typingWidget()->setAccessibilityPreferences(
@@ -392,8 +398,7 @@ void MainWindow::navigateBack() {
     if (current == practiceView_) {
         practiceView_->requestBack();
     } else if (current == settingsView_) {
-        stack_->setCurrentWidget(homePage_);
-        findChild<QPushButton *>(QStringLiteral("homeSettingsButton"))->setFocus(Qt::OtherFocusReason);
+        settingsView_->requestBack();
     } else if (current == teachingView_) {
         if (!teachingView_->isCoursePageVisible()) {
             teachingView_->requestReturnToCourseList();
