@@ -20,7 +20,6 @@ class QLabel;
 class QPushButton;
 class QResizeEvent;
 class QTimer;
-class QToolButton;
 
 namespace typing::ui {
 
@@ -97,7 +96,7 @@ private:
     int previousDifficultyIndex_ = 0;
     QLabel *promptMetaLabel_ = nullptr;
     QGroupBox *adaptiveDrillBox_ = nullptr;
-    QToolButton *adaptiveToggleButton_ = nullptr;
+    QPushButton *adaptiveToggleButton_ = nullptr;
     QLabel *adaptiveDrillLabel_ = nullptr;
     QPushButton *adaptiveRecommendButton_ = nullptr;
     QPushButton *adaptiveStartButton_ = nullptr;

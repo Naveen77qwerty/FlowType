@@ -2,7 +2,13 @@
 
 #include <QPushButton>
 #include <QColor>
+#include <QDir>
+#include <QFile>
 #include <QFont>
+#include <QImage>
+#include <QPainter>
+#include <QPen>
+#include <QPolygonF>
 #include <QHBoxLayout>
 #include <QPalette>
 #include <QScrollArea>
@@ -25,6 +31,8 @@ inline constexpr int pageMarginY = 12;
 inline constexpr int spacing = 12;
 inline constexpr int cardRadius = 14;
 inline constexpr int smallRadius = 10;
+/// Space between the Back button and the page heading (and between buttons in a page header).
+inline constexpr int headerSpacing = 12;
 /// Below this view height the on-screen keyboard is hidden; the "Next:" guidance line still names the key.
 inline constexpr int keyboardMinViewHeight = 640;
 /// Practice stacks filters, metrics and a summary above the passage, so it needs more room before showing the keyboard.
@@ -103,16 +111,73 @@ inline QString cardStyleSheet(const QString& selector, int padding = 14, int rad
 
 /// The one push-button look, applied to the whole page stack. Keyboard focus is unmistakable (filled), a button
 /// with the dynamic property primary=true is the page's main action (highlight border, bold), and a disabled button
-/// has a dashed border so it reads as disabled even in high contrast, where every colour is yellow.
+/// has a dashed border so it reads as disabled without relying on colour alone.
 inline QString focusButtonStyleSheet() {
     return QStringLiteral(
         "QPushButton { background: palette(button); color: palette(button-text); border: 2px solid palette(mid); "
-        "border-radius: 8px; padding: 6px 14px; }"
+        "border-radius: 8px; padding: 6px 14px; min-height: 28px; }"
         "QPushButton[primary=\"true\"] { border-color: palette(highlight); font-weight: bold; }"
         "QPushButton:hover { border-color: palette(highlight); }"
         "QPushButton:focus { border: 2px solid palette(highlight); background: palette(highlight); "
         "color: palette(highlighted-text); outline: none; }"
         "QPushButton:disabled { border-style: dashed; border-color: palette(mid); color: palette(mid); }");
+}
+
+/// Selection menus (combo boxes) in the same look as the push buttons: the same height, border, radius and padding, a
+/// highlighted border while open or hovered, and a drop-down list in the card look. Applied with the button look.
+/// A small drop-down chevron in `color`, saved once as an image file the style sheet can point at (a style sheet can
+/// only draw an arrow from an image). Returns its path, forward slashes, or an empty string if it could not be written.
+inline QString comboArrowImage(const QColor& color) {
+    const QString directory = QDir::tempPath() + QStringLiteral("/flowtype-menu-arrows");
+    QDir().mkpath(directory);
+    const QString path = QStringLiteral("%1/arrow-%2.png").arg(directory, color.name().mid(1));
+    if (!QFile::exists(path)) {
+        QImage image(24, 24, QImage::Format_ARGB32);
+        image.fill(Qt::transparent);
+        QPainter painter(&image);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(QPen(color, 2.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        painter.drawPolyline(QPolygonF({QPointF(6.5, 9.0), QPointF(12.0, 15.0), QPointF(17.5, 9.0)}));
+        painter.end();
+        if (!image.save(path)) {
+            return {};
+        }
+    }
+    return path;
+}
+
+inline QString comboBoxStyleSheet(const QPalette& palette) {
+    const QString rest = comboArrowImage(palette.color(QPalette::ButtonText));
+    const QString focused = comboArrowImage(palette.color(QPalette::HighlightedText));
+    return QStringLiteral(
+        "QComboBox { background: palette(button); color: palette(button-text); border: 2px solid palette(mid); "
+        "border-radius: 8px; padding: 6px 14px; min-height: 28px; }"
+        "QComboBox:hover, QComboBox:on { border-color: palette(highlight); }"
+        "QComboBox:focus { border: 2px solid palette(highlight); background: palette(highlight); "
+        "color: palette(highlighted-text); }"
+        "QComboBox QAbstractItemView { background: palette(base); color: palette(text); "
+        "border: 2px solid palette(mid); border-radius: 8px; padding: 4px; outline: none; "
+        "selection-background-color: palette(highlight); selection-color: palette(highlighted-text); }"
+        "QComboBox QAbstractItemView::item { min-height: 28px; padding: 2px 8px; }"
+        "QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: center right; width: 30px; "
+        "border: none; background: transparent; }"
+        "QComboBox::down-arrow { image: url(%1); width: 18px; height: 18px; }"
+        "QComboBox::down-arrow:focus { image: url(%2); }")
+        .arg(rest, focused);
+}
+
+/// Slim scroll bars: a thin rounded handle on a clear track, no arrow buttons. The handle lightens on hover and takes
+/// the highlight while dragged. Applied with the button look to the whole page stack.
+inline QString scrollBarStyleSheet() {
+    return QStringLiteral(
+        "QScrollBar:vertical { background: transparent; width: 8px; margin: 2px; }"
+        "QScrollBar:horizontal { background: transparent; height: 8px; margin: 2px; }"
+        "QScrollBar::handle:vertical { background: palette(midlight); border-radius: 4px; min-height: 36px; }"
+        "QScrollBar::handle:horizontal { background: palette(midlight); border-radius: 4px; min-width: 36px; }"
+        "QScrollBar::handle:hover { background: palette(light); }"
+        "QScrollBar::handle:pressed { background: palette(highlight); }"
+        "QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; border: none; background: none; }"
+        "QScrollBar::add-page, QScrollBar::sub-page { background: none; }");
 }
 
 /// Marks `button` as its page's main action (see focusButtonStyleSheet()).
@@ -149,13 +214,44 @@ struct Tokens {
     bool dark = false;
 };
 
-inline Tokens fromPalette(const QPalette& palette, bool highContrast = false) {
+/// The look of the whole app. Monochrome (the default) uses only shades of grey; Color is the original teal, green and
+/// red look. Set by MainWindow from the saved settings; every painted widget reads it through fromPalette().
+enum class ColorScheme { Monochrome, Color };
+
+inline ColorScheme& activeScheme() {
+    static ColorScheme scheme = ColorScheme::Monochrome;
+    return scheme;
+}
+
+/// The palette with every colour turned into the grey of the same lightness, so system accent colours (a blue
+/// highlight, a coloured link) cannot bring colour back into a monochrome app.
+inline QPalette grayscale(const QPalette& palette) {
+    QPalette gray = palette;
+    for (auto group : {QPalette::Active, QPalette::Inactive, QPalette::Disabled}) {
+        for (int role = 0; role < QPalette::NColorRoles; ++role) {
+            const auto colorRole = static_cast<QPalette::ColorRole>(role);
+            const QColor colour = palette.color(group, colorRole);
+            const int level = qGray(colour.rgb());
+            gray.setColor(group, colorRole, QColor(level, level, level, colour.alpha()));
+        }
+    }
+    return gray;
+}
+
+inline Tokens fromPalette(const QPalette& palette) {
     const bool dark = palette.color(QPalette::Window).lightness() < 128;
-    if (highContrast) {
-        return {palette.color(QPalette::Base), palette.color(QPalette::Base),
-                palette.color(QPalette::Base), palette.color(QPalette::ButtonText),
-                palette.color(QPalette::Highlight), Qt::white, Qt::yellow,
-                QColor(55, 55, 0), palette.color(QPalette::Text), true};
+    if (activeScheme() == ColorScheme::Monochrome) {
+        // Right and wrong are told apart by the wrong character's own background (and by the strike-through the typing
+        // views add), never by hue.
+        return {dark ? QColor("#1C1C1C") : QColor("#F4F4F4"),
+                dark ? QColor("#242424") : QColor("#FFFFFF"),
+                dark ? QColor("#2E2E2E") : QColor("#FFFFFF"),
+                dark ? QColor("#CFCFCF") : QColor("#3A3A3A"),
+                dark ? QColor("#E8E8E8") : QColor("#1E1E1E"),
+                dark ? QColor("#F2F2F2") : QColor("#111111"),
+                dark ? QColor("#FFFFFF") : QColor("#000000"),
+                dark ? QColor("#4A4A4A") : QColor("#D2D2D2"),
+                dark ? QColor("#B0B0B0") : QColor("#5E5E5E"), dark};
     }
     return {dark ? QColor("#1C2127") : QColor("#F6F7F9"),
             dark ? QColor("#242B33") : QColor("#FFFFFF"),

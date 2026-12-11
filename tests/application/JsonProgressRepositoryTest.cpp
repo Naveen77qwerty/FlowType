@@ -37,6 +37,10 @@ void testRoundTripAndClear() {
     ProfilePreferences prefs;
     prefs.preferredCategory = "nature";
     prefs.preferredDifficulty = "easy";
+    prefs.fontFamily = "Atkinson Hyperlegible";
+    prefs.colorScheme = "color";
+    prefs.fingerAccents = {"#112233", "", "#abcdef", "", "#000000"};
+    prefs.customFontFiles = {"/home/learner/fonts/Atkinson.ttf", "/home/learner/fonts/Other.otf"};
     assert(service.updatePreferences(prefs).ok);
 
     TestResult r1;
@@ -65,6 +69,12 @@ void testRoundTripAndClear() {
     assert(reloaded.warningMessage.empty());
     assert(reloaded.profile.preferences().preferredCategory == "nature");
     assert(reloaded.profile.preferences().preferredDifficulty == "easy");
+    assert(reloaded.profile.preferences().fontFamily == "Atkinson Hyperlegible");
+    assert(reloaded.profile.preferences().colorScheme == "color");
+    assert(reloaded.profile.preferences().fingerAccents ==
+           (std::vector<std::string>{"#112233", "", "#abcdef", "", "#000000"}));
+    assert(reloaded.profile.preferences().customFontFiles ==
+           (std::vector<std::string>{"/home/learner/fonts/Atkinson.ttf", "/home/learner/fonts/Other.otf"}));
     assert(reloaded.profile.totalAttempts() == 1);
 
     const auto& loadedResult = reloaded.profile.history().front();
@@ -177,6 +187,30 @@ void testSchemaVersionOneMigratesWithEmptyCourseProgress() {
     assert(loaded.status == ProgressLoadStatus::MigratedFromOlderVersion);
     assert(loaded.profile.displayName() == "Sam");
     assert(loaded.profile.lessonProgress().empty());
+    assert(loaded.profile.preferences().fontFamily.empty());  // profiles saved before font choice keep the default
+    assert(loaded.profile.preferences().customFontFiles.empty());
+    // Profiles saved before appearance settings are monochrome with the scheme's own finger colours.
+    assert(loaded.profile.preferences().colorScheme == "monochrome");
+    assert(loaded.profile.preferences().fingerAccents.size() == 5);
+    for (const std::string &accent : loaded.profile.preferences().fingerAccents) {
+        assert(accent.empty());
+    }
+}
+
+void testUnknownSchemeAndBadAccentsFallBackToDefaults() {
+    QTemporaryDir tempDir;
+    assert(tempDir.isValid());
+    const QString path = tempDir.filePath(QStringLiteral("progress-bad-appearance.json"));
+    QFile file(path);
+    assert(file.open(QIODevice::WriteOnly));
+    file.write(R"({"schemaVersion":2,"displayName":"Sam","history":[],"preferences":{"colorScheme":"neon",
+        "fingerAccents":["#ZZZZZZ","red","#A1B2C3",7,"#12345"]}})");
+    file.close();
+    const auto loaded = JsonProgressRepository(path.toStdString()).load();
+    const auto &prefs = loaded.profile.preferences();
+    assert(prefs.colorScheme == "monochrome");  // an unknown scheme is not trusted
+    assert(prefs.fingerAccents ==
+           (std::vector<std::string>{"", "", "#a1b2c3", "", ""}));  // only well-formed #RRGGBB values survive, lower-cased
 }
 
 void testSchemaVersionTwoMigratesWithoutPerKeySummaries() {
@@ -235,6 +269,7 @@ int main() {
     testMalformedAndSchemaVersions();
     testSchemaVersionOneMigratesWithEmptyCourseProgress();
     testSchemaVersionTwoMigratesWithoutPerKeySummaries();
+    testUnknownSchemeAndBadAccentsFallBackToDefaults();
     testSaveFailurePreservesSession();
     return 0;
 }

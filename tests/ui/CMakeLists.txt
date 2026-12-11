@@ -172,7 +172,7 @@ set_tests_properties(main_window_accessibility_tests PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
 
-foreach(name typing_views_tests:TypingViewsTest theme_tests:ThemeTest keyboard_widget_tests:KeyboardWidgetTest lesson_cards_tests:LessonCardsTest)
+foreach(name typing_views_tests:TypingViewsTest theme_tests:ThemeTest keyboard_widget_tests:KeyboardWidgetTest lesson_cards_tests:LessonCardsTest monochrome_render_tests:MonochromeRenderTest)
     string(REPLACE ":" ";" parts "${name}")
     list(GET parts 0 target)
     list(GET parts 1 source)
@@ -288,5 +288,26 @@ target_link_libraries(course_walk_tests
 
 add_test(NAME course_walk_tests COMMAND course_walk_tests)
 set_tests_properties(course_walk_tests PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+)
+
+add_executable(typewriter_tests
+    TypewriterTest.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/TypewriterText.h
+)
+
+target_include_directories(typewriter_tests
+    PRIVATE
+        ${CMAKE_SOURCE_DIR}/cpp/include
+)
+
+target_link_libraries(typewriter_tests
+    PRIVATE
+        Qt6::Widgets
+        Qt6::Test
+)
+
+add_test(NAME typewriter_tests COMMAND typewriter_tests)
+set_tests_properties(typewriter_tests PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )

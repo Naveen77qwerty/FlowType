@@ -43,6 +43,14 @@ int main() {
     assert(layout.keyId(U'\t') == "tab");
     assert(!layout.needsShift(U'\n'));
 
+    // The grave and backslash keys exist, with ~ and | on their shifted side, so every printed key can be a target.
+    assert(layout.keyId(U'`') == "grave" && layout.keyId(U'~') == "grave");
+    assert(layout.needsShift(U'~') && !layout.needsShift(U'`'));
+    assert(layout.find(U'`')->finger == Finger::Pinky && layout.find(U'`')->hand == Hand::Left);
+    assert(layout.keyId(U'\\') == "backslash" && layout.keyId(U'|') == "backslash");
+    assert(layout.needsShift(U'|') && !layout.needsShift(U'\\'));
+    assert(layout.find(U'|')->finger == Finger::Pinky && layout.find(U'|')->hand == Hand::Right);
+
     // Space is a thumb key; unknown characters are not found.
     assert(layout.fingerLabel(U' ') == "thumb");
     assert(layout.find(U'é') == nullptr);

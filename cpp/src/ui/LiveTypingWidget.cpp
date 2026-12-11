@@ -189,11 +189,9 @@ void LiveTypingWidget::finishNow() {
 
 void LiveTypingWidget::setAccessibilityPreferences(
     bool showCharacterFeedback,
-    bool soundEnabled,
-    bool highContrast) {
+    bool soundEnabled) {
     showCharacterFeedback_ = showCharacterFeedback;
     soundEnabled_ = soundEnabled;
-    highContrast_ = highContrast;
     statusLegendLabel_->setVisible(showCharacterFeedback_);
     renderPrompt();
 }
@@ -223,6 +221,12 @@ void LiveTypingWidget::keyPressEvent(QKeyEvent *event) {
     }
 
     if (inputPaused_) {
+        event->accept();
+        return;
+    }
+
+    // Every character must be its own keystroke: a held key's auto-repeats are not typing.
+    if (event->isAutoRepeat()) {
         event->accept();
         return;
     }
@@ -384,14 +388,14 @@ void LiveTypingWidget::mousePressEvent(QMouseEvent *event) {
 void LiveTypingWidget::renderPrompt() {
     if (!attempt_.has_value()) {
         promptDisplay_->clear();
-        canvas_->setState(QString(), {}, showCharacterFeedback_, highContrast_, hasFocus());
+        canvas_->setState(QString(), {}, showCharacterFeedback_, hasFocus());
         return;
     }
     if (presentation_ != domain::TypingPresentation::Text) {
-        canvas_->setState(currentPrompt_, attempt_->statuses(), showCharacterFeedback_, highContrast_, hasFocus());
+        canvas_->setState(currentPrompt_, attempt_->statuses(), showCharacterFeedback_, hasFocus());
     }
     const QPalette pal = palette();
-    const auto tokens = theme::fromPalette(pal, highContrast_);
+    const auto tokens = theme::fromPalette(pal);
 
     const QColor correctFg = tokens.correct;
     const QColor incorrectFg = tokens.incorrect;

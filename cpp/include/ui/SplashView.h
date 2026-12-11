@@ -9,9 +9,14 @@ class QVariantAnimation;
 
 namespace typing::ui {
 
+namespace typewriter {
+class Sequence;
+class TypewriterLabel;
+}  // namespace typewriter
+
 class SplashLogoWidget;
 
-/// Start-up screen: a compact keyboard logo clicks a key at a time while the loading bar fills.
+/// Start-up screen: the name types itself out and a compact keyboard logo clicks a key at a time while the loading bar fills.
 /// It only draws; MainWindow decides when to show it and what comes next.
 class SplashView final : public QWidget {
     Q_OBJECT
@@ -32,6 +37,8 @@ private:
     void lightNextKey();
 
     SplashLogoWidget *logo_ = nullptr;
+    typewriter::TypewriterLabel *title_ = nullptr;
+    typewriter::Sequence *nameSequence_ = nullptr;
     QProgressBar *bar_ = nullptr;
     QTimer *letterTimer_ = nullptr;
     QTimer *doneTimer_ = nullptr;

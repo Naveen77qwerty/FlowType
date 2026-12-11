@@ -2,6 +2,10 @@
 #include "ui/LessonCards.h"
 
 #include <QApplication>
+#include <QElapsedTimer>
+#include <QTest>
+#include <QTextDocumentFragment>
+#include "ui/TypewriterText.h"
 #include <QLabel>
 #include <QPlainTextEdit>
 #include <QProgressBar>
@@ -17,6 +21,22 @@ using ui::MascotWidget;
 using ui::ResultCard;
 
 namespace {
+
+/// The text a label shows when it has finished typing (these labels hold rich text while they type).
+QString shown(const QLabel *label) {
+    return label->textFormat() == Qt::RichText ? QTextDocumentFragment::fromHtml(label->text()).toPlainText() : label->text();
+}
+
+ui::typewriter::Typewritable *typist(QWidget *widget) { return dynamic_cast<ui::typewriter::Typewritable *>(widget); }
+
+void waitUntilTyped(ui::typewriter::Typewritable *item) {
+    QElapsedTimer clock;
+    clock.start();
+    while (item->typedCount() < item->typedLength() && clock.elapsed() < 4000) {
+        QTest::qWait(10);
+    }
+    assert(item->typedCount() == item->typedLength());
+}
 
 void testHandsHighlight() {
     HandsWidget hands;
@@ -40,7 +60,7 @@ void testInstructionCardModes() {
 
     card.showInfo(QStringLiteral("Welcome to your first lesson."), true);
     assert(card.mode() == InstructionCard::Mode::Info);
-    assert(card.bodyLabel()->text() == QStringLiteral("Welcome to your first lesson."));
+    assert(shown(card.bodyLabel()) == QStringLiteral("Welcome to your first lesson."));
     assert(card.hands()->isVisible() && !card.hands()->hasHighlight());
     assert(card.findChild<QLabel *>(QStringLiteral("lessonInstructionHeadline"))->isHidden());
 
@@ -50,25 +70,68 @@ void testInstructionCardModes() {
     assert(card.hands()->isVisible() && card.hands()->highlightedFinger() == Finger::Index);
     auto *headline = card.findChild<QLabel *>(QStringLiteral("lessonInstructionHeadline"));
     auto *lead = card.findChild<QLabel *>(QStringLiteral("lessonInstructionLead"));
-    assert(headline->isVisible() && headline->text() == QStringLiteral("Type the J key"));
-    assert(lead->text() == QStringLiteral("Use your right index finger to:"));
+    assert(headline->isVisible() && shown(headline) == QStringLiteral("Type the J key"));
+    assert(shown(lead) == QStringLiteral("Use your right index finger to:"));
     const QImage before = card.grab().toImage();
     card.setFound(true);
     assert(card.isFound());
-    assert(card.findChild<QLabel *>(QStringLiteral("lessonInstructionStatus"))->text().contains(QStringLiteral("Found it")));
+    assert(shown(card.findChild<QLabel *>(QStringLiteral("lessonInstructionStatus"))).contains(QStringLiteral("Found it")));
     assert(card.mascot()->mood() == MascotWidget::Mood::Cheering);
     assert(card.grab().toImage() != before);
 
     card.showKeyFinding(QStringLiteral("Hold Shift."), QStringLiteral("A"), Hand::Left, Finger::Pinky,
                         QStringLiteral("left pinky finger"), true);
-    assert(headline->text().contains(QStringLiteral("Shift")));
+    assert(shown(headline).contains(QStringLiteral("Shift")));
     assert(!card.isFound());
 
     card.showReflection(QStringLiteral("Which keys felt slow?"));
     assert(card.mode() == InstructionCard::Mode::Reflection);
     assert(card.mascot()->mood() == MascotWidget::Mood::Thinking);
     assert(card.hands()->isHidden());
-    assert(card.bodyLabel()->text() == QStringLiteral("Which keys felt slow?"));
+    assert(shown(card.bodyLabel()) == QStringLiteral("Which keys felt slow?"));
+}
+
+// Every instruction a lesson screen shows types itself out when the screen appears.
+void testInstructionsTypeThemselvesOut() {
+    InstructionCard card;
+    card.resize(700, 420);
+    card.show();
+
+    card.showInfo(QStringLiteral("Welcome to your first lesson. Rest your fingers on the home row."), true);
+    auto *body = typist(card.bodyLabel());
+    auto *status = typist(card.findChild<QLabel *>(QStringLiteral("lessonInstructionStatus")));
+    assert(body != nullptr && status != nullptr);
+    assert(body->typedCount() == 0 && status->typedCount() == 0);  // the card starts empty ...
+    QTest::qWait(30);
+    assert(body->typedCount() > 0 && body->typedCount() < body->typedLength());  // ... and types
+    waitUntilTyped(body);
+    waitUntilTyped(status);
+
+    card.showKeyFinding(QStringLiteral("Press J with your right index finger."), QStringLiteral("J"), Hand::Right,
+                        Finger::Index, QStringLiteral("right index finger"), false);
+    auto *headline = typist(card.findChild<QLabel *>(QStringLiteral("lessonInstructionHeadline")));
+    auto *lead = typist(card.findChild<QLabel *>(QStringLiteral("lessonInstructionLead")));
+    assert(headline != nullptr && lead != nullptr);
+    assert(body->typedCount() == 0 && headline->typedCount() == 0 && lead->typedCount() == 0);  // a new screen types again
+    waitUntilTyped(body);
+    waitUntilTyped(headline);
+    waitUntilTyped(lead);
+
+    card.setFound(true);  // "Found it!" is typed out as well
+    assert(status->typedCount() == 0);
+    waitUntilTyped(status);
+
+    card.showReflection(QStringLiteral("Which keys felt slow?"));
+    assert(body->typedCount() == 0);
+    waitUntilTyped(body);
+
+    ui::FreeResponsePanel panel;
+    panel.resize(600, 400);
+    panel.show();
+    panel.setPrompt(QStringLiteral("Describe a time you led a team."));
+    auto *prompt = typist(panel.promptLabel());
+    assert(prompt != nullptr && prompt->typedCount() == 0);
+    waitUntilTyped(prompt);
 }
 
 void testResultCard() {
@@ -90,7 +153,7 @@ void testFreeResponsePanelProgress() {
     ui::FreeResponsePanel panel;
     panel.resize(600, 400);
     panel.setPrompt(QStringLiteral("Describe a time you led a team."));
-    assert(panel.promptLabel()->text().contains(QStringLiteral("led a team")));
+    assert(shown(panel.promptLabel()).contains(QStringLiteral("led a team")));
     panel.setProgress(0, 120);
     assert(panel.bar()->value() == 0);
     panel.setProgress(60, 120);
@@ -102,6 +165,9 @@ void testFreeResponsePanelProgress() {
 
 // Falling letters line up with the keys they are typed on.
 void testLaneCentersFollowTheKeyboard() {
+    // The grave and backslash caps are real keys the falling-letter lanes can line up with.
+    assert(ui::KeyboardWidget::laneCenter(U'`') > 0.0 && ui::KeyboardWidget::laneCenter(U'~') > 0.0);
+    assert(ui::KeyboardWidget::laneCenter(U'\\') > 0.0 && ui::KeyboardWidget::laneCenter(U'|') > 0.0);
     const double f = ui::KeyboardWidget::laneCenter(U'f');
     const double j = ui::KeyboardWidget::laneCenter(U'j');
     const double a = ui::KeyboardWidget::laneCenter(U'a');
@@ -122,6 +188,7 @@ int main(int argc, char **argv) {
     QApplication app(argc, argv);
     testHandsHighlight();
     testInstructionCardModes();
+    testInstructionsTypeThemselvesOut();
     testResultCard();
     testFreeResponsePanelProgress();
     testLaneCentersFollowTheKeyboard();

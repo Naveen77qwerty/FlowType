@@ -4,6 +4,7 @@
 #include "ui/LiveTypingWidget.h"
 #include "ui/LessonCards.h"
 #include "ui/LessonListDelegate.h"
+#include "ui/TypewriterText.h"
 #include "ui/TeachingView.h"
 #include "ui/TypingViews.h"
 
@@ -11,6 +12,7 @@
 #include "application/LessonRepository.h"
 
 #include <QApplication>
+#include <QElapsedTimer>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QListWidget>
@@ -354,6 +356,82 @@ void testScreensUsePresentationFromLessonData() {
     assert(view.isCompletionPageVisible());
 }
 
+// The instruction of every lesson screen types itself out when the screen appears, and the full text is always there to read.
+void testLessonInstructionsTypeThemselvesOut() {
+    const std::string path = std::string(TYPING_RESOURCES_DIR) + "/lessons/foundation.json";
+    auto repository = std::make_shared<JsonLessonContentRepository>(path);
+    QTemporaryDir profileDirectory;
+    auto progressService = std::make_shared<typing::application::ProgressService>(
+        std::make_shared<JsonProgressRepository>(profileDirectory.filePath(QStringLiteral("progress.json")).toStdString()));
+    TeachingView view(repository, progressService);
+    view.show();
+    const auto waitUntilTyped = [](typing::ui::typewriter::Typewritable *item) {
+        QElapsedTimer clock;
+        clock.start();
+        while (item->typedCount() < item->typedLength() && clock.elapsed() < 4000) {
+            QTest::qWait(10);
+        }
+        assert(item->typedCount() == item->typedLength());
+    };
+
+    view.findChild<QPushButton *>(QStringLiteral("lessonStartButton"))->click();
+    auto *panel = dynamic_cast<typing::ui::typewriter::Typewritable *>(
+        view.findChild<QLabel *>(QStringLiteral("lessonInstructionPanel")));
+    assert(panel != nullptr);
+    assert(panel->typedCount() == 0);  // the welcome screen's instruction starts empty ...
+    assert(view.screenInstructionText().contains(QStringLiteral("Welcome")));  // ... but is all there to read
+    QTest::qWait(30);
+    assert(panel->typedCount() > 0 && panel->typedCount() < panel->typedLength());  // ... and types itself out
+    waitUntilTyped(panel);
+
+    // The next screen's instruction types too.
+    auto *continueButton = view.findChild<QPushButton *>(QStringLiteral("lessonContinueButton"));
+    continueButton->click();
+    assert(panel->typedCount() == 0);
+    waitUntilTyped(panel);
+}
+
+/// Pixels that are clearly green (the completed-lesson tick), in a picture of the list.
+int greenPixels(const QImage &image) {
+    int count = 0;
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            const QColor c = image.pixelColor(x, y);
+            count += (c.green() > c.red() + 40 && c.green() > c.blue() + 20) ? 1 : 0;
+        }
+    }
+    return count;
+}
+
+// The tick on a completed lesson is green, but only while its row is not selected (a selected row is drawn in the
+// highlight colours, where a green tick would clash). The disc behind the tick is the same either way.
+void testCompletedTickIsGreenUnlessSelected() {
+    using Delegate = typing::ui::LessonListDelegate;
+    QListWidget list;
+    list.setItemDelegate(new Delegate(&list));
+    auto *done = new QListWidgetItem(QStringLiteral("J, F, and Space"), &list);
+    done->setData(Delegate::StateRole, Delegate::Complete);
+    done->setData(Delegate::StarsRole, 2);
+    done->setData(Delegate::OrderRole, 1);
+    done->setData(Delegate::TitleRole, QStringLiteral("J, F, and Space"));
+    done->setData(Delegate::DetailRole, QStringLiteral("Keys: J, F, Space"));
+    auto *ready = new QListWidgetItem(QStringLiteral("U, R, and K"), &list);
+    ready->setData(Delegate::StateRole, Delegate::Ready);
+    ready->setData(Delegate::OrderRole, 2);
+    ready->setData(Delegate::TitleRole, QStringLiteral("U, R, and K"));
+    ready->setData(Delegate::DetailRole, QStringLiteral("Keys: U, R, K"));
+    list.resize(640, 200);
+    list.show();
+
+    list.setCurrentRow(1);  // the completed row is not the selected one
+    QApplication::processEvents();
+    assert(greenPixels(list.grab().toImage()) > 20);
+
+    list.setCurrentRow(0);  // selected: highlight colours only
+    QApplication::processEvents();
+    assert(greenPixels(list.grab().toImage()) == 0);
+}
+
 }  // namespace
 
 int main(int argc, char *argv[]) {
@@ -362,5 +440,7 @@ int main(int argc, char *argv[]) {
     testTimedFreeResponsePersonalizedAndKeyFoundScreens();
     testShiftedTargetNeedsShift();
     testScreensUsePresentationFromLessonData();
+    testCompletedTickIsGreenUnlessSelected();
+    testLessonInstructionsTypeThemselvesOut();
     return 0;
 }

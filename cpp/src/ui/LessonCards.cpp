@@ -32,7 +32,7 @@ QFont scaled(const QWidget *widget, qreal factor, bool bold) {
 
 MascotWidget::MascotWidget(QWidget *parent) : QWidget(parent) {
     setObjectName(QStringLiteral("lessonMascot"));
-    setAccessibleName(QStringLiteral("FlowType helper, a friendly laptop"));
+    setAccessibleName(QStringLiteral("FlowType_ helper, a friendly laptop"));
     setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 }
 
@@ -274,17 +274,16 @@ InstructionCard::InstructionCard(QWidget *parent) : QWidget(parent) {
     setObjectName(QStringLiteral("lessonInstructionCard"));
 
     mascot_ = new MascotWidget(this);
-    lead_ = new QLabel(this);
+    lead_ = new typewriter::TypewriterLabel(QString(), this);
     lead_->setObjectName(QStringLiteral("lessonInstructionLead"));
     lead_->setWordWrap(true);
-    headline_ = new QLabel(this);
+    headline_ = new typewriter::TypewriterLabel(QString(), this);
     headline_->setObjectName(QStringLiteral("lessonInstructionHeadline"));
     headline_->setWordWrap(true);
-    body_ = new QLabel(this);
+    body_ = new typewriter::TypewriterLabel(QString(), this);
     body_->setObjectName(QStringLiteral("lessonInstructionPanel"));
     body_->setWordWrap(true);
-    body_->setTextFormat(Qt::PlainText);
-    status_ = new QLabel(this);
+    status_ = new typewriter::TypewriterLabel(QString(), this);
     status_->setObjectName(QStringLiteral("lessonInstructionStatus"));
     status_->setWordWrap(true);
 
@@ -358,8 +357,8 @@ void InstructionCard::showInfo(const QString &text, bool showHands) {
     capHost_->setVisible(false);
     hands_->setVisible(showHands);
     hands_->clearHighlight();
-    status_->setText(QStringLiteral("Read this, then press Continue."));
-    body_->setText(text);
+    status_->typeOut(QStringLiteral("Read this, then press Continue."));
+    body_->typeOut(text);
 }
 
 void InstructionCard::showKeyFinding(const QString &text, const QString &keyLabel, application::Hand hand,
@@ -371,17 +370,17 @@ void InstructionCard::showKeyFinding(const QString &text, const QString &keyLabe
     keyLabel_ = capLabel.isEmpty() ? keyLabel : capLabel;
     needsShift_ = needsShift;
     mascot_->setMood(MascotWidget::Mood::Happy);
-    lead_->setText(QStringLiteral("Use your %1 to:").arg(fingerPhrase));
+    lead_->typeOut(QStringLiteral("Use your %1 to:").arg(fingerPhrase));
     lead_->setVisible(true);
-    headline_->setText(needsShift ? QStringLiteral("Hold Shift and type the %1 key").arg(keyLabel)
+    headline_->typeOut(needsShift ? QStringLiteral("Hold Shift and type the %1 key").arg(keyLabel)
                                   : QStringLiteral("Type the %1 key").arg(keyLabel));
     headline_->setVisible(true);
     capHost_->setVisible(true);
     cap_->setKey(keyLabel_, finger, false, needsShift);
     hands_->setVisible(true);
     hands_->setHighlight(hand, finger);
-    status_->setText(QStringLiteral("Press the key on your keyboard to continue."));
-    body_->setText(text);
+    status_->typeOut(QStringLiteral("Press the key on your keyboard to continue."));
+    body_->typeOut(text);
 }
 
 void InstructionCard::showReflection(const QString &text) {
@@ -393,8 +392,8 @@ void InstructionCard::showReflection(const QString &text) {
     headline_->setVisible(false);
     capHost_->setVisible(false);
     hands_->setVisible(false);
-    status_->setText(QStringLiteral("There is no score here. Press Continue when you are ready."));
-    body_->setText(text);
+    status_->typeOut(QStringLiteral("There is no score here. Press Continue when you are ready."));
+    body_->typeOut(text);
 }
 
 void InstructionCard::setFound(bool found) {
@@ -404,7 +403,7 @@ void InstructionCard::setFound(bool found) {
     }
     cap_->setKey(keyLabel_, hands_->highlightedFinger(), found, needsShift_);
     mascot_->setMood(found ? MascotWidget::Mood::Cheering : MascotWidget::Mood::Happy);
-    status_->setText(found ? QStringLiteral("✓ Found it! Press Continue.")
+    status_->typeOut(found ? QStringLiteral("✓ Found it! Press Continue.")
                            : QStringLiteral("Press the key on your keyboard to continue."));
 }
 
@@ -510,7 +509,7 @@ int ResultCard::stars() const noexcept { return stars_->stars(); }
 
 FreeResponsePanel::FreeResponsePanel(QWidget *parent) : QWidget(parent) {
     setObjectName(QStringLiteral("lessonFreeResponsePanel"));
-    prompt_ = new QLabel(this);
+    prompt_ = new typewriter::TypewriterLabel(QString(), this);
     prompt_->setObjectName(QStringLiteral("lessonFreeResponsePrompt"));
     prompt_->setWordWrap(true);
     prompt_->setStyleSheet(theme::cardStyleSheet(QStringLiteral("QLabel#lessonFreeResponsePrompt"), 16));
@@ -546,7 +545,7 @@ FreeResponsePanel::FreeResponsePanel(QWidget *parent) : QWidget(parent) {
     layout->addWidget(count_);
 }
 
-void FreeResponsePanel::setPrompt(const QString &prompt) { prompt_->setText(prompt); }
+void FreeResponsePanel::setPrompt(const QString &prompt) { prompt_->typeOut(prompt); }
 
 void FreeResponsePanel::setProgress(int words, int minimumWords) {
     bar_->setValue(minimumWords > 0 ? std::min(100, words * 100 / minimumWords) : 100);

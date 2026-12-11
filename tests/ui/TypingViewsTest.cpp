@@ -27,13 +27,13 @@ void testCanvasTracksCursorFromStatuses() {
     TypingCanvas canvas;
     canvas.setMode(TypingPresentation::FallingLetters);
     canvas.setState(QStringLiteral("abc"),
-                    {CharacterStatus::Correct, CharacterStatus::Current, CharacterStatus::Pending}, true, false, false);
+                    {CharacterStatus::Correct, CharacterStatus::Current, CharacterStatus::Pending}, true, false);
     assert(canvas.length() == 3);
     assert(canvas.cursorIndex() == 1);
     canvas.setState(QStringLiteral("abc"),
-                    {CharacterStatus::Correct, CharacterStatus::Correct, CharacterStatus::Incorrect}, true, false, false);
+                    {CharacterStatus::Correct, CharacterStatus::Correct, CharacterStatus::Incorrect}, true, false);
     assert(canvas.cursorIndex() == 3);  // finished: no Current status left
-    canvas.setState(QString(), {}, true, false, false);
+    canvas.setState(QString(), {}, true, false);
     assert(canvas.length() == 0);
 }
 
@@ -48,7 +48,7 @@ void testCanvasPaintsEveryModeWithoutCrashing() {
                         {CharacterStatus::Correct, CharacterStatus::Incorrect, CharacterStatus::Correct,
                          CharacterStatus::Current, CharacterStatus::Pending, CharacterStatus::Pending,
                          CharacterStatus::Pending, CharacterStatus::Pending},
-                        true, false, true);
+                        true, true);
         assert(!canvas.grab().isNull());
         assert(canvas.minimumSizeHint().height() > 0);
     }
@@ -68,7 +68,7 @@ void testDrillStripSlidesAndShowsTheTooltipOnlyAtTheStart() {
         if (cursor < text.size()) {
             statuses[static_cast<std::size_t>(cursor)] = CharacterStatus::Current;
         }
-        canvas.setState(text, statuses, true, false, true);
+        canvas.setState(text, statuses, true, true);
         return canvas.grab().toImage();
     };
     const QString text = QStringLiteral(" j j j j j j j j j j j j");  // longer than eight boxes: it has to slide
@@ -99,7 +99,7 @@ void testTilesWrapWhenNarrow() {
     TypingCanvas canvas;
     canvas.setMode(TypingPresentation::Tiles);
     canvas.resize(120, 220);  // fits about one tile per row
-    canvas.setState(QStringLiteral("abcdefghijkl"), std::vector<CharacterStatus>(12, CharacterStatus::Pending), true, false, false);
+    canvas.setState(QStringLiteral("abcdefghijkl"), std::vector<CharacterStatus>(12, CharacterStatus::Pending), true, false);
     assert(!canvas.grab().isNull());
 }
 

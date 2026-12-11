@@ -1,5 +1,6 @@
 #include "ui/PracticeView.h"
 #include "ui/Theme.h"
+#include "ui/TypewriterText.h"
 
 #include "ui/LiveTypingWidget.h"
 #include "application/KeyboardLayout.h"
@@ -19,7 +20,6 @@
 #include <QMessageBox>
 #include <QSignalBlocker>
 #include <QTimer>
-#include <QToolButton>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -57,13 +57,13 @@ PracticeView::PracticeView(
     auto *rootLayout = theme::makeCenteredColumn(this);
 
     auto *topBar = new QHBoxLayout();
-    backButton_ = new QPushButton(QStringLiteral("Back"), this);
+    topBar->setSpacing(theme::metrics::headerSpacing);
+    backButton_ = new typewriter::TypewriterButton(QStringLiteral("Back"), this);
     backButton_->setObjectName(QStringLiteral("practiceBackButton"));
-    auto *heading = new QLabel(QStringLiteral("Practice"), this);
+    auto *heading = new typewriter::TypewriterLabel(QStringLiteral("Practice"), this);
     theme::setTextRole(heading, theme::TextRole::Heading);
 
     topBar->addWidget(backButton_);
-    topBar->addSpacing(12);
     topBar->addWidget(heading);
     topBar->addStretch();
     // The prompt actions sit in the header, where there is room; the filter row below holds only the filters.
@@ -76,7 +76,8 @@ PracticeView::PracticeView(
     progressLine->setStyleSheet(theme::progressLineStyleSheet());
 
     auto *filterBar = new QHBoxLayout();
-    filterBar->addWidget(new QLabel(QStringLiteral("Category:"), this));
+    auto *categoryLabel = new typewriter::TypewriterLabel(QStringLiteral("Category:"), this);
+    filterBar->addWidget(categoryLabel);
     categoryCombo_ = new QComboBox(this);
     categoryCombo_->addItem(QStringLiteral("All"), QString());
     if (contentRepository_) {
@@ -88,7 +89,8 @@ PracticeView::PracticeView(
     filterBar->addWidget(categoryCombo_);
 
     filterBar->addSpacing(12);
-    filterBar->addWidget(new QLabel(QStringLiteral("Difficulty:"), this));
+    auto *difficultyLabel = new typewriter::TypewriterLabel(QStringLiteral("Difficulty:"), this);
+    filterBar->addWidget(difficultyLabel);
     difficultyCombo_ = new QComboBox(this);
     difficultyCombo_->addItem(QStringLiteral("All"), -1);
     difficultyCombo_->addItem(QStringLiteral("Easy"), static_cast<int>(domain::PracticeDifficulty::Easy));
@@ -96,17 +98,13 @@ PracticeView::PracticeView(
     difficultyCombo_->addItem(QStringLiteral("Hard"), static_cast<int>(domain::PracticeDifficulty::Hard));
     filterBar->addWidget(difficultyCombo_);
 
-    adaptiveToggleButton_ = new QToolButton(this);
-    adaptiveToggleButton_->setText(QStringLiteral("Personalized practice"));
-    adaptiveToggleButton_->setAccessibleName(QStringLiteral("Show or hide personalized practice options"));
+    adaptiveToggleButton_ = new typewriter::TypewriterButton(QStringLiteral("Show personalized practice"), this);
     adaptiveToggleButton_->setCheckable(true);
-    adaptiveToggleButton_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    adaptiveToggleButton_->setArrowType(Qt::RightArrow);
 
     filterBar->addStretch();
 
-    restartButton_ = new QPushButton(QStringLiteral("Restart"), this);
-    newPromptButton_ = new QPushButton(QStringLiteral("New prompt"), this);
+    restartButton_ = new typewriter::TypewriterButton(QStringLiteral("Restart"), this);
+    newPromptButton_ = new typewriter::TypewriterButton(QStringLiteral("New prompt"), this);
     topBar->addWidget(restartButton_);
     topBar->addWidget(newPromptButton_);
 
@@ -128,6 +126,7 @@ PracticeView::PracticeView(
     adaptiveRecommendButton_->setObjectName(QStringLiteral("adaptiveRecommendButton"));
     adaptiveStartButton_ = new QPushButton(QStringLiteral("Start drill"), adaptiveDrillBox_);
     adaptiveStartButton_->setObjectName(QStringLiteral("adaptiveStartButton"));
+    theme::setPrimary(adaptiveStartButton_);
     adaptiveDismissButton_ = new QPushButton(QStringLiteral("Dismiss"), adaptiveDrillBox_);
     adaptiveDismissButton_->setObjectName(QStringLiteral("adaptiveDismissButton"));
     adaptiveStartButton_->setVisible(false);
@@ -145,14 +144,16 @@ PracticeView::PracticeView(
     timeLabel_ = new QLabel(this);
 
 
-    const auto addMetricCard = [this, metricsBar](QLabel *label, const QString& name) {
+    std::vector<typewriter::Typewritable *> metricCaptions;
+    const auto addMetricCard = [this, metricsBar, &metricCaptions](QLabel *label, const QString& name) {
         auto *card = new QFrame(this);
         card->setObjectName(QStringLiteral("practiceMetricCard"));
         card->setFrameShape(QFrame::StyledPanel);
         card->setStyleSheet(theme::cardStyleSheet(QStringLiteral("QFrame#practiceMetricCard"), 8, theme::metrics::smallRadius));
         auto *cardLayout = new QVBoxLayout(card);
         cardLayout->setContentsMargins(8, 4, 8, 4);
-        auto *caption = new QLabel(name, card);
+        auto *caption = new typewriter::TypewriterLabel(name, card);
+        metricCaptions.push_back(caption);
         // Captions use the normal text colour: palette(mid) is a border grey and fails contrast.
         caption->setStyleSheet(QStringLiteral("border: none; padding: 0; background: transparent;"));
         caption->setAlignment(Qt::AlignCenter);
@@ -198,7 +199,7 @@ PracticeView::PracticeView(
     auto *historyBar = new QHBoxLayout();
     historyLabel_ = new QLabel(this);
     historyLabel_->setWordWrap(true);
-    clearHistoryButton_ = new QPushButton(QStringLiteral("Clear history"), this);
+    clearHistoryButton_ = new typewriter::TypewriterButton(QStringLiteral("Clear history"), this);
     clearHistoryButton_->setVisible(progressService_ != nullptr);
     historyLabel_->setVisible(progressService_ != nullptr);
     historyBar->addWidget(historyLabel_, 1);
@@ -233,9 +234,10 @@ PracticeView::PracticeView(
     connect(clearHistoryButton_, &QPushButton::clicked, this, &PracticeView::onClearHistoryClicked);
     connect(categoryCombo_, &QComboBox::currentIndexChanged, this, &PracticeView::onCategoryChanged);
     connect(difficultyCombo_, &QComboBox::currentIndexChanged, this, &PracticeView::onDifficultyChanged);
-    connect(adaptiveToggleButton_, &QToolButton::toggled, this, [this](bool expanded) {
+    connect(adaptiveToggleButton_, &QPushButton::toggled, this, [this](bool expanded) {
         adaptiveDrillBox_->setVisible(expanded);
-        adaptiveToggleButton_->setArrowType(expanded ? Qt::DownArrow : Qt::RightArrow);
+        adaptiveToggleButton_->setText(expanded ? QStringLiteral("Hide personalized practice")
+                                                : QStringLiteral("Show personalized practice"));
     });
 
     connect(typingWidget_, &LiveTypingWidget::attemptUpdated, this, &PracticeView::onAttemptUpdated);
@@ -267,6 +269,13 @@ PracticeView::PracticeView(
     QWidget::setTabOrder(restartButton_, newPromptButton_);
     QWidget::setTabOrder(newPromptButton_, categoryCombo_);
     QWidget::setTabOrder(categoryCombo_, difficultyCombo_);
+    // Every time the page appears: the header, then the filters, then the metric captions, then the history button.
+    using typewriter::typed;
+    typewriter::animateOnShow(this, {{typed(backButton_), heading, typed(restartButton_), typed(newPromptButton_)},
+                                     {categoryLabel, difficultyLabel, typed(adaptiveToggleButton_)},
+                                     metricCaptions,
+                                     {typed(clearHistoryButton_)}});
+
     QWidget::setTabOrder(difficultyCombo_, adaptiveToggleButton_);
     QWidget::setTabOrder(adaptiveToggleButton_, adaptiveRecommendButton_);
     QWidget::setTabOrder(adaptiveRecommendButton_, adaptiveStartButton_);

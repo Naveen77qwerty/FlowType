@@ -1,6 +1,6 @@
 // Plays the whole course the way a keyboard-only learner would, and checks every screen on the way.
 //
-// For each setup (normal, large text + high contrast, small window) the test completes all lessons using key
+// For each setup (normal, large text, small window) the test completes all lessons using key
 // presses alone: it finds keys, types passages (failing each gated passage once first, then recovering with the
 // keyboard), writes free responses with Ctrl+Enter, and moves on with Enter. On every new screen it checks that
 //   - something actionable has keyboard focus, and it is not hidden below the fold of the page,
@@ -18,6 +18,7 @@
 #include <QAbstractButton>
 #include <QApplication>
 #include <QElapsedTimer>
+#include <QImage>
 #include <QFontMetrics>
 #include <QKeyEvent>
 #include <QLabel>
@@ -25,6 +26,7 @@
 #include <QSet>
 #include <QTest>
 
+#include <algorithm>
 #include <cstdio>
 #include <memory>
 #include <string>
@@ -43,7 +45,6 @@ struct Setup {
     const char *name;
     QSize window;
     int textScalePercent;
-    bool highContrast;
 };
 
 QWidget *keyTarget(MainWindow &window) {
@@ -155,6 +156,18 @@ std::vector<std::string> auditScreen(MainWindow &window) {
     return problems;
 }
 
+/// Pixels whose channels differ by more than anti-aliasing could explain: the app is monochrome, so there must be none.
+int colouredPixels(const QImage &image) {
+    int count = 0;
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            const QColor c = image.pixelColor(x, y);
+            count += std::max({c.red(), c.green(), c.blue()}) - std::min({c.red(), c.green(), c.blue()}) > 24 ? 1 : 0;
+        }
+    }
+    return count;
+}
+
 /// Plays every lesson. Returns the problems found, each prefixed with the screen it was found on.
 std::vector<std::string> walkCourse(const Setup &setup, std::size_t &screensChecked, std::size_t &lessonsFinished,
                                     std::size_t &lessonCount) {
@@ -162,7 +175,6 @@ std::vector<std::string> walkCourse(const Setup &setup, std::size_t &screensChec
     auto service = std::make_shared<ProgressService>(nullptr);
     typing::domain::ProfilePreferences preferences = service->profile().preferences();
     preferences.textScalePercent = setup.textScalePercent;
-    preferences.highContrast = setup.highContrast;
     (void)service->updatePreferences(preferences);
 
     MainWindow window(nullptr, service, 0);
@@ -181,6 +193,7 @@ std::vector<std::string> walkCourse(const Setup &setup, std::size_t &screensChec
     QTest::keyClick(&window, Qt::Key_Return);
 
     QSet<QString> failedOnce;
+    QSet<QString> pictured;
     QString lastKey;
     int sameKey = 0;
     const KeyboardLayout &layout = KeyboardLayout::usQwerty();
@@ -212,6 +225,21 @@ std::vector<std::string> walkCourse(const Setup &setup, std::size_t &screensChec
             QTest::qWait(10);  // let a freshly shown screen finish its layout before it is judged
             for (const std::string &problem : auditScreen(window)) {
                 problems.push_back(std::string(setup.name) + " · " + key.toStdString() + ": " + problem);
+            }
+            // One picture per kind of screen (not per lesson) must hold no colour at all.
+            const QString shape = teaching->isCoursePageVisible() || teaching->isCompletionPageVisible() || !screen
+                ? key.left(key.indexOf(QLatin1Char(':')) < 0 ? 4 : key.indexOf(QLatin1Char(':')))
+                : QStringLiteral("%1/%2/%3").arg(static_cast<int>(screen->kind)).arg(static_cast<int>(screen->presentation))
+                      .arg(key.endsWith(QLatin1String(":result")) ? QStringLiteral("result") : QStringLiteral("play"));
+            if (!pictured.contains(shape)) {
+                pictured.insert(shape);
+                window.setUpdatesEnabled(true);  // painting is off for speed; these few pictures need it
+                const int coloured = colouredPixels(window.grab().toImage());
+                window.setUpdatesEnabled(false);
+                if (coloured > 0) {
+                    problems.push_back(std::string(setup.name) + " · " + key.toStdString() + ": " +
+                                       std::to_string(coloured) + " coloured pixels in a monochrome app");
+                }
             }
         }
         if (++sameKey > 12) {
@@ -265,9 +293,9 @@ std::vector<std::string> walkCourse(const Setup &setup, std::size_t &screensChec
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     const Setup setups[] = {
-        {"normal", QSize(1280, 820), 100, false},
-        {"large text + high contrast", QSize(1280, 820), 150, true},
-        {"small window", QSize(1024, 640), 100, false},
+        {"normal", QSize(1280, 820), 100},
+        {"large text", QSize(1280, 820), 150},
+        {"small window", QSize(1024, 640), 100},
     };
     bool ok = true;
     for (const Setup &setup : setups) {

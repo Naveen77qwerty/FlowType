@@ -27,7 +27,7 @@ public:
     [[nodiscard]] domain::TypingPresentation mode() const noexcept { return mode_; }
 
     void setState(const QString &prompt, const std::vector<domain::CharacterStatus> &statuses,
-                  bool showFeedback, bool highContrast, bool focused);
+                  bool showFeedback, bool focused);
     void setAnimationsEnabled(bool enabled);
 
     /// Code-point index of the next character to type, or the prompt length when finished.
@@ -61,7 +61,6 @@ private:
     int cursor_ = 0;
     int anchor_ = -1;  ///< last slot (letter index or word index) used to detect "something just fell"
     bool showFeedback_ = true;
-    bool highContrast_ = false;
     bool focused_ = false;
     bool animationsEnabled_ = kAnimationsEnabled;
     QVariantAnimation fall_;

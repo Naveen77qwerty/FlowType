@@ -9,6 +9,7 @@
 #include <QJsonObject>
 #include <QJsonParseError>
 #include <QSaveFile>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QString>
 
@@ -236,7 +237,22 @@ application::ProgressLoadResult JsonProgressRepository::load() {
     prefs.textScalePercent = (textScalePercent == 125 || textScalePercent == 150)
                                  ? textScalePercent
                                  : 100;
-    prefs.highContrast = prefsObj.value(QStringLiteral("highContrast")).toBool(false);
+    prefs.fontFamily = prefsObj.value(QStringLiteral("fontFamily")).toString().toStdString();
+    prefs.colorScheme = prefsObj.value(QStringLiteral("colorScheme")).toString() == QLatin1String("color")
+                            ? "color"
+                            : "monochrome";
+    const QJsonArray accentsArr = prefsObj.value(QStringLiteral("fingerAccents")).toArray();
+    static const QRegularExpression hexColor(QStringLiteral("^#[0-9A-Fa-f]{6}$"));
+    for (qsizetype i = 0; i < static_cast<qsizetype>(prefs.fingerAccents.size()); ++i) {
+        const QString accent = i < accentsArr.size() ? accentsArr.at(i).toString() : QString();
+        prefs.fingerAccents[static_cast<std::size_t>(i)] =
+            hexColor.match(accent).hasMatch() ? accent.toLower().toStdString() : std::string();
+    }
+    for (const QJsonValue& file : prefsObj.value(QStringLiteral("customFontFiles")).toArray()) {
+        if (file.isString() && !file.toString().isEmpty()) {
+            prefs.customFontFiles.push_back(file.toString().toStdString());
+        }
+    }
     prefs.showCharacterFeedback =
         prefsObj.value(QStringLiteral("showCharacterFeedback")).toBool(true);
     prefs.soundEnabled = prefsObj.value(QStringLiteral("soundEnabled")).toBool(false);
@@ -288,7 +304,18 @@ application::ProgressSaveResult JsonProgressRepository::save(const domain::UserP
         QStringLiteral("preferredDifficulty"),
         QString::fromStdString(profile.preferences().preferredDifficulty));
     prefsObj.insert(QStringLiteral("textScalePercent"), profile.preferences().textScalePercent);
-    prefsObj.insert(QStringLiteral("highContrast"), profile.preferences().highContrast);
+    prefsObj.insert(QStringLiteral("fontFamily"), QString::fromStdString(profile.preferences().fontFamily));
+    QJsonArray fontFilesArr;
+    for (const std::string& file : profile.preferences().customFontFiles) {
+        fontFilesArr.append(QString::fromStdString(file));
+    }
+    prefsObj.insert(QStringLiteral("customFontFiles"), fontFilesArr);
+    prefsObj.insert(QStringLiteral("colorScheme"), QString::fromStdString(profile.preferences().colorScheme));
+    QJsonArray accentsArr;
+    for (const std::string& accent : profile.preferences().fingerAccents) {
+        accentsArr.append(QString::fromStdString(accent));
+    }
+    prefsObj.insert(QStringLiteral("fingerAccents"), accentsArr);
     prefsObj.insert(QStringLiteral("showCharacterFeedback"),
                     profile.preferences().showCharacterFeedback);
     prefsObj.insert(QStringLiteral("soundEnabled"), profile.preferences().soundEnabled);
