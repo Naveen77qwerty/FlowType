@@ -20,6 +20,7 @@ class QLabel;
 class QPushButton;
 class QResizeEvent;
 class QTimer;
+class QToolButton;
 
 namespace typing::ui {
 
@@ -53,6 +54,7 @@ public:
     [[nodiscard]] LiveTypingWidget *typingWidget() const noexcept { return typingWidget_; }
 
 public slots:
+    void requestBack();
     void loadNextPrompt();
     void restartPrompt();
     void recommendAdaptiveDrill();
@@ -71,11 +73,15 @@ private slots:
     void onAttemptCompleted();
     void refreshLiveMetrics();
     void onClearHistoryClicked();
+    void onCategoryChanged(int index);
+    void onDifficultyChanged(int index);
 
 private:
     [[nodiscard]] application::PracticeFilter currentFilter() const;
     void applyMetricsToLabels(const domain::ScoreMetrics &metrics);
     void refreshHistorySummary(const QString &saveWarning = {});
+    void loadPrompt();
+    [[nodiscard]] bool confirmDiscardCurrentAttempt(const QString &action);
 
     std::shared_ptr<application::ContentRepository> contentRepository_;
     std::shared_ptr<application::ProgressService> progressService_;
@@ -87,8 +93,11 @@ private:
 
     QComboBox *categoryCombo_ = nullptr;
     QComboBox *difficultyCombo_ = nullptr;
+    int previousCategoryIndex_ = 0;
+    int previousDifficultyIndex_ = 0;
     QLabel *promptMetaLabel_ = nullptr;
     QGroupBox *adaptiveDrillBox_ = nullptr;
+    QToolButton *adaptiveToggleButton_ = nullptr;
     QLabel *adaptiveDrillLabel_ = nullptr;
     QPushButton *adaptiveRecommendButton_ = nullptr;
     QPushButton *adaptiveStartButton_ = nullptr;
