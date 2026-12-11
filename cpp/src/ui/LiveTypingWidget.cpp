@@ -225,6 +225,12 @@ void LiveTypingWidget::keyPressEvent(QKeyEvent *event) {
         return;
     }
 
+    // Every character must be its own keystroke: a held key's auto-repeats are not typing.
+    if (event->isAutoRepeat()) {
+        event->accept();
+        return;
+    }
+
     if (event->matches(QKeySequence::Paste)) {
         updateStatusBanner(QStringLiteral("Paste is disabled during typing practice."));
         event->accept();

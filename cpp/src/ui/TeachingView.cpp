@@ -1016,7 +1016,9 @@ bool TeachingView::eventFilter(QObject *watched, QEvent *event) {
             if ((keyEvent->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier)) == 0 &&
                 keyEvent->key() != Qt::Key_Escape && keyEvent->key() != Qt::Key_Backtab &&
                 (keyEvent->key() != Qt::Key_Tab || screen->targetKey == "tab")) {
-                handleTargetKeyPress(keyEvent);
+                if (!keyEvent->isAutoRepeat()) {  // a held key is one keystroke, not many
+                    handleTargetKeyPress(keyEvent);
+                }
                 return true;
             }
         }

@@ -136,12 +136,36 @@ void testFinishNowScoresPartialAttempt() {
     assert(completed == 1);
 }
 
+void testHeldKeysAreNotRepeated() {
+    LiveTypingWidget widget;
+    widget.setPrompt(QStringLiteral("aaaa b"));
+    const auto press = [&widget](Qt::Key key, const QString &text, bool autoRepeat) {
+        QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier, text, autoRepeat);
+        QApplication::sendEvent(&widget, &event);
+    };
+    press(Qt::Key_A, QStringLiteral("a"), false);
+    assert(widget.attempt()->typedLength() == 1);
+    // Holding the key down makes the system send repeats; none of them counts as typing.
+    for (int i = 0; i < 5; ++i) {
+        press(Qt::Key_A, QStringLiteral("a"), true);
+    }
+    assert(widget.attempt()->typedLength() == 1);
+    // Releasing and pressing again is a new keystroke.
+    press(Qt::Key_A, QStringLiteral("a"), false);
+    assert(widget.attempt()->typedLength() == 2);
+    // A held Backspace deletes one character, not a run of them.
+    press(Qt::Key_Backspace, QString(), false);
+    press(Qt::Key_Backspace, QString(), true);
+    assert(widget.attempt()->typedLength() == 1);
+}
+
 }  // namespace
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     testEnterAndTabAreTypedOnlyWhenExpected();
     testFinishNowScoresPartialAttempt();
+    testHeldKeysAreNotRepeated();
     testLiveTypingBackspaceNavigationPasteAndIme();
     return 0;
 }
