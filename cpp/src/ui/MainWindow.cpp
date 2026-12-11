@@ -13,7 +13,9 @@
 #include "ui/PracticeView.h"
 #include "ui/TeachingView.h"
 
+#include <QCheckBox>
 #include <QCloseEvent>
+#include <QKeyEvent>
 #include <QApplication>
 #include <QCoreApplication>
 #include <QFileInfo>
@@ -69,6 +71,36 @@ std::shared_ptr<const typing::application::LessonRepository> createLessonReposit
         return {};
     }
 }
+
+/// Enter presses whichever push or tool button has keyboard focus, on every page of the window.
+/// Qt only does this for default buttons outside dialogs; dialogs and the typing area keep their own handling.
+class EnterClicksFocusedButton final : public QObject {
+public:
+    explicit EnterClicksFocusedButton(QWidget *window) : QObject(window), window_(window) {}
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override {
+        if (event->type() != QEvent::KeyPress) {
+            return false;
+        }
+        const auto *keyEvent = static_cast<QKeyEvent *>(event);
+        if ((keyEvent->key() != Qt::Key_Return && keyEvent->key() != Qt::Key_Enter) || keyEvent->isAutoRepeat() ||
+            (keyEvent->modifiers() & ~Qt::KeypadModifier) != Qt::NoModifier) {
+            return false;
+        }
+        // A key sent to the window itself (no child took it) is meant for the focused widget.
+        auto *button = qobject_cast<QAbstractButton *>(watched == window_ ? QApplication::focusWidget() : watched);
+        if (!button || qobject_cast<QCheckBox *>(button) || button->window() != window_ || !button->isVisible() ||
+            !button->isEnabled()) {
+            return false;
+        }
+        button->click();
+        return true;
+    }
+
+private:
+    QWidget *window_;
+};
 
 }  // namespace
 
@@ -232,7 +264,7 @@ MainWindow::MainWindow(
     connect(settingsView_, &typing::ui::SettingsView::settingsSaved,
             this, &MainWindow::applyPreferences);
 
-    // Home page keys: P, T and S highlight a choice, Enter opens the highlighted one. These are plain letters, so
+    // Home page keys: P, T and S highlight a choice, Enter opens the highlighted one (as on every page). These are plain letters, so
     // they are only enabled while the home page is showing; everywhere else the letters belong to typing.
     for (QPushButton *button : {practiceButton, teachingButton, settingsButton}) {
         button->setStyleSheet(typing::ui::theme::focusButtonStyleSheet());
@@ -247,17 +279,6 @@ MainWindow::MainWindow(
     addSelectShortcut(Qt::Key_P, practiceButton);
     addSelectShortcut(Qt::Key_T, teachingButton);
     addSelectShortcut(Qt::Key_S, settingsButton);
-    for (const Qt::Key key : {Qt::Key_Return, Qt::Key_Enter}) {
-        auto *shortcut = new QShortcut(QKeySequence(key), this);
-        shortcut->setContext(Qt::WindowShortcut);
-        connect(shortcut, &QShortcut::activated, this, [this]() {
-            if (auto *button = qobject_cast<QPushButton *>(QApplication::focusWidget());
-                button && button->isVisible() && homePage_->isAncestorOf(button)) {
-                button->click();
-            }
-        });
-        homeShortcuts.push_back(shortcut);
-    }
     const auto updateHomeShortcuts = [this, homeShortcuts]() {
         const bool onHome = stack_->currentWidget() == homePage_;
         for (QShortcut *shortcut : homeShortcuts) {
@@ -300,6 +321,7 @@ MainWindow::MainWindow(
         connect(splashView_, &typing::ui::SplashView::finished, this, &MainWindow::showHome);
         splashView_->start(splashMilliseconds);
     }
+    qApp->installEventFilter(new EnterClicksFocusedButton(this));
     auto *escapeShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), this);
     escapeShortcut->setContext(Qt::WindowShortcut);
     connect(escapeShortcut, &QShortcut::activated, this, &MainWindow::navigateBack);

@@ -376,6 +376,9 @@ void TeachingView::buildCompletionPage() {
     completionReviewLabel_->setAlignment(Qt::AlignCenter);
 
     auto *actions = new QHBoxLayout();
+    nextLessonButton_ = new QPushButton(QStringLiteral("Next lesson"), completionPage_);
+    nextLessonButton_->setObjectName(QStringLiteral("nextLessonButton"));
+    nextLessonButton_->setAccessibleName(QStringLiteral("Start the next lesson"));
     auto *repeatButton = new QPushButton(QStringLiteral("Repeat lesson"), completionPage_);
     repeatButton->setObjectName(QStringLiteral("repeatLessonButton"));
     auto *returnButton = new QPushButton(QStringLiteral("Return to lessons"), completionPage_);
@@ -383,6 +386,7 @@ void TeachingView::buildCompletionPage() {
     repeatButton->setAccessibleName(QStringLiteral("Repeat this lesson"));
     returnButton->setAccessibleName(QStringLiteral("Return to the lesson list"));
     actions->addStretch();
+    actions->addWidget(nextLessonButton_);
     actions->addWidget(repeatButton);
     actions->addWidget(returnButton);
     actions->addStretch();
@@ -392,8 +396,13 @@ void TeachingView::buildCompletionPage() {
     layout->addLayout(actions);
     layout->addStretch();
 
+    QWidget::setTabOrder(nextLessonButton_, repeatButton);
     QWidget::setTabOrder(repeatButton, returnButton);
 
+    connect(nextLessonButton_, &QPushButton::clicked, this, [this]() {
+        returnToCourseList();  // selects the next lesson
+        startSelectedLesson();
+    });
     connect(repeatButton, &QPushButton::clicked, this, &TeachingView::repeatCurrentLesson);
     connect(returnButton, &QPushButton::clicked, this, &TeachingView::returnToCourseList);
 }
@@ -505,7 +514,9 @@ void TeachingView::startSelectedLesson() {
 
 void TeachingView::returnToCourseList() {
     std::string selectionToRestore = selectedLessonId();
-    if (runner_.currentLesson()) {
+    if (!nextLessonId_.empty()) {
+        selectionToRestore = nextLessonId_;  // just finished a lesson: offer the one it unlocked
+    } else if (runner_.currentLesson()) {
         selectionToRestore = runner_.currentLesson()->id;
     } else if (!completedLessonId_.empty()) {
         selectionToRestore = completedLessonId_;
@@ -515,6 +526,7 @@ void TeachingView::returnToCourseList() {
     typingWidget_->setPrompt(QString());
     runner_.returnToCourseList();
     completedLessonId_.clear();
+    nextLessonId_.clear();
     setFeedback(QString());
     pauseButton_->setText(QStringLiteral("Pause"));
     populateLessons(selectionToRestore);
@@ -669,6 +681,7 @@ void TeachingView::repeatCurrentLesson() {
     if (completedLessonId_.empty() || !runner_.startLesson(completedLessonId_)) {
         return;
     }
+    nextLessonId_.clear();
     pages_->setCurrentWidget(lessonPage_);
     renderCurrentScreen();
 }
@@ -824,8 +837,18 @@ void TeachingView::showCompletionPage() {
                  savedProgress,
                  QString::fromStdString(lesson->instruction),
                  QString::fromStdString(lesson->fingerGuidance)));
+    nextLessonId_.clear();
+    const auto &lessons = runner_.availableLessons();
+    for (std::size_t i = 0; i + 1 < lessons.size(); ++i) {
+        if (lessons[i].id == lesson->id && runner_.isLessonUnlocked(lessons[i + 1].id, profile)) {
+            nextLessonId_ = lessons[i + 1].id;
+            break;
+        }
+    }
+    nextLessonButton_->setVisible(!nextLessonId_.empty());
     pages_->setCurrentWidget(completionPage_);
-    completionPage_->findChild<QPushButton *>(QStringLiteral("repeatLessonButton"))
+    (nextLessonId_.empty() ? completionPage_->findChild<QPushButton *>(QStringLiteral("repeatLessonButton"))
+                           : nextLessonButton_)
         ->setFocus(Qt::OtherFocusReason);
 }
 

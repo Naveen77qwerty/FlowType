@@ -13,6 +13,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QResizeEvent>
+#include <QScrollArea>
 #include <QProgressBar>
 #include <QFrame>
 #include <QMessageBox>
@@ -481,6 +482,9 @@ void PracticeView::dismissAdaptiveDrill() {
 }
 
 void PracticeView::restartPrompt() {
+    if (!confirmDiscardCurrentAttempt(QStringLiteral("restart"))) {
+        return;
+    }
     metricsTimer_->stop();
     summaryBox_->setVisible(false);
     summaryLabel_->clear();
@@ -529,6 +533,11 @@ void PracticeView::onAttemptCompleted() {
             .arg(lastMetrics_.errorEvents)
             .arg(lastMetrics_.correctedCharacters));
     summaryBox_->setVisible(true);
+    // The passage is finished, so the next step is a summary button: Enter retries, Tab reaches New Prompt.
+    summaryRetryButton_->setFocus(Qt::OtherFocusReason);
+    if (auto *scroll = findChild<QScrollArea *>(QStringLiteral("pageScrollArea"))) {
+        QTimer::singleShot(0, scroll, [scroll, box = summaryBox_]() { scroll->ensureWidgetVisible(box); });
+    }
 
     if (progressService_ && typingWidget_->attempt().has_value()) {
         const auto result = domain::ScoreCalculator::toTestResult(

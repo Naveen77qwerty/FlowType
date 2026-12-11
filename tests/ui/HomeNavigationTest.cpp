@@ -121,6 +121,31 @@ void testLettersAreNotShortcutsOutsideHome() {
     assert(!window.findChild<TeachingView *>()->isVisible());
 }
 
+// Enter presses the focused button on every page, not only on home and default buttons.
+void testEnterPressesFocusedButtonEverywhere() {
+    MainWindow window(nullptr, service(), 0);
+    window.show();
+    window.activateWindow();
+    QApplication::processEvents();
+    QTest::keyClick(&window, Qt::Key_S);
+    QTest::keyClick(&window, Qt::Key_Return);
+    QApplication::processEvents();
+    QPushButton *settingsBack = button(window, "settingsBackButton");
+    assert(window.findChild<SettingsView *>()->isVisible() && settingsBack->hasFocus());
+    QTest::keyClick(settingsBack, Qt::Key_Return);
+    QApplication::processEvents();
+    assert(onHome(window));
+
+    QTest::keyClick(&window, Qt::Key_P);
+    QTest::keyClick(&window, Qt::Key_Return);
+    QApplication::processEvents();
+    QPushButton *practiceBack = button(window, "practiceBackButton");
+    practiceBack->setFocus(Qt::TabFocusReason);
+    QTest::keyClick(practiceBack, Qt::Key_Enter);
+    QApplication::processEvents();
+    assert(onHome(window));
+}
+
 }  // namespace
 
 int main(int argc, char **argv) {
@@ -130,5 +155,6 @@ int main(int argc, char **argv) {
     testSplashLogoSpellsFlowType();
     testLettersHighlightAndEnterOpens();
     testLettersAreNotShortcutsOutsideHome();
+    testEnterPressesFocusedButtonEverywhere();
     return 0;
 }

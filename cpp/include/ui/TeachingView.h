@@ -123,6 +123,8 @@ private:
     QLabel *completionTitleLabel_ = nullptr;
     QLabel *completionReviewLabel_ = nullptr;
     std::string completedLessonId_;
+    std::string nextLessonId_;  ///< set on the completion page when the finished lesson unlocked another
+    QPushButton *nextLessonButton_ = nullptr;
 };
 
 }  // namespace typing::ui

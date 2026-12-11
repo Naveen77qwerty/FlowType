@@ -160,8 +160,12 @@ void testFirstLessonPauseRetryFinishAndReturn() {
         completeScreen(view, continueButton);
     }
 
+    // Finishing lesson 1 unlocks lesson 2: the completion page offers it, and the list moves to it.
+    auto *nextButton = view.findChild<QPushButton *>(QStringLiteral("nextLessonButton"));
+    assert(nextButton != nullptr && nextButton->isVisible());
     returnButton->click();
     assert(view.isCoursePageVisible());
+    assert(lessonList->currentRow() == 1);
     assert(typingWidget->attempt() == std::nullopt);
     const auto *completed = progressService->profile().lessonProgressFor("lk1-01-j-f-space");
     assert(completed != nullptr && completed->completed && completed->attempts == 1);
