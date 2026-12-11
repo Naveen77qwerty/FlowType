@@ -3,6 +3,7 @@
 #include "ui/TypingViews.h"
 
 #include <QApplication>
+#include <QImage>
 #include <QKeyEvent>
 #include <QTest>
 
@@ -50,6 +51,47 @@ void testCanvasPaintsEveryModeWithoutCrashing() {
                         true, false, true);
         assert(!canvas.grab().isNull());
         assert(canvas.minimumSizeHint().height() > 0);
+    }
+}
+
+// The drill strip: a "Start Typing!" tooltip before the first key, then the strip slides so the box to type stays first.
+void testDrillStripSlidesAndShowsTheTooltipOnlyAtTheStart() {
+    const auto render = [](int cursor, const QString &text) {
+        TypingCanvas canvas;
+        canvas.setAnimationsEnabled(false);
+        canvas.setMode(TypingPresentation::Tiles);
+        canvas.resize(700, 330);
+        std::vector<CharacterStatus> statuses(static_cast<std::size_t>(text.size()), CharacterStatus::Pending);
+        for (int i = 0; i < cursor; ++i) {
+            statuses[static_cast<std::size_t>(i)] = CharacterStatus::Correct;
+        }
+        if (cursor < text.size()) {
+            statuses[static_cast<std::size_t>(cursor)] = CharacterStatus::Current;
+        }
+        canvas.setState(text, statuses, true, false, true);
+        return canvas.grab().toImage();
+    };
+    const QString text = QStringLiteral(" j j j j j j j j j j j j");  // longer than eight boxes: it has to slide
+    const QImage start = render(0, text);
+    const QImage later = render(5, text);
+    assert(!start.isNull() && start != later);
+    // The tooltip sits above the first box: that band is not one flat colour at the start, and is once typing has begun.
+    const auto bandIsFlat = [](const QImage &image) {
+        const QRgb first = image.pixel(30, 100);
+        for (int y = 100; y < 148; ++y) {
+            for (int x = 30; x < 200; ++x) {
+                if (image.pixel(x, y) != first) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    };
+    assert(!bandIsFlat(start) && bandIsFlat(later));
+    // Several lines, each ending at its Enter, draw without trouble at every cursor position.
+    const QString lines = QStringLiteral("ab cd\nef gh\nij kl\n");
+    for (int cursor = 0; cursor <= lines.size(); ++cursor) {
+        assert(!render(cursor, lines).isNull());
     }
 }
 
@@ -115,6 +157,7 @@ int main(int argc, char **argv) {
     QApplication app(argc, argv);
     testCanvasTracksCursorFromStatuses();
     testCanvasPaintsEveryModeWithoutCrashing();
+    testDrillStripSlidesAndShowsTheTooltipOnlyAtTheStart();
     testTilesWrapWhenNarrow();
     testScoringIsIdenticalAcrossPresentations();
     testPresentationSwitchShowsTheRightView();

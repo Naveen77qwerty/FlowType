@@ -210,10 +210,6 @@ std::vector<domain::LessonScreen> parseScreens(
                 throw std::runtime_error(screenLabel + " field 'presentation' must be a string");
             }
             screen.presentation = parsePresentation(presentation.toString().toStdString(), screenLabel);
-            if (screen.presentation == domain::TypingPresentation::Tiles &&
-                QString::fromStdString(screen.text).toUcs4().size() > 12) {
-                throw std::runtime_error(screenLabel + " uses 'tiles' but its text is longer than 12 characters");
-            }
         }
 
         const QJsonValue targetKey = object.value(QStringLiteral("targetKey"));
@@ -225,6 +221,16 @@ std::vector<domain::LessonScreen> parseScreens(
             if (screen.targetKey.empty()) {
                 throw std::runtime_error(screenLabel + " field 'targetKey' must be a non-empty string");
             }
+        }
+        const QJsonValue targetShifted = object.value(QStringLiteral("targetShifted"));
+        if (!targetShifted.isUndefined()) {
+            if (!targetShifted.isBool()) {
+                throw std::runtime_error(screenLabel + " field 'targetShifted' must be true or false");
+            }
+            if (screen.targetKey.empty()) {
+                throw std::runtime_error(screenLabel + " field 'targetShifted' needs a 'targetKey'");
+            }
+            screen.targetShifted = targetShifted.toBool();
         }
 
         screen.minimumWords = optionalPositiveInt(object, QStringLiteral("minimumWords"), screenLabel);

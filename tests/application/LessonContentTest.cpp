@@ -3,6 +3,7 @@
 #include "infrastructure/JsonLessonContentRepository.h"
 
 #include <cassert>
+#include <cstdio>
 #include <iostream>
 #include <set>
 #include <string>
@@ -84,6 +85,13 @@ void testCourseContent() {
         for (const auto& screen : lesson.screens) {
             if (!screen.targetKey.empty()) {
                 assert(knownKey(screen.targetKey));
+                // A find screen that says "Hold Shift" must ask for the Shift character, or the bare key passes.
+                const bool saysShift = screen.instruction.find("Hold Shift") != std::string::npos;
+                if (saysShift != screen.targetShifted) {
+                    std::fprintf(stderr, "%s/%s: 'Hold Shift' instruction and targetShifted disagree\n",
+                                 lesson.id.c_str(), screen.id.c_str());
+                }
+                assert(saysShift == screen.targetShifted);
             }
             switch (screen.kind) {
                 case LessonScreenKind::Typing:

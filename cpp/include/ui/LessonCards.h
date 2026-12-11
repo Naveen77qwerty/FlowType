@@ -70,9 +70,11 @@ public:
     explicit InstructionCard(QWidget *parent = nullptr);
 
     void showInfo(const QString &text, bool showHands);
-    /// `keyLabel` is the cap text ("J", "Space", "Shift"); `hand`/`finger` say which finger presses it.
+    /// `keyLabel` names the key in the headline ("J", "apostrophe (')"); `capLabel`, when given, is what the big cap
+    /// shows instead (the printed symbol, "'"). `hand`/`finger` say which finger presses it.
     void showKeyFinding(const QString &text, const QString &keyLabel, application::Hand hand,
-                        application::Finger finger, const QString &fingerPhrase, bool needsShift);
+                        application::Finger finger, const QString &fingerPhrase, bool needsShift,
+                        const QString &capLabel = {});
     void showReflection(const QString &text);
     void setFound(bool found);
 

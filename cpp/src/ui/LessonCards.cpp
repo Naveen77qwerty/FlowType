@@ -146,7 +146,8 @@ void HandsWidget::paintEvent(QPaintEvent *) {
     const Digit right[] = {{Finger::Index, 27, 16, 55, "J"}, {Finger::Middle, 45, 16, 62, "K"},
                            {Finger::Ring, 63, 16, 55, "L"}, {Finger::Pinky, 81, 15, 40, ";"}};
 
-    const double handWidth = std::min(width() / 2.0 - 6, height() * 1.25);
+    // Two hands plus the gap between them (half a hand) must fit the width, or the left hand is cut off.
+    const double handWidth = std::min(width() / 2.5 - 4, height() * 1.25);
     const double scale = std::min(handWidth / 100.0, (height() - 6) / 118.0);
     const double top = (height() - 118 * scale) / 2.0;
 
@@ -362,11 +363,12 @@ void InstructionCard::showInfo(const QString &text, bool showHands) {
 }
 
 void InstructionCard::showKeyFinding(const QString &text, const QString &keyLabel, application::Hand hand,
-                                     application::Finger finger, const QString &fingerPhrase, bool needsShift) {
+                                     application::Finger finger, const QString &fingerPhrase, bool needsShift,
+                                     const QString &capLabel) {
     mode_ = Mode::KeyFinding;
     found_ = false;
     placeBubble(false);
-    keyLabel_ = keyLabel;
+    keyLabel_ = capLabel.isEmpty() ? keyLabel : capLabel;
     needsShift_ = needsShift;
     mascot_->setMood(MascotWidget::Mood::Happy);
     lead_->setText(QStringLiteral("Use your %1 to:").arg(fingerPhrase));
@@ -375,7 +377,7 @@ void InstructionCard::showKeyFinding(const QString &text, const QString &keyLabe
                                   : QStringLiteral("Type the %1 key").arg(keyLabel));
     headline_->setVisible(true);
     capHost_->setVisible(true);
-    cap_->setKey(keyLabel, finger, false, needsShift);
+    cap_->setKey(keyLabel_, finger, false, needsShift);
     hands_->setVisible(true);
     hands_->setHighlight(hand, finger);
     status_->setText(QStringLiteral("Press the key on your keyboard to continue."));

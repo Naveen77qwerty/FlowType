@@ -53,7 +53,8 @@
           "id": "06-fj-box",
           "kind": "typing",
           "instruction": "Alternate F and J. Keep every other finger resting.",
-          "text": "fffjfffjfffjfffj"
+          "text": "fffjfffjfffjfffj",
+          "presentation": "tiles"
         },
         {
           "id": "07-falling-1",
@@ -79,25 +80,29 @@
           "id": "10-space-j",
           "kind": "typing",
           "instruction": "Space after every J. Your thumb taps lightly and lifts.",
-          "text": "j j j j j j j j"
+          "text": " j j j j j j j j",
+          "presentation": "tiles"
         },
         {
           "id": "11-space-f",
           "kind": "typing",
           "instruction": "Space after every F.",
-          "text": "f f f f f f f f"
+          "text": " f f f f f f f f",
+          "presentation": "tiles"
         },
         {
           "id": "12-groups-2",
           "kind": "typing",
           "instruction": "Groups of J and F separated by spaces.",
-          "text": "jjj fff fff jjj ff jj ff jj"
+          "text": "jjj fff fff jjj ff jj ff jj",
+          "presentation": "tiles"
         },
         {
           "id": "13-lines-1",
           "kind": "typing",
           "instruction": "Two short lines of J and F.",
-          "text": "jjf jjf jjf jjf jj ff jj ff"
+          "text": "jjf jjf jjf jjf jj ff jj ff",
+          "presentation": "tiles"
         },
         {
           "id": "14-falling-2",
@@ -110,13 +115,15 @@
           "id": "15-mixed-1",
           "kind": "typing",
           "instruction": "Mixed groups. Keep your eyes on the screen.",
-          "text": "jjff fffjj fjjfjfj fjfjfjjf ffjjf fff ffjjj jfjjjf"
+          "text": "jjff fffjj fjjfjfj fjfjfjjf ffjjf fff ffjjj jfjjjf",
+          "presentation": "tiles"
         },
         {
           "id": "16-mixed-2",
           "kind": "typing",
           "instruction": "A last pass. Fingers light, wrists relaxed.",
-          "text": "jfjf fjfj jjff ffjj jfff fjjj jjfj ffjf"
+          "text": "jfjf fjfj jjff ffjj jfff fjjj jjfj ffjf",
+          "presentation": "tiles"
         },
         {
           "id": "17-reflect",
@@ -173,7 +180,8 @@
           "id": "04-box-u",
           "kind": "typing",
           "instruction": "Alternate between U and J. Keep every other finger resting.",
-          "text": "uuuuuuuujjjjuuuujjuujjuu"
+          "text": "uuuuuuuujjjjuuuujjuujjuu",
+          "presentation": "tiles"
         },
         {
           "id": "05-find-r",
@@ -192,7 +200,8 @@
           "id": "07-box-r",
           "kind": "typing",
           "instruction": "Alternate between R and F. Keep every other finger resting.",
-          "text": "rrrrrrrrffffrrrrffrrffrr"
+          "text": "rrrrrrrrffffrrrrffrrffrr",
+          "presentation": "tiles"
         },
         {
           "id": "08-falling-2",
@@ -218,7 +227,8 @@
           "id": "11-box-k",
           "kind": "typing",
           "instruction": "Alternate between K and J. Keep every other finger resting.",
-          "text": "kkkkkkkkjjjjkkkkjjkkjjkk"
+          "text": "kkkkkkkkjjjjkkkkjjkkjjkk",
+          "presentation": "tiles"
         },
         {
           "id": "12-falling-3",
@@ -245,7 +255,8 @@
           "id": "15-lines-1",
           "kind": "typing",
           "instruction": "Two short lines of words. Keep an even rhythm.",
-          "text": "uku uru ukur juruf uruj juj fufuf ruff fur ruj"
+          "text": "uku uru ukur juruf uruj juj fufuf ruff fur ruj",
+          "presentation": "tiles"
         },
         {
           "id": "16-falling-final",
@@ -258,7 +269,8 @@
           "id": "17-lines-2",
           "kind": "typing",
           "instruction": "Three lines of words. Type steadily and fix mistakes with Backspace.",
-          "text": "juru fur kukur jufu ukuf fuj fuju uju ujufu ufuru kukuf ruff"
+          "text": "juru fur kukur jufu ukuf fuj fuju uju ujufu ufuru kukuf ruff",
+          "presentation": "tiles"
         }
       ],
       "completion": {
@@ -313,7 +325,8 @@
           "id": "04-box-d",
           "kind": "typing",
           "instruction": "Alternate between D and F. Keep every other finger resting.",
-          "text": "ddddddddffffddddffddffdd"
+          "text": "ddddddddffffddddffddffdd",
+          "presentation": "tiles"
         },
         {
           "id": "05-find-e",
@@ -332,7 +345,8 @@
           "id": "07-box-e",
           "kind": "typing",
           "instruction": "Alternate between E and D. Keep every other finger resting.",
-          "text": "eeeeeeeeddddeeeeddeeddee"
+          "text": "eeeeeeeeddddeeeeddeeddee",
+          "presentation": "tiles"
         },
         {
           "id": "08-falling-2",
@@ -358,7 +372,8 @@
           "id": "11-box-i",
           "kind": "typing",
           "instruction": "Alternate between I and K. Keep every other finger resting.",
-          "text": "iiiiiiiikkkkiiiikkiikkii"
+          "text": "iiiiiiiikkkkiiiikkiikkii",
+          "presentation": "tiles"
         },
         {
           "id": "12-falling-3",
@@ -385,7 +400,8 @@
           "id": "15-lines-1",
           "kind": "typing",
           "instruction": "Two short lines of words. Keep an even rhythm.",
-          "text": "kid did fed feed ride rude rid free red fire"
+          "text": "kid did fed feed ride rude rid free red fire",
+          "presentation": "tiles"
         },
         {
           "id": "16-falling-final",
@@ -398,7 +414,8 @@
           "id": "17-lines-2",
           "kind": "typing",
           "instruction": "Three lines of words. Type steadily and fix mistakes with Backspace.",
-          "text": "kid rude reef rid did ride fed fried fire free deer red"
+          "text": "kid rude reef rid did ride fed fried fire free deer red",
+          "presentation": "tiles"
         }
       ],
       "completion": {
@@ -456,7 +473,8 @@
           "id": "04-box-c",
           "kind": "typing",
           "instruction": "Alternate between C and D. Keep every other finger resting.",
-          "text": "ccccccccddddccccddccddcc"
+          "text": "ccccccccddddccccddccddcc",
+          "presentation": "tiles"
         },
         {
           "id": "05-find-g",
@@ -475,7 +493,8 @@
           "id": "07-box-g",
           "kind": "typing",
           "instruction": "Alternate between G and F. Keep every other finger resting.",
-          "text": "ggggggggffffggggffggffgg"
+          "text": "ggggggggffffggggffggffgg",
+          "presentation": "tiles"
         },
         {
           "id": "08-falling-2",
@@ -501,7 +520,8 @@
           "id": "11-box-n",
           "kind": "typing",
           "instruction": "Alternate between N and J. Keep every other finger resting.",
-          "text": "nnnnnnnnjjjjnnnnjjnnjjnn"
+          "text": "nnnnnnnnjjjjnnnnjjnnjjnn",
+          "presentation": "tiles"
         },
         {
           "id": "12-falling-3",
@@ -528,7 +548,8 @@
           "id": "15-lines-1",
           "kind": "typing",
           "instruction": "Two short lines of words. Keep an even rhythm.",
-          "text": "creek run neck nine edge rug egg duck fine inn"
+          "text": "creek run neck nine edge rug egg duck fine inn",
+          "presentation": "tiles"
         },
         {
           "id": "16-falling-final",
@@ -541,7 +562,8 @@
           "id": "17-lines-2",
           "kind": "typing",
           "instruction": "Three lines of words. Type steadily and fix mistakes with Backspace.",
-          "text": "knee dig green fine run duck inn dice urge cried egg juice"
+          "text": "knee dig green fine run duck inn dice urge cried egg juice",
+          "presentation": "tiles"
         }
       ],
       "completion": {
@@ -612,13 +634,15 @@
           "id": "06-lines-1",
           "kind": "typing",
           "instruction": "Two lines of words.",
-          "text": "need dune cure cried end run find egg did fine deer ruff"
+          "text": "need dune cure cried end run find egg did fine deer ruff",
+          "presentation": "tiles"
         },
         {
           "id": "07-lines-2",
           "kind": "typing",
           "instruction": "Two more lines. Fix mistakes with Backspace.",
-          "text": "drink dinner rice feed rung grind diner knife edge knee deck deer"
+          "text": "drink dinner rice feed rung grind diner knife edge knee deck deer",
+          "presentation": "tiles"
         },
         {
           "id": "08-words-2",
@@ -631,7 +655,8 @@
           "id": "09-lines-3",
           "kind": "typing",
           "instruction": "Three lines of words. Keep an even rhythm.",
-          "text": "under friend nice jug deer rude rug knife fire junk judge duck kid juice ride"
+          "text": "under friend nice jug deer rude rug knife fire junk judge duck kid juice ride",
+          "presentation": "tiles"
         },
         {
           "id": "10-falling-2",
@@ -754,7 +779,8 @@
           "id": "04-box-t",
           "kind": "typing",
           "instruction": "Alternate between T and F. Keep every other finger resting.",
-          "text": "ttttttttffffttttffttfftt"
+          "text": "ttttttttffffttttffttfftt",
+          "presentation": "tiles"
         },
         {
           "id": "05-find-s",
@@ -773,7 +799,8 @@
           "id": "07-box-s",
           "kind": "typing",
           "instruction": "Alternate between S and D. Keep every other finger resting.",
-          "text": "ssssssssddddssssddssddss"
+          "text": "ssssssssddddssssddssddss",
+          "presentation": "tiles"
         },
         {
           "id": "08-falling-2",
@@ -799,7 +826,8 @@
           "id": "11-box-l",
           "kind": "typing",
           "instruction": "Alternate between L and K. Keep every other finger resting.",
-          "text": "llllllllkkkkllllkkllkkll"
+          "text": "llllllllkkkkllllkkllkkll",
+          "presentation": "tiles"
         },
         {
           "id": "12-falling-3",
@@ -826,7 +854,8 @@
           "id": "15-lines-1",
           "kind": "typing",
           "instruction": "Two short lines of words. Keep an even rhythm.",
-          "text": "less kite lens steel fill left guess like dress knit"
+          "text": "less kite lens steel fill left guess like dress knit",
+          "presentation": "tiles"
         },
         {
           "id": "16-falling-final",
@@ -839,7 +868,8 @@
           "id": "17-lines-2",
           "kind": "typing",
           "instruction": "Three lines of words. Type steadily and fix mistakes with Backspace.",
-          "text": "send line true sick sit sudden tiger jungle slice feel enter kiss"
+          "text": "send line true sick sit sudden tiger jungle slice feel enter kiss",
+          "presentation": "tiles"
         }
       ],
       "completion": {
@@ -903,7 +933,8 @@
           "id": "04-box-o",
           "kind": "typing",
           "instruction": "Alternate between O and L. Keep every other finger resting.",
-          "text": "oooooooolllloooolloolloo"
+          "text": "oooooooolllloooolloolloo",
+          "presentation": "tiles"
         },
         {
           "id": "05-find-b",
@@ -922,7 +953,8 @@
           "id": "07-box-b",
           "kind": "typing",
           "instruction": "Alternate between B and F. Keep every other finger resting.",
-          "text": "bbbbbbbbffffbbbbffbbffbb"
+          "text": "bbbbbbbbffffbbbbffbbffbb",
+          "presentation": "tiles"
         },
         {
           "id": "08-falling-2",
@@ -948,7 +980,8 @@
           "id": "11-box-a",
           "kind": "typing",
           "instruction": "Alternate between A and S. Keep every other finger resting.",
-          "text": "aaaaaaaassssaaaassaassaa"
+          "text": "aaaaaaaassssaaaassaassaa",
+          "presentation": "tiles"
         },
         {
           "id": "12-falling-3",
@@ -975,7 +1008,8 @@
           "id": "15-lines-1",
           "kind": "typing",
           "instruction": "Two short lines of words. Keep an even rhythm.",
-          "text": "fork bean goal bake coin gold jacket can toast and"
+          "text": "fork bean goal bake coin gold jacket can toast and",
+          "presentation": "tiles"
         },
         {
           "id": "16-falling-final",
@@ -988,7 +1022,8 @@
           "id": "17-lines-2",
           "kind": "typing",
           "instruction": "Three lines of words. Type steadily and fix mistakes with Backspace.",
-          "text": "note age loud dock cross boot eat road learn all bring cot"
+          "text": "note age loud dock cross boot eat road learn all bring cot",
+          "presentation": "tiles"
         }
       ],
       "completion": {
@@ -1055,7 +1090,8 @@
           "id": "04-box-v",
           "kind": "typing",
           "instruction": "Alternate between V and F. Keep every other finger resting.",
-          "text": "vvvvvvvvffffvvvvffvvffvv"
+          "text": "vvvvvvvvffffvvvvffvvffvv",
+          "presentation": "tiles"
         },
         {
           "id": "05-find-h",
@@ -1074,7 +1110,8 @@
           "id": "07-box-h",
           "kind": "typing",
           "instruction": "Alternate between H and J. Keep every other finger resting.",
-          "text": "hhhhhhhhjjjjhhhhjjhhjjhh"
+          "text": "hhhhhhhhjjjjhhhhjjhhjjhh",
+          "presentation": "tiles"
         },
         {
           "id": "08-falling-2",
@@ -1100,7 +1137,8 @@
           "id": "11-box-m",
           "kind": "typing",
           "instruction": "Alternate between M and J. Keep every other finger resting.",
-          "text": "mmmmmmmmjjjjmmmmjjmmjjmm"
+          "text": "mmmmmmmmjjjjmmmmjjmmjjmm",
+          "presentation": "tiles"
         },
         {
           "id": "12-falling-3",
@@ -1127,7 +1165,8 @@
           "id": "15-lines-1",
           "kind": "typing",
           "instruction": "Two short lines of words. Keep an even rhythm.",
-          "text": "hood earth frame mother hall smoke time catch have violin"
+          "text": "hood earth frame mother hall smoke time catch have violin",
+          "presentation": "tiles"
         },
         {
           "id": "16-falling-final",
@@ -1140,7 +1179,8 @@
           "id": "17-lines-2",
           "kind": "typing",
           "instruction": "Three lines of words. Type steadily and fix mistakes with Backspace.",
-          "text": "herb feather dash chill over nothing thin save stream his her same"
+          "text": "herb feather dash chill over nothing thin save stream his her same",
+          "presentation": "tiles"
         }
       ],
       "completion": {
@@ -1209,7 +1249,8 @@
           "id": "04-box-comma",
           "kind": "typing",
           "instruction": "Alternate comma (,) and K.",
-          "text": ",,,,,,,,kkkk,,,,kk,,kk,,"
+          "text": ",,,,,,,,kkkk,,,,kk,,kk,,",
+          "presentation": "tiles"
         },
         {
           "id": "05-find-period",
@@ -1228,7 +1269,8 @@
           "id": "07-box-period",
           "kind": "typing",
           "instruction": "Alternate period (.) and L.",
-          "text": "........llll....ll..ll.."
+          "text": "........llll....ll..ll..",
+          "presentation": "tiles"
         },
         {
           "id": "08-falling-1",
@@ -1260,7 +1302,8 @@
           "id": "12-lines-1",
           "kind": "typing",
           "instruction": "Two lines of words and punctuation. Pause briefly at each comma.",
-          "text": "save, its. gas. dance, gain, rung. canvas. sudden, ruff, less. seat. shout, read, right. thread. test,"
+          "text": "save, its. gas. dance, gain, rung. canvas. sudden, ruff, less. seat. shout, read, right. thread. test,",
+          "presentation": "tiles"
         },
         {
           "id": "13-falling-2",
@@ -1273,7 +1316,8 @@
           "id": "14-lines-2",
           "kind": "typing",
           "instruction": "Longer words with punctuation. Type steadily.",
-          "text": "sort, season. gentle, seven. fight. feed, north, heat. river, seem. cousin. bank, talk, flat. force, have. blast. knife,"
+          "text": "sort, season. gentle, seven. fight. feed, north, heat. river, seem. cousin. bank, talk, flat. force, have. blast. knife,",
+          "presentation": "tiles"
         }
       ],
       "completion": {
@@ -1354,7 +1398,8 @@
           "id": "06-lines-1",
           "kind": "typing",
           "instruction": "Two lines of words.",
-          "text": "friend mean half sunset hand tone deer true such main stable same over under horse chest tail gold school list"
+          "text": "friend mean half sunset hand tone deer true such main stable same over under horse chest tail gold school list",
+          "presentation": "tiles"
         },
         {
           "id": "07-words-3",
@@ -1367,7 +1412,8 @@
           "id": "08-lines-2",
           "kind": "typing",
           "instruction": "Words and punctuation together.",
-          "text": "inch door rude, none. harbor jet bell, kind. skin call have, above. knob cable hang, rest. salad add"
+          "text": "inch door rude, none. harbor jet bell, kind. skin call have, above. knob cable hang, rest. salad add",
+          "presentation": "tiles"
         },
         {
           "id": "09-falling-2",
@@ -1512,7 +1558,8 @@
           "id": "04-box-w",
           "kind": "typing",
           "instruction": "Alternate W and S.",
-          "text": "wwwwwwwwsssswwwwsswwssww"
+          "text": "wwwwwwwwsssswwwwsswwssww",
+          "presentation": "tiles"
         },
         {
           "id": "05-find-semicolon",
@@ -1531,7 +1578,8 @@
           "id": "07-box-semicolon",
           "kind": "typing",
           "instruction": "Alternate semicolon (;) and L.",
-          "text": ";;;;;;;;llll;;;;ll;;ll;;"
+          "text": ";;;;;;;;llll;;;;ll;;ll;;",
+          "presentation": "tiles"
         },
         {
           "id": "08-falling-semicolon",
@@ -1557,7 +1605,8 @@
           "id": "11-box-x",
           "kind": "typing",
           "instruction": "Alternate X and S.",
-          "text": "xxxxxxxxssssxxxxssxxssxx"
+          "text": "xxxxxxxxssssxxxxssxxssxx",
+          "presentation": "tiles"
         },
         {
           "id": "12-falling-x",
@@ -1590,7 +1639,8 @@
           "id": "16-lines-1",
           "kind": "typing",
           "instruction": "Longer words with W and X.",
-          "text": "walnut wait while; walk meadow tower; swing dwell wild; exit taxi wire;"
+          "text": "walnut wait while; walk meadow tower; swing dwell wild; exit taxi wire;",
+          "presentation": "tiles"
         },
         {
           "id": "17-falling-final",
@@ -1603,7 +1653,8 @@
           "id": "18-lines-2",
           "kind": "typing",
           "instruction": "A longer list. Keep your rhythm steady.",
-          "text": "while swim want white tomorrow; water dwell winter dawn where; view throw grew word wall; wife willow whistle"
+          "text": "while swim want white tomorrow; water dwell winter dawn where; view throw grew word wall; wife willow whistle",
+          "presentation": "tiles"
         }
       ],
       "completion": {
@@ -1678,7 +1729,8 @@
           "id": "04-box-q",
           "kind": "typing",
           "instruction": "Alternate Q and A.",
-          "text": "qqqqqqqqaaaaqqqqaaqqaaqq"
+          "text": "qqqqqqqqaaaaqqqqaaqqaaqq",
+          "presentation": "tiles"
         },
         {
           "id": "05-falling-q",
@@ -1704,7 +1756,8 @@
           "id": "08-box-y",
           "kind": "typing",
           "instruction": "Alternate Y and J.",
-          "text": "yyyyyyyyjjjjyyyyjjyyjjyy"
+          "text": "yyyyyyyyjjjjyyyyjjyyjjyy",
+          "presentation": "tiles"
         },
         {
           "id": "09-falling-y",
@@ -1730,7 +1783,8 @@
           "id": "12-box-p",
           "kind": "typing",
           "instruction": "Alternate P and semicolon (;).",
-          "text": "pppppppp;;;;pppp;;pp;;pp"
+          "text": "pppppppp;;;;pppp;;pp;;pp",
+          "presentation": "tiles"
         },
         {
           "id": "13-falling-p",
@@ -1764,13 +1818,15 @@
           "id": "17-lines-1",
           "kind": "typing",
           "instruction": "Two lines with punctuation.",
-          "text": "every, tiny. stamp; baby lamp, pole. day; parade empty, puddle. cup; step easy, deep. sprout; cycle"
+          "text": "every, tiny. stamp; baby lamp, pole. day; parade empty, puddle. cup; step easy, deep. sprout; cycle",
+          "presentation": "tiles"
         },
         {
           "id": "18-lines-2",
           "kind": "typing",
           "instruction": "A longer list. Keep your eyes on the screen.",
-          "text": "lily open yell ready surprise plant quote they speak part panel pepper play expert carpet upon"
+          "text": "lily open yell ready surprise plant quote they speak part panel pepper play expert carpet upon",
+          "presentation": "tiles"
         }
       ],
       "completion": {
@@ -1847,7 +1903,8 @@
           "id": "04-box-z",
           "kind": "typing",
           "instruction": "Alternate Z and A.",
-          "text": "zzzzzzzzaaaazzzzaazzaazz"
+          "text": "zzzzzzzzaaaazzzzaazzaazz",
+          "presentation": "tiles"
         },
         {
           "id": "05-find-enter",
@@ -1866,7 +1923,8 @@
           "id": "07-box-enter",
           "kind": "typing",
           "instruction": "Alternate Enter and the semicolon.",
-          "text": "\n\n\n\n\n\n\n\n;;;;\n\n\n\n;;\n\n;;\n\n"
+          "text": "\n\n\n\n\n\n\n\n;;;;\n\n\n\n;;\n\n;;\n\n",
+          "presentation": "tiles"
         },
         {
           "id": "08-mix-1",
@@ -1878,13 +1936,15 @@
           "id": "09-lines-1",
           "kind": "typing",
           "instruction": "Words with Z. Press Enter where you see the return symbol.",
-          "text": "pizza zoom puzzle\nzipper size zest\nzinc lizard freeze\nquiz zero bronze\n"
+          "text": "pizza zoom puzzle\nzipper size zest\nzinc lizard freeze\nquiz zero bronze\n",
+          "presentation": "tiles"
         },
         {
           "id": "10-lines-2",
           "kind": "typing",
           "instruction": "Short words. End each line with Enter.",
-          "text": "za zeta zero zip zoo\nzone zoom zinc\n"
+          "text": "za zeta zero zip zoo\nzone zoom zinc\n",
+          "presentation": "tiles"
         },
         {
           "id": "11-sentences",
@@ -2357,7 +2417,8 @@
           "id": "03-drill-quote",
           "kind": "typing",
           "instruction": "Alternate the apostrophe and the semicolon.",
-          "text": "; ''' ; ''' ; ''' ; ''' ; ''' ;;; ''"
+          "text": "; ''' ; ''' ; ''' ; ''' ; ''' ;;; ''",
+          "presentation": "tiles"
         },
         {
           "id": "04-contractions-info",
@@ -2397,7 +2458,8 @@
           "id": "10-drill-slash",
           "kind": "typing",
           "instruction": "Alternate the slash and the semicolon.",
-          "text": "; /// ; /// ; /// ; /// ; /// ;;; /// ;;; ///"
+          "text": "; /// ; /// ; /// ; /// ; /// ;;; /// ;;; ///",
+          "presentation": "tiles"
         },
         {
           "id": "11-slash-or-info",
@@ -2502,7 +2564,8 @@
           "id": "02-drill-question",
           "kind": "typing",
           "instruction": "Alternate question marks and semicolons. Press Enter after each line.",
-          "text": "; ??? ; ??? ; ??? ; ???\n; ??? ; ??? ; ??? ; ???\n??? ;;; ??? ;;; ??? ;;;"
+          "text": "; ??? ; ??? ; ??? ; ???\n; ??? ; ??? ; ??? ; ???\n??? ;;; ??? ;;; ??? ;;;",
+          "presentation": "tiles"
         },
         {
           "id": "03-question-words",
@@ -2531,7 +2594,8 @@
           "id": "07-drill-quote",
           "kind": "typing",
           "instruction": "Alternate quote marks and semicolons.",
-          "text": "; \"\"\" ; \"\"\" ; \"\"\" ; \"\"\"\n; \"\"\" ; \"\"\" ; \"\"\" ; \"\"\"\n\"\"\" ;;; \"\"\" ;;; \"\"\" ;;;"
+          "text": "; \"\"\" ; \"\"\" ; \"\"\" ; \"\"\"\n; \"\"\" ; \"\"\" ; \"\"\" ; \"\"\"\n\"\"\" ;;; \"\"\" ;;; \"\"\" ;;;",
+          "presentation": "tiles"
         },
         {
           "id": "08-quote-use",
@@ -2553,7 +2617,8 @@
           "id": "11-drill-colon",
           "kind": "typing",
           "instruction": "Alternate colons and the letter L.",
-          "text": "l ::: l ::: l ::: l :::\nl ::: l ::: l ::: l :::\n::: lll ::: lll ::: lll"
+          "text": "l ::: l ::: l ::: l :::\nl ::: l ::: l ::: l :::\n::: lll ::: lll ::: lll",
+          "presentation": "tiles"
         },
         {
           "id": "12-colon-list",
@@ -2603,7 +2668,8 @@
           "id": "20-drill-tab",
           "kind": "typing",
           "instruction": "Tab then Q, then Tab then G.",
-          "text": "\tq\tq\tq\tq\tq \tg\tg\tg\tg\tg \tqa\tqa\tqa\tqa\tqa"
+          "text": "\tq\tq\tq\tq\tq \tg\tg\tg\tg\tg \tqa\tqa\tqa\tqa\tqa",
+          "presentation": "tiles"
         },
         {
           "id": "21-tab-use",
@@ -2938,13 +3004,14 @@
           "id": "03-find-1",
           "kind": "instruction",
           "instruction": "Hold Shift and press the 1 key to type !.",
-          "targetKey": "1"
+          "targetKey": "1", "targetShifted": true
         },
         {
           "id": "04-drill-1",
           "kind": "typing",
           "instruction": "Alternate the letter and the symbol.",
-          "text": "a!!! a!!! a!!! a!!! a!!! a!!! a!!! a!!! a!a a!a a!a a!a a!a a!a !a! !a! !a! !a!"
+          "text": "a!!! a!!! a!!! a!!! a!!! a!!! a!!! a!!! a!a a!a a!a a!a a!a a!a !a! !a! !a! !a!",
+          "presentation": "tiles"
         },
         {
           "id": "05-text-1",
@@ -2961,13 +3028,14 @@
           "id": "07-find-2",
           "kind": "instruction",
           "instruction": "Hold Shift and press the 2 key to type @.",
-          "targetKey": "2"
+          "targetKey": "2", "targetShifted": true
         },
         {
           "id": "08-drill-2",
           "kind": "typing",
           "instruction": "Alternate the letter and the symbol.",
-          "text": "s@@@ s@@@ s@@@ s@@@ s@@@ s@@@ s@@@ s@@@ s@s s@s s@s s@s s@s s@s @s@ @s@ @s@ @s@"
+          "text": "s@@@ s@@@ s@@@ s@@@ s@@@ s@@@ s@@@ s@@@ s@s s@s s@s s@s s@s s@s @s@ @s@ @s@ @s@",
+          "presentation": "tiles"
         },
         {
           "id": "09-text-2",
@@ -2984,13 +3052,14 @@
           "id": "11-find-3",
           "kind": "instruction",
           "instruction": "Hold Shift and press the 3 key to type #.",
-          "targetKey": "3"
+          "targetKey": "3", "targetShifted": true
         },
         {
           "id": "12-drill-3",
           "kind": "typing",
           "instruction": "Alternate the letter and the symbol.",
-          "text": "d### d### d### d### d### d### d### d### d#d d#d d#d d#d d#d d#d #d# #d# #d# #d#"
+          "text": "d### d### d### d### d### d### d### d### d#d d#d d#d d#d d#d d#d #d# #d# #d# #d#",
+          "presentation": "tiles"
         },
         {
           "id": "13-text-3",
@@ -3007,13 +3076,14 @@
           "id": "15-find-4",
           "kind": "instruction",
           "instruction": "Hold Shift and press the 4 key to type $.",
-          "targetKey": "4"
+          "targetKey": "4", "targetShifted": true
         },
         {
           "id": "16-drill-4",
           "kind": "typing",
           "instruction": "Alternate the letter and the symbol.",
-          "text": "f$$$ f$$$ f$$$ f$$$ f$$$ f$$$ f$$$ f$$$ f$f f$f f$f f$f f$f f$f $f$ $f$ $f$ $f$"
+          "text": "f$$$ f$$$ f$$$ f$$$ f$$$ f$$$ f$$$ f$$$ f$f f$f f$f f$f f$f f$f $f$ $f$ $f$ $f$",
+          "presentation": "tiles"
         },
         {
           "id": "17-text-4",
@@ -3030,13 +3100,14 @@
           "id": "19-find-5",
           "kind": "instruction",
           "instruction": "Hold Shift and press the 5 key to type %.",
-          "targetKey": "5"
+          "targetKey": "5", "targetShifted": true
         },
         {
           "id": "20-drill-5",
           "kind": "typing",
           "instruction": "Alternate the letter and the symbol.",
-          "text": "f%%% f%%% f%%% f%%% f%%% f%%% f%%% f%%% f%f f%f f%f f%f f%f f%f %f% %f% %f% %f%"
+          "text": "f%%% f%%% f%%% f%%% f%%% f%%% f%%% f%%% f%f f%f f%f f%f f%f f%f %f% %f% %f% %f%",
+          "presentation": "tiles"
         },
         {
           "id": "21-text-5",
@@ -3060,13 +3131,14 @@
           "id": "24-find-7",
           "kind": "instruction",
           "instruction": "Hold Shift and press the 7 key to type &.",
-          "targetKey": "7"
+          "targetKey": "7", "targetShifted": true
         },
         {
           "id": "25-drill-7",
           "kind": "typing",
           "instruction": "Alternate the letter and the symbol.",
-          "text": "j&&& j&&& j&&& j&&& j&&& j&&& j&&& j&&& j&j j&j j&j j&j j&j j&j &j& &j& &j& &j&"
+          "text": "j&&& j&&& j&&& j&&& j&&& j&&& j&&& j&&& j&j j&j j&j j&j j&j j&j &j& &j& &j& &j&",
+          "presentation": "tiles"
         },
         {
           "id": "26-text-7",
@@ -3083,13 +3155,14 @@
           "id": "28-find-8",
           "kind": "instruction",
           "instruction": "Hold Shift and press the 8 key to type *.",
-          "targetKey": "8"
+          "targetKey": "8", "targetShifted": true
         },
         {
           "id": "29-drill-8",
           "kind": "typing",
           "instruction": "Alternate the letter and the symbol.",
-          "text": "k*** k*** k*** k*** k*** k*** k*** k*** k*k k*k k*k k*k k*k k*k *k* *k* *k* *k*"
+          "text": "k*** k*** k*** k*** k*** k*** k*** k*** k*k k*k k*k k*k k*k k*k *k* *k* *k* *k*",
+          "presentation": "tiles"
         },
         {
           "id": "30-text-8",
@@ -3106,13 +3179,14 @@
           "id": "32-find-9",
           "kind": "instruction",
           "instruction": "Hold Shift and press the 9 key to type an opening parenthesis.",
-          "targetKey": "9"
+          "targetKey": "9", "targetShifted": true
         },
         {
           "id": "33-drill-paren",
           "kind": "typing",
           "instruction": "Parentheses.",
-          "text": "k( k( l( l( ;) ;) ;) 9( 9( 9( 0) 0) 0) (k) (k) (;) (;) (90) (kl)"
+          "text": "k( k( l( l( ;) ;) ;) 9( 9( 9( 0) 0) 0) (k) (k) (;) (;) (90) (kl)",
+          "presentation": "tiles"
         },
         {
           "id": "34-text-paren",

@@ -26,7 +26,9 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QPalette>
+#include <QScrollArea>
 #include <QShortcut>
+#include <QTimer>
 #include <QStackedWidget>
 #include <QKeySequence>
 #include <QListWidget>
@@ -327,6 +329,21 @@ MainWindow::MainWindow(
         splashView_->start(splashMilliseconds);
     }
     qApp->installEventFilter(new EnterClicksFocusedButton(this));
+    // Keyboard focus must stay visible: when it lands on a widget below the fold of a scrolling page (large text,
+    // small window), scroll the page to it. Deferred one turn so the page has laid out the widget first.
+    connect(qApp, &QApplication::focusChanged, this, [this](QWidget *, QWidget *now) {
+        if (!now || now->window() != this) {
+            return;
+        }
+        QTimer::singleShot(0, now, [now]() {
+            for (QWidget *parent = now->parentWidget(); parent; parent = parent->parentWidget()) {
+                if (auto *scroll = qobject_cast<QScrollArea *>(parent)) {
+                    scroll->ensureWidgetVisible(now, 16, 16);
+                    return;
+                }
+            }
+        });
+    });
     auto *escapeShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), this);
     escapeShortcut->setContext(Qt::WindowShortcut);
     connect(escapeShortcut, &QShortcut::activated, this, &MainWindow::navigateBack);

@@ -153,9 +153,21 @@ void testFirstLessonPauseRetryFinishAndReturn() {
     pauseButton->click();
     assert(!typingWidget->isPaused());
 
-    restartButton->click();
+    pauseButton->click();
+    restartButton->click();  // restarting a paused screen starts it unpaused
+    assert(pauseButton->text() == QStringLiteral("Pause") && !typingWidget->isPaused());
     assert(typingWidget->attempt()->typedLength() == 0);
     assert(!typingWidget->attempt()->isComplete());
+
+    // A failed screen shows its result; Restart must bring the passage back to type again.
+    for (int i = 0; i < 8; ++i) {
+        sendCharacter(typingWidget, QLatin1Char('k'));
+    }
+    auto *resultCard = view.findChild<typing::ui::ResultCard *>();
+    assert(resultCard != nullptr && resultCard->isVisible() && !resultCard->passed());
+    restartButton->click();
+    assert(!resultCard->isVisible());
+    assert(typingWidget->isVisible() && typingWidget->attempt()->typedLength() == 0);
 
     while (!view.isCompletionPageVisible()) {
         completeScreen(view, continueButton);
@@ -188,6 +200,8 @@ void testFirstLessonPauseRetryFinishAndReturn() {
     auto *reloadedList = reloadedView.findChild<QListWidget *>(QStringLiteral("lessonList"));
     auto *reloadedStart = reloadedView.findChild<QPushButton *>(QStringLiteral("lessonStartButton"));
     assert(reloadedList != nullptr && reloadedList->count() == 28 && reloadedStart != nullptr);
+    // Coming back later, the list offers where the learner left off (lesson 2), not the finished lesson 1.
+    assert(reloadedList->currentRow() == 1);
     reloadedList->setCurrentRow(0);
     assert(reloadedStart->isEnabled());
     reloadedList->setCurrentRow(1);
@@ -240,7 +254,16 @@ void testTimedFreeResponsePersonalizedAndKeyFoundScreens() {
     assert(typingWidget->attempt()->promptUtf8() == "fj\nfj\n\tj");
     assert(!timerLabel->isVisible());
     completeScreen(view, continueButton);   // typed with Enter and Tab keys
-    completeScreen(view, continueButton);   // free response, needs 3 words
+    // Free response from the keyboard alone: Tab never types into the box, and Ctrl+Enter submits.
+    auto *edit = view.findChild<QPlainTextEdit *>(QStringLiteral("lessonFreeResponseEdit"));
+    assert(view.runner().currentScreen()->kind == typing::domain::LessonScreenKind::FreeResponse);
+    for (QChar character : QStringLiteral("one two three")) {
+        sendCharacter(edit, character);
+    }
+    QTest::keyClick(edit, Qt::Key_Tab);
+    assert(!edit->toPlainText().contains(QLatin1Char('\t')));
+    QTest::keyClick(edit, Qt::Key_Return, Qt::ControlModifier);
+    assert(!edit->toPlainText().contains(QLatin1Char('\n')));
     assert(view.runner().currentScreen()->kind == typing::domain::LessonScreenKind::PersonalizedPractice);
     assert(timerLabel->isVisible() && timerLabel->text().contains(QStringLiteral("1:00")));
     completeScreen(view, continueButton);   // personalised practice, not gated on accuracy
@@ -257,6 +280,34 @@ void testTimedFreeResponsePersonalizedAndKeyFoundScreens() {
     assert(timerLabel->text().contains(QStringLiteral("0:00")));
     continueButton->click();
     assert(view.isCompletionPageVisible());
+}
+
+// A find screen for a Shift character ("!") accepts only the shifted key, and says why the bare key is not enough.
+void testShiftedTargetNeedsShift() {
+    const auto lessons = JsonLessonContentRepository::parseJson(R"({
+        "schemaVersion": 1,
+        "lessons": [{
+            "id": "bang", "title": "Bang", "order": 1, "kind": "focusedPractice",
+            "targetKeys": ["1"], "previouslyLearnedKeys": [], "instruction": "Symbols.", "fingerGuidance": "Pinky.",
+            "screens": [
+                {"id": "find-bang", "kind": "instruction", "instruction": "Hold Shift and press 1 to type !.",
+                 "targetKey": "1", "targetShifted": true}
+            ],
+            "completion": {"minimumAccuracyPercent": 0, "minimumTypingScreens": 0},
+            "reviewOf": []
+        }]
+    })");
+    TeachingView view(std::make_shared<MemoryRepository>(lessons));
+    view.show();
+    view.findChild<QPushButton *>(QStringLiteral("lessonStartButton"))->click();
+    auto *panel = view.findChild<QLabel *>(QStringLiteral("lessonInstructionPanel"));
+    auto *continueButton = view.findChild<QPushButton *>(QStringLiteral("lessonContinueButton"));
+    auto *feedback = view.findChild<QLabel *>(QStringLiteral("lessonResultFeedback"));
+    sendCharacter(panel, QLatin1Char('1'));
+    assert(!continueButton->isEnabled());
+    assert(feedback->text().contains(QStringLiteral("Shift")));
+    sendCharacter(panel, QLatin1Char('!'));
+    assert(continueButton->isEnabled());
 }
 
 // Each typing screen is drawn the way its lesson data says, and the list carries what the delegate paints.
@@ -309,6 +360,7 @@ int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     testFirstLessonPauseRetryFinishAndReturn();
     testTimedFreeResponsePersonalizedAndKeyFoundScreens();
+    testShiftedTargetNeedsShift();
     testScreensUsePresentationFromLessonData();
     return 0;
 }

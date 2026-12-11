@@ -119,7 +119,7 @@ void TypingCanvas::setState(const QString &prompt, const std::vector<CharacterSt
             }
         }
     }
-    if (animationsEnabled_ && mode_ != domain::TypingPresentation::Tiles && anchor_ >= 0 && slot > anchor_) {
+    if (animationsEnabled_ && anchor_ >= 0 && slot > anchor_) {
         fall_.stop();
         fall_.start();
     }
@@ -141,7 +141,7 @@ int TypingCanvas::tileSide() const {
 QSize TypingCanvas::sizeHint() const {
     const int side = tileSide();
     switch (mode_) {
-        case domain::TypingPresentation::Tiles: return {theme::metrics::columnWidth, side * 2 + 40};
+        case domain::TypingPresentation::Tiles: return {theme::metrics::columnWidth, side * 2 + 80};
         case domain::TypingPresentation::FallingLetters: return {theme::metrics::columnWidth, side * 4 + 60};
         case domain::TypingPresentation::FallingWords: return {theme::metrics::columnWidth, side * 4 + 40};
         default: return {theme::metrics::columnWidth, side * 2};
@@ -151,7 +151,7 @@ QSize TypingCanvas::sizeHint() const {
 QSize TypingCanvas::minimumSizeHint() const {
     const int side = tileSide();
     switch (mode_) {
-        case domain::TypingPresentation::Tiles: return {200, side + 28};
+        case domain::TypingPresentation::Tiles: return {200, side + 70};
         case domain::TypingPresentation::FallingLetters: return {200, static_cast<int>(side * 2.6) + 24};
         case domain::TypingPresentation::FallingWords: return {200, static_cast<int>(side * 2.6) + 24};
         default: return {200, side};
@@ -199,7 +199,9 @@ void TypingCanvas::paintTile(QPainter &painter, const QRectF &rect, int index, q
     QFont f = painter.font();
     f.setBold(status == CharacterStatus::Current || status == CharacterStatus::Correct);
     painter.setFont(f);
-    painter.drawText(rect, Qt::AlignCenter, glyphFor(chars_[static_cast<std::size_t>(index)]));
+    if (!(mode_ == domain::TypingPresentation::Tiles && chars_[static_cast<std::size_t>(index)] == U' ')) {
+        painter.drawText(rect, Qt::AlignCenter, glyphFor(chars_[static_cast<std::size_t>(index)]));  // a space is an empty box
+    }
 
     // Non-colour cues, drawn inside the tile.
     const qreal inset = rect.width() * 0.2;
@@ -222,45 +224,92 @@ void TypingCanvas::paintTile(QPainter &painter, const QRectF &rect, int index, q
     painter.restore();
 }
 
+/// The drill strip: up to eight identical boxes in a line. The highlighted box starts at the left, travels to the middle
+/// as you type, and stays there while the strip slides left under it; near the end the strip stops and the highlight
+/// travels on to the last box. So the strip is always full: it never shows empty places. A space is an empty-looking
+/// box, Enter a return box. Each line of the passage (it ends at its Enter) is its own strip: the line in hand moves,
+/// the lines after it wait underneath.
 void TypingCanvas::paintTiles(QPainter &painter, const QRect &area) const {
     if (chars_.empty()) {
         return;
     }
-    const int base = tileSide();
-    const auto rowsFor = [this, &area](int tile) {
-        const int g = std::max(6, tile / 6);
-        const int perRowAt = std::max(1, (area.width() + g) / (tile + g));
-        return (length() + perRowAt - 1) / perRowAt;
-    };
-    // Grow the tiles to use the room (up to twice the base size), but never onto more rows than they need.
-    int side = base;
-    const int baseRows = rowsFor(base);
-    for (int candidate = base * 2; candidate > base; candidate -= std::max(1, base / 8)) {
-        const int g = std::max(6, candidate / 6);
-        if (rowsFor(candidate) <= baseRows && baseRows * (candidate + g) - g <= area.height()) {
-            side = candidate;
+    constexpr int kSlots = 8;
+    constexpr int kMiddle = 3;  // the slot the highlight settles in while the strip slides
+    const int n = length();
+
+    std::vector<Word> lines;  // reuses Word as a [first, last] range; a line includes its closing Enter
+    int first = 0;
+    for (int i = 0; i < n; ++i) {
+        if (chars_[static_cast<std::size_t>(i)] == U'\n' || i == n - 1) {
+            lines.push_back({first, i});
+            first = i + 1;
+        }
+    }
+    std::size_t active = lines.size() - 1;
+    for (std::size_t i = 0; i < lines.size(); ++i) {
+        if (cursor_ <= lines[i].last) {
+            active = i;
             break;
         }
     }
-    const qreal scale = static_cast<qreal>(side) / base;
-    const int gap = std::max(6, side / 6);
-    const int perRow = std::max(1, (area.width() + gap) / (side + gap));
-    const int rows = (length() + perRow - 1) / perRow;
-    const int visibleRows = std::max(1, (area.height() + gap) / (side + gap));
-    const int cursorRow = std::min(cursor_, length() - 1) / perRow;
-    const int firstRow = std::clamp(cursorRow - visibleRows / 2, 0, std::max(0, rows - visibleRows));
-    const int shownRows = std::min(visibleRows, rows - firstRow);
-    const int top = area.top() + (area.height() - (shownRows * side + (shownRows - 1) * gap)) / 2;
 
-    for (int row = 0; row < shownRows; ++row) {
-        const int start = (firstRow + row) * perRow;
-        const int count = std::min(perRow, length() - start);
-        const int rowWidth = count * side + (count - 1) * gap;
-        const int left = area.left() + (area.width() - rowWidth) / 2;
-        for (int i = 0; i < count; ++i) {
-            paintTile(painter, QRectF(left + i * (side + gap), top + row * (side + gap), side, side), start + i, scale,
-                      1.0);
+    const int pad = 10;
+    const int gap = std::max(6, static_cast<int>(area.width() * 0.012));
+    const int base = tileSide();
+    const int side = std::clamp((area.width() - 2 * pad - (kSlots - 1) * gap) / kSlots, 18, static_cast<int>(base * 1.6));
+    const qreal scale = static_cast<qreal>(side) / base;
+    const int rowHeight = side + gap;
+    const QFontMetrics tipMetrics(displayFont(0.85));
+    const int tipRoom = tipMetrics.height() + 26;  // space above the first row for the "Start Typing!" tooltip
+
+    const int rowsFit = std::max(1, (area.height() - tipRoom + gap) / rowHeight);
+    const int rows = std::min<int>(rowsFit, static_cast<int>(lines.size() - active));
+    const int top = area.top() + tipRoom + std::max(0, (area.height() - tipRoom - (rows * rowHeight - gap)) / 2);
+    const int left = area.left() + pad + (area.width() - 2 * pad - (kSlots * side + (kSlots - 1) * gap)) / 2;
+
+    const bool running = animationsEnabled_ && fall_.state() == QAbstractAnimation::Running;
+    const qreal progress = running ? fall_.currentValue().toReal() : 1.0;
+    const qreal slide = (1.0 - progress) * rowHeight;  // the strip is still moving left by this much
+
+    painter.save();
+    painter.setClipRect(area.adjusted(2, 2, -2, -2));
+    for (int r = 0; r < rows; ++r) {
+        const Word &line = lines[active + static_cast<std::size_t>(r)];
+        const int lineLength = line.last - line.first + 1;
+        // First box shown for a given cursor: it keeps the highlight in the middle, but never scrolls past either end.
+        const auto windowStart = [&](int cursor) {
+            const int c = std::clamp(cursor, line.first, line.last);
+            return line.first + std::clamp(c - line.first - kMiddle, 0, std::max(0, lineLength - kSlots));
+        };
+        const int start = r == 0 ? windowStart(cursor_) : line.first;
+        const bool sliding = r == 0 && start > windowStart(cursor_ - 1);  // the highlight stays put, the strip moves
+        const qreal shift = sliding ? slide : 0.0;
+        const qreal y = top + r * rowHeight;
+        const qreal opacity = r == 0 ? 1.0 : 0.55;
+        if (shift > 0) {  // the box just typed slides off to the left
+            paintTile(painter, QRectF(left - rowHeight + shift, y, side, side), start - 1, scale, (1.0 - progress) * opacity);
         }
+        for (int slot = 0; slot < kSlots && start + slot <= line.last; ++slot) {
+            paintTile(painter, QRectF(left + slot * rowHeight + shift, y, side, side), start + slot, scale, opacity);
+        }
+    }
+    painter.restore();
+
+    if (cursor_ == 0) {  // nothing typed yet: tell the learner where to begin
+        const QString tip = tr("Start Typing!");
+        const int bubbleWidth = tipMetrics.horizontalAdvance(tip) + 28;
+        const int bubbleHeight = tipMetrics.height() + 12;
+        const QRectF bubble(left, top - bubbleHeight - 10, bubbleWidth, bubbleHeight);
+        painter.save();
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(highContrast_ ? palette().color(QPalette::Text) : QColor(70, 70, 74));
+        painter.drawRoundedRect(bubble, 7, 7);
+        const qreal cx = left + side / 2.0;
+        painter.drawPolygon(QPolygonF({{cx - 8, bubble.bottom() - 1}, {cx + 8, bubble.bottom() - 1}, {cx, bubble.bottom() + 8}}));
+        painter.setFont(displayFont(0.85));
+        painter.setPen(highContrast_ ? palette().color(QPalette::Base) : QColor(Qt::white));
+        painter.drawText(bubble, Qt::AlignCenter, tip);
+        painter.restore();
     }
 }
 

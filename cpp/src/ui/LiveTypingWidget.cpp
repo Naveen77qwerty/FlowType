@@ -487,7 +487,7 @@ void LiveTypingWidget::updateStatusBanner(const QString &notice) {
     }
     if (attempt_->isComplete()) {
         statusBanner_->setText(
-            QStringLiteral("Passage complete! Press Restart or choose New prompt."));
+            QStringLiteral("Passage complete! Press Enter to try it again, or Tab to New prompt."));
         return;
     }
     if (!lastInputNotice_.isEmpty()) {
