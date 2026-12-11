@@ -40,6 +40,8 @@ struct LessonScreen {
     TypingPresentation presentation = TypingPresentation::Text;
     /// Instruction screens only: key id (for example "f", "space") the learner must find.
     std::string targetKey;
+    /// With targetKey: the learner must type the key's Shift character (for example "!" on the "1" key).
+    bool targetShifted = false;
     /// Free-response screens only.
     int minimumWords = 0;
     /// Timed-test and personalised-practice screens only. 0 means untimed.

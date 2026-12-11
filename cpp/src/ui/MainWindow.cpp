@@ -13,7 +13,9 @@
 #include "ui/PracticeView.h"
 #include "ui/TeachingView.h"
 
+#include <QCheckBox>
 #include <QCloseEvent>
+#include <QKeyEvent>
 #include <QApplication>
 #include <QCoreApplication>
 #include <QFileInfo>
@@ -24,7 +26,9 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QPalette>
+#include <QScrollArea>
 #include <QShortcut>
+#include <QTimer>
 #include <QStackedWidget>
 #include <QKeySequence>
 #include <QListWidget>
@@ -69,6 +73,36 @@ std::shared_ptr<const typing::application::LessonRepository> createLessonReposit
         return {};
     }
 }
+
+/// Enter presses whichever push or tool button has keyboard focus, on every page of the window.
+/// Qt only does this for default buttons outside dialogs; dialogs and the typing area keep their own handling.
+class EnterClicksFocusedButton final : public QObject {
+public:
+    explicit EnterClicksFocusedButton(QWidget *window) : QObject(window), window_(window) {}
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override {
+        if (event->type() != QEvent::KeyPress) {
+            return false;
+        }
+        const auto *keyEvent = static_cast<QKeyEvent *>(event);
+        if ((keyEvent->key() != Qt::Key_Return && keyEvent->key() != Qt::Key_Enter) || keyEvent->isAutoRepeat() ||
+            (keyEvent->modifiers() & ~Qt::KeypadModifier) != Qt::NoModifier) {
+            return false;
+        }
+        // A key sent to the window itself (no child took it) is meant for the focused widget.
+        auto *button = qobject_cast<QAbstractButton *>(watched == window_ ? QApplication::focusWidget() : watched);
+        if (!button || qobject_cast<QCheckBox *>(button) || button->window() != window_ || !button->isVisible() ||
+            !button->isEnabled()) {
+            return false;
+        }
+        button->click();
+        return true;
+    }
+
+private:
+    QWidget *window_;
+};
 
 }  // namespace
 
@@ -126,10 +160,11 @@ MainWindow::MainWindow(
     auto *practiceShortcut = new QLabel(QStringLiteral("Press P to select, Enter to open"), practiceBox);
     practiceShortcut->setWordWrap(true);
     practiceLayout->addWidget(practiceShortcut);
-    auto *practiceButton = new QPushButton(QStringLiteral("Start Practice"), practiceBox);
+    auto *practiceButton = new QPushButton(QStringLiteral("Start practice"), practiceBox);
+    typing::ui::theme::setPrimary(practiceButton);
     practiceButton->setMinimumHeight(44);
     practiceButton->setObjectName(QStringLiteral("homePracticeButton"));
-    practiceButton->setAccessibleName(QStringLiteral("Start Practice. (P)"));
+    practiceButton->setAccessibleName(QStringLiteral("Start practice. Press P to select it, then Enter"));
     practiceLayout->addWidget(practiceButton);
     practiceLayout->addStretch();
 
@@ -145,20 +180,22 @@ MainWindow::MainWindow(
         QStringLiteral("Build typing skills through short guided lessons and focused practice."), teachingBox);
     teachingDescription->setWordWrap(true);
     teachingLayout->addWidget(teachingDescription);
-    auto *teachingShortcut = new QLabel(QStringLiteral("Press T to select, Enter to open"), teachingBox);
+    auto *teachingShortcut = new QLabel(QStringLiteral("Press L to select, Enter to open"), teachingBox);
     teachingShortcut->setWordWrap(true);
     teachingLayout->addWidget(teachingShortcut);
-    auto *teachingButton = new QPushButton(QStringLiteral("Start Lessons"), teachingBox);
+    auto *teachingButton = new QPushButton(QStringLiteral("Start lessons"), teachingBox);
+    typing::ui::theme::setPrimary(teachingButton);
     teachingButton->setMinimumHeight(44);
     teachingButton->setObjectName(QStringLiteral("homeTeachingButton"));
-    teachingButton->setAccessibleName(QStringLiteral("Start lessons. Press T to select it, then Enter"));
+    teachingButton->setAccessibleName(QStringLiteral("Start lessons. Press L to select it, then Enter"));
     teachingLayout->addWidget(teachingButton);
     teachingLayout->addStretch();
 
     modesRow->addWidget(practiceBox);
     modesRow->addWidget(teachingBox);
 
-    homeStatusLabel_ = new QLabel(QStringLiteral("Ready."), homePage_);
+    homeStatusLabel_ = new QLabel(homePage_);  // only shown when something failed to load
+    homeStatusLabel_->setVisible(false);
     homeStatusLabel_->setAlignment(Qt::AlignCenter);
     homeStatusLabel_->setWordWrap(true);
 
@@ -181,11 +218,12 @@ MainWindow::MainWindow(
                         .arg(QString::fromStdString(progressService_->lastWarning()));
     }
     if (!lessonLoadError.isEmpty()) {
-        warnings << QStringLiteral("Teaching lessons: %1").arg(lessonLoadError);
+        warnings << QStringLiteral("Lessons: %1").arg(lessonLoadError);
         teachingButton->setEnabled(false);
     }
     if (!warnings.isEmpty()) {
         homeStatusLabel_->setText(QStringLiteral("Warning: %1").arg(warnings.join(QStringLiteral(" | "))));
+        homeStatusLabel_->setVisible(true);
     }
 
     practiceView_ = new typing::ui::PracticeView(
@@ -198,7 +236,7 @@ MainWindow::MainWindow(
     stack_->addWidget(teachingView_);
     stack_->addWidget(settingsView_);
 
-    auto *settingsButton = new QPushButton(QStringLiteral("Accessibility && Settings (S)"), homeContent);
+    auto *settingsButton = new QPushButton(QStringLiteral("Accessibility and settings (S)"), homeContent);
     settingsButton->setObjectName(QStringLiteral("homeSettingsButton"));
     settingsButton->setAccessibleName(QStringLiteral("Accessibility and settings. Press S to select it, then Enter"));
 
@@ -232,7 +270,7 @@ MainWindow::MainWindow(
     connect(settingsView_, &typing::ui::SettingsView::settingsSaved,
             this, &MainWindow::applyPreferences);
 
-    // Home page keys: P, T and S highlight a choice, Enter opens the highlighted one. These are plain letters, so
+    // Home page keys: P, L and S highlight a choice, Enter opens the highlighted one (as on every page). These are plain letters, so
     // they are only enabled while the home page is showing; everywhere else the letters belong to typing.
     for (QPushButton *button : {practiceButton, teachingButton, settingsButton}) {
         button->setStyleSheet(typing::ui::theme::focusButtonStyleSheet());
@@ -245,19 +283,8 @@ MainWindow::MainWindow(
         homeShortcuts.push_back(shortcut);
     };
     addSelectShortcut(Qt::Key_P, practiceButton);
-    addSelectShortcut(Qt::Key_T, teachingButton);
+    addSelectShortcut(Qt::Key_L, teachingButton);
     addSelectShortcut(Qt::Key_S, settingsButton);
-    for (const Qt::Key key : {Qt::Key_Return, Qt::Key_Enter}) {
-        auto *shortcut = new QShortcut(QKeySequence(key), this);
-        shortcut->setContext(Qt::WindowShortcut);
-        connect(shortcut, &QShortcut::activated, this, [this]() {
-            if (auto *button = qobject_cast<QPushButton *>(QApplication::focusWidget());
-                button && button->isVisible() && homePage_->isAncestorOf(button)) {
-                button->click();
-            }
-        });
-        homeShortcuts.push_back(shortcut);
-    }
     const auto updateHomeShortcuts = [this, homeShortcuts]() {
         const bool onHome = stack_->currentWidget() == homePage_;
         for (QShortcut *shortcut : homeShortcuts) {
@@ -286,6 +313,7 @@ MainWindow::MainWindow(
     rootLayout->addStretch();
 
     setCentralWidget(stack_);
+    stack_->setStyleSheet(typing::ui::theme::focusButtonStyleSheet());  // one button look on every page
 
     QWidget::setTabOrder(practiceButton, teachingButton);
     QWidget::setTabOrder(teachingButton, settingsButton);
@@ -300,6 +328,22 @@ MainWindow::MainWindow(
         connect(splashView_, &typing::ui::SplashView::finished, this, &MainWindow::showHome);
         splashView_->start(splashMilliseconds);
     }
+    qApp->installEventFilter(new EnterClicksFocusedButton(this));
+    // Keyboard focus must stay visible: when it lands on a widget below the fold of a scrolling page (large text,
+    // small window), scroll the page to it. Deferred one turn so the page has laid out the widget first.
+    connect(qApp, &QApplication::focusChanged, this, [this](QWidget *, QWidget *now) {
+        if (!now || now->window() != this) {
+            return;
+        }
+        QTimer::singleShot(0, now, [now]() {
+            for (QWidget *parent = now->parentWidget(); parent; parent = parent->parentWidget()) {
+                if (auto *scroll = qobject_cast<QScrollArea *>(parent)) {
+                    scroll->ensureWidgetVisible(now, 16, 16);
+                    return;
+                }
+            }
+        });
+    });
     auto *escapeShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), this);
     escapeShortcut->setContext(Qt::WindowShortcut);
     connect(escapeShortcut, &QShortcut::activated, this, &MainWindow::navigateBack);
@@ -351,6 +395,12 @@ void MainWindow::applyPreferences() {
     }
     QApplication::setPalette(palette);
     setPalette(palette);
+    // Style sheets resolve palette(...) when they are applied, so re-apply them to pick up the new colours.
+    for (QWidget *widget : widgets) {
+        if (!widget->styleSheet().isEmpty()) {
+            widget->setStyleSheet(widget->styleSheet());
+        }
+    }
     practiceView_->typingWidget()->setAccessibilityPreferences(
         preferences.showCharacterFeedback, preferences.soundEnabled, preferences.highContrast);
     teachingView_->typingWidget()->setAccessibilityPreferences(
@@ -370,8 +420,7 @@ void MainWindow::navigateBack() {
     if (current == practiceView_) {
         practiceView_->requestBack();
     } else if (current == settingsView_) {
-        stack_->setCurrentWidget(homePage_);
-        findChild<QPushButton *>(QStringLiteral("homeSettingsButton"))->setFocus(Qt::OtherFocusReason);
+        settingsView_->requestBack();
     } else if (current == teachingView_) {
         if (!teachingView_->isCoursePageVisible()) {
             teachingView_->requestReturnToCourseList();

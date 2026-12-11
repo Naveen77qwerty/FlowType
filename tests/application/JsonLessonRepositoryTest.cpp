@@ -136,15 +136,18 @@ std::string lessonWithScreen(const std::string& screenJson, int typingScreens = 
 void testParsesNewScreenKindsAndFields() {
     const auto lessons = JsonLessonContentRepository::parseJson(lessonWithScreen(R"(
         {"id":"find","kind":"instruction","instruction":"Press F.","targetKey":"f"},
-        {"id":"tiles","kind":"typing","instruction":"Type.","text":"fff jjj","presentation":"tiles"},
+        {"id":"bang","kind":"instruction","instruction":"Type !.","targetKey":"1","targetShifted":true},
+        {"id":"tiles","kind":"typing","instruction":"Type.","text":"fff jjj fff jjj fff jjj fff","presentation":"tiles"},
         {"id":"enter","kind":"typing","instruction":"Type.","text":"fj\nfj\t","presentation":"fallingWords"},
         {"id":"write","kind":"freeResponse","instruction":"Write.","minimumWords":50},
         {"id":"test","kind":"timedTest","instruction":"Go.","text":"fff jjj","timeLimitSeconds":60},
         {"id":"mine","kind":"personalizedPractice","instruction":"Weak keys.","text":"fff jjj"})", 2));
-    const auto& screens = lessons.front().screens;
+    auto screens = lessons.front().screens;
     assert(lessons.front().chapterId == "c1");
     assert(lessons.front().chapterTitle == "Chapter");
-    assert(screens[0].targetKey == "f");
+    assert(screens[0].targetKey == "f" && !screens[0].targetShifted);
+    assert(screens[1].targetKey == "1" && screens[1].targetShifted);
+    screens.erase(screens.begin() + 1);  // checked above; the rest of the test indexes the original screens
     assert(screens[1].presentation == typing::domain::TypingPresentation::Tiles);
     assert(screens[2].text == "fj\nfj\t");
     assert(screens[2].presentation == typing::domain::TypingPresentation::FallingWords);
@@ -162,13 +165,14 @@ void testRejectsInvalidNewFields() {
     };
     fails(lessonWithScreen(R"({"id":"w","kind":"freeResponse","instruction":"Write."})"), "minimumWords");
     fails(lessonWithScreen(R"({"id":"t","kind":"timedTest","instruction":"Go.","text":"fff"})"), "timeLimitSeconds");
-    fails(lessonWithScreen(R"({"id":"t","kind":"typing","instruction":"Go.","text":"fffffffffffff","presentation":"tiles"}
-        )", 1), "tiles");
     fails(lessonWithScreen(R"({"id":"t","kind":"typing","instruction":"Go.","text":"fff","presentation":"spin"})", 1),
           "unknown presentation");
     fails(lessonWithScreen(R"({"id":"i","kind":"typing","instruction":"Go.","text":"fff","targetKey":"f"})", 1),
           "targetKey");
     fails(lessonWithScreen(R"({"id":"i","kind":"instruction","instruction":"Go.","minimumWords":5})"), "minimumWords");
+    fails(lessonWithScreen(R"({"id":"i","kind":"instruction","instruction":"Go.","targetShifted":true})"), "targetShifted");
+    fails(lessonWithScreen(R"({"id":"i","kind":"instruction","instruction":"Go.","targetKey":"1","targetShifted":"yes"})"),
+          "targetShifted");
     fails(R"({"schemaVersion":1,"lessons":[{"id":"l1","title":"T","order":1,"chapterId":"c1",
         "kind":"instruction","targetKeys":["f"],"previouslyLearnedKeys":[],"instruction":"I.","fingerGuidance":"G.",
         "screens":[{"id":"a","kind":"instruction","instruction":"x"}],

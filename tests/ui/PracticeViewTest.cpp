@@ -57,22 +57,22 @@ void testMetricsCompletionRetryAndNewPrompt() {
 
     // Initial state.
     assert(!view.isSummaryVisible());
-    assert(view.wpmText() == QStringLiteral("WPM: 0.0"));
-    assert(view.accuracyText() == QStringLiteral("Accuracy: 0.0%"));
-    assert(view.errorsText() == QStringLiteral("Errors: 0"));
-    assert(view.timeText() == QStringLiteral("Time: 0.0s"));
+    assert(view.wpmText() == QStringLiteral("0.0 WPM"));
+    assert(view.accuracyText() == QStringLiteral("0.0%"));
+    assert(view.errorsText() == QStringLiteral("0"));
+    assert(view.timeText() == QStringLiteral("0.0s"));
 
     // Type one correct char and one wrong char -> live metrics update immediately.
     sendKey(typing, Qt::Key_A, QString::fromStdString(firstPrompt.substr(0, 1)));
-    assert(view.accuracyText() == QStringLiteral("Accuracy: 100.0%"));
-    assert(view.errorsText() == QStringLiteral("Errors: 0"));
+    assert(view.accuracyText() == QStringLiteral("100.0%"));
+    assert(view.errorsText() == QStringLiteral("0"));
     assert(!view.isSummaryVisible());
 
     sendKey(typing, Qt::Key_Z, QStringLiteral("z"));
     assert(typing->attempt()->isComplete());
     assert(view.isSummaryVisible());
-    assert(view.errorsText() == QStringLiteral("Errors: 1"));
-    assert(view.accuracyText() == QStringLiteral("Accuracy: 50.0%"));
+    assert(view.errorsText() == QStringLiteral("1"));
+    assert(view.accuracyText() == QStringLiteral("50.0%"));
     assert(view.summaryText().contains(QStringLiteral("Accuracy: 50.0%")));
     assert(view.summaryText().contains(QStringLiteral("Current errors: 1")));
 
@@ -84,17 +84,17 @@ void testMetricsCompletionRetryAndNewPrompt() {
     assert(typing->attempt()->promptUtf8() == firstPrompt);
     assert(typing->attempt()->typedLength() == 0);
     assert(typing->attempt()->errorEvents() == 0);
-    assert(view.errorsText() == QStringLiteral("Errors: 0"));
-    assert(view.accuracyText() == QStringLiteral("Accuracy: 0.0%"));
-    assert(view.timeText() == QStringLiteral("Time: 0.0s"));
+    assert(view.errorsText() == QStringLiteral("0"));
+    assert(view.accuracyText() == QStringLiteral("0.0%"));
+    assert(view.timeText() == QStringLiteral("0.0s"));
 
     // Type perfectly and complete.
     sendKey(typing, Qt::Key_A, QString::fromStdString(firstPrompt.substr(0, 1)));
     sendKey(typing, Qt::Key_B, QString::fromStdString(firstPrompt.substr(1, 1)));
     assert(typing->attempt()->isComplete());
     assert(view.isSummaryVisible());
-    assert(view.accuracyText() == QStringLiteral("Accuracy: 100.0%"));
-    assert(view.errorsText() == QStringLiteral("Errors: 0"));
+    assert(view.accuracyText() == QStringLiteral("100.0%"));
+    assert(view.errorsText() == QStringLiteral("0"));
 
     // Load new prompt switches prompt and resets state cleanly.
     view.loadNextPrompt();
@@ -102,8 +102,8 @@ void testMetricsCompletionRetryAndNewPrompt() {
     assert(typing->attempt().has_value());
     assert(typing->attempt()->promptUtf8() != firstPrompt);
     assert(typing->attempt()->typedLength() == 0);
-    assert(view.errorsText() == QStringLiteral("Errors: 0"));
-    assert(view.accuracyText() == QStringLiteral("Accuracy: 0.0%"));
+    assert(view.errorsText() == QStringLiteral("0"));
+    assert(view.accuracyText() == QStringLiteral("0.0%"));
 }
 
 void testAdaptiveRecommendationCanBeDismissedOrStartedAndSaved() {

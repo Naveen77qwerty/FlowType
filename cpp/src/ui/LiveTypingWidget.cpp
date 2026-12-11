@@ -78,7 +78,7 @@ LiveTypingWidget::LiveTypingWidget(QWidget *parent)
     statusBanner_->setAccessibleName(QStringLiteral("Live typing status"));
     statusBanner_->setWordWrap(true);
     statusLegendLabel_ = new QLabel(
-        QStringLiteral("Underlined = correct · crossed underline = incorrect · "
+        QStringLiteral("Underlined = correct · crossed out = incorrect · "
                        "dashed underline = next · plain = upcoming."), statusPanel_);
     statusLegendLabel_->setObjectName(QStringLiteral("typingStatusLegend"));
     statusLegendLabel_->setAccessibleName(QStringLiteral("Typing status key"));
@@ -106,8 +106,8 @@ void LiveTypingWidget::setPresentation(domain::TypingPresentation presentation) 
     const bool text = presentation == domain::TypingPresentation::Text;
     canvas_->setMode(presentation);
     statusLegendLabel_->setText(text
-        ? QStringLiteral("Underlined = correct · crossed underline = incorrect · dashed underline = next · plain = upcoming.")
-        : QStringLiteral("Underline = correct · strike-through and × = incorrect · highlighted with dashes = next · plain = upcoming."));
+        ? QStringLiteral("Underlined = correct · crossed out = incorrect · dashed underline = next · plain = upcoming.")
+        : QStringLiteral("Underlined = correct · crossed out with × = incorrect · highlighted = next · plain = upcoming."));
     canvas_->setVisible(!text);
     promptDisplay_->setVisible(text);
     renderPrompt();
@@ -301,12 +301,19 @@ void LiveTypingWidget::applyCommittedText(const QString &text) {
         }
         if (attempt_->applyInput(cp)) {
             changed = true;
-            const QString typedCharacter = QString::fromUcs4(&cp, 1);
+            // Quote characters so punctuation reads clearly ("typed “.”"); name the invisible ones.
+            const auto spoken = [](char32_t c) {
+                if (c == U' ') return QStringLiteral("Space");
+                if (c == U'\n') return QStringLiteral("Enter");
+                if (c == U'\t') return QStringLiteral("Tab");
+                return QStringLiteral("\u201C%1\u201D").arg(QString::fromUcs4(&c, 1));
+            };
+            const QString typedCharacter = spoken(cp);
             if (cp == expected) {
                 lastInputNotice_ = QStringLiteral("Correct: typed %1.").arg(typedCharacter);
                 emit keyJudged(cp, expected, true);
             } else {
-                const QString expectedCharacter = QString::fromUcs4(&expected, 1);
+                const QString expectedCharacter = spoken(expected);
                 lastInputNotice_ = QStringLiteral("Incorrect: typed %1; expected %2.")
                                        .arg(typedCharacter, expectedCharacter);
                 emit keyJudged(cp, expected, false);
@@ -480,7 +487,7 @@ void LiveTypingWidget::updateStatusBanner(const QString &notice) {
     }
     if (attempt_->isComplete()) {
         statusBanner_->setText(
-            QStringLiteral("Passage complete! Press Restart or choose New Prompt."));
+            QStringLiteral("Passage complete! Press Enter to try it again, or Tab to New prompt."));
         return;
     }
     if (!lastInputNotice_.isEmpty()) {

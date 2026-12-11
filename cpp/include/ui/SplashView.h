@@ -9,10 +9,10 @@ class QVariantAnimation;
 
 namespace typing::ui {
 
-class KeyboardWidget;
+class SplashLogoWidget;
 
-/// Start-up screen: the on-screen keyboard is the logo, and its keys light up one by one to spell FLOWTYPE
-/// while a thin bar fills. It only draws; MainWindow decides when to show it and what comes next.
+/// Start-up screen: a compact keyboard logo clicks a key at a time while the loading bar fills.
+/// It only draws; MainWindow decides when to show it and what comes next.
 class SplashView final : public QWidget {
     Q_OBJECT
 
@@ -29,14 +29,15 @@ signals:
     void finished();
 
 private:
-    void lightNextLetter();
+    void lightNextKey();
 
-    KeyboardWidget *logo_ = nullptr;
+    SplashLogoWidget *logo_ = nullptr;
     QProgressBar *bar_ = nullptr;
     QTimer *letterTimer_ = nullptr;
     QTimer *doneTimer_ = nullptr;
     QVariantAnimation *barAnimation_ = nullptr;
-    int nextLetter_ = 0;
+    int nextKey_ = 0;
+    int lastKey_ = -1;
 };
 
 }  // namespace typing::ui

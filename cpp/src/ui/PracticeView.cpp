@@ -13,6 +13,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QResizeEvent>
+#include <QScrollArea>
 #include <QProgressBar>
 #include <QFrame>
 #include <QMessageBox>
@@ -58,13 +59,14 @@ PracticeView::PracticeView(
     auto *topBar = new QHBoxLayout();
     backButton_ = new QPushButton(QStringLiteral("Back"), this);
     backButton_->setObjectName(QStringLiteral("practiceBackButton"));
-    auto *heading = new QLabel(QStringLiteral("Practice Mode"), this);
+    auto *heading = new QLabel(QStringLiteral("Practice"), this);
     theme::setTextRole(heading, theme::TextRole::Heading);
 
     topBar->addWidget(backButton_);
     topBar->addSpacing(12);
     topBar->addWidget(heading);
     topBar->addStretch();
+    // The prompt actions sit in the header, where there is room; the filter row below holds only the filters.
 
     auto *progressLine = new QProgressBar(this);
     progressLine->setObjectName(QStringLiteral("practiceProgressLine"));
@@ -104,11 +106,12 @@ PracticeView::PracticeView(
     filterBar->addStretch();
 
     restartButton_ = new QPushButton(QStringLiteral("Restart"), this);
-    newPromptButton_ = new QPushButton(QStringLiteral("New Prompt"), this);
-    filterBar->addWidget(restartButton_);
-    filterBar->addWidget(newPromptButton_);
+    newPromptButton_ = new QPushButton(QStringLiteral("New prompt"), this);
+    topBar->addWidget(restartButton_);
+    topBar->addWidget(newPromptButton_);
 
     promptMetaLabel_ = new QLabel(this);
+    promptMetaLabel_->setWordWrap(true);
     auto *promptInfoBar = new QHBoxLayout();
     promptInfoBar->addWidget(promptMetaLabel_, 1);
     promptInfoBar->addWidget(adaptiveToggleButton_);
@@ -141,12 +144,6 @@ PracticeView::PracticeView(
     errorsLabel_ = new QLabel(this);
     timeLabel_ = new QLabel(this);
 
-    QFont metricFont = wpmLabel_->font();
-    metricFont.setBold(true);
-    wpmLabel_->setFont(metricFont);
-    accuracyLabel_->setFont(metricFont);
-    errorsLabel_->setFont(metricFont);
-    timeLabel_->setFont(metricFont);
 
     const auto addMetricCard = [this, metricsBar](QLabel *label, const QString& name) {
         auto *card = new QFrame(this);
@@ -158,6 +155,10 @@ PracticeView::PracticeView(
         auto *caption = new QLabel(name, card);
         // Captions use the normal text colour: palette(mid) is a border grey and fails contrast.
         caption->setStyleSheet(QStringLiteral("border: none; padding: 0; background: transparent;"));
+        caption->setAlignment(Qt::AlignCenter);
+        label->setAlignment(Qt::AlignCenter);
+        label->setAccessibleName(name);
+        theme::setTextRole(label, theme::TextRole::Subheading);
         cardLayout->addWidget(caption);
         cardLayout->addWidget(label);
         metricsBar->addWidget(card, 1);
@@ -181,9 +182,10 @@ PracticeView::PracticeView(
     summaryLabel_->setWordWrap(true);
 
     auto *summaryButtons = new QHBoxLayout();
-    summaryRetryButton_ = new QPushButton(QStringLiteral("Retry Prompt"), summaryBox_);
+    summaryRetryButton_ = new QPushButton(QStringLiteral("Retry prompt"), summaryBox_);
+    theme::setPrimary(summaryRetryButton_);
     summaryRetryButton_->setObjectName(QStringLiteral("summaryRetryButton"));
-    summaryNewPromptButton_ = new QPushButton(QStringLiteral("New Prompt"), summaryBox_);
+    summaryNewPromptButton_ = new QPushButton(QStringLiteral("New prompt"), summaryBox_);
     summaryNewPromptButton_->setObjectName(QStringLiteral("summaryNewPromptButton"));
     summaryButtons->addWidget(summaryRetryButton_);
     summaryButtons->addWidget(summaryNewPromptButton_);
@@ -196,7 +198,7 @@ PracticeView::PracticeView(
     auto *historyBar = new QHBoxLayout();
     historyLabel_ = new QLabel(this);
     historyLabel_->setWordWrap(true);
-    clearHistoryButton_ = new QPushButton(QStringLiteral("Clear History"), this);
+    clearHistoryButton_ = new QPushButton(QStringLiteral("Clear history"), this);
     clearHistoryButton_->setVisible(progressService_ != nullptr);
     historyLabel_->setVisible(progressService_ != nullptr);
     historyBar->addWidget(historyLabel_, 1);
@@ -261,11 +263,11 @@ PracticeView::PracticeView(
     connect(typingWidget_, &LiveTypingWidget::attemptCompleted, this, &PracticeView::onAttemptCompleted);
     connect(metricsTimer_, &QTimer::timeout, this, &PracticeView::refreshLiveMetrics);
 
-    QWidget::setTabOrder(backButton_, categoryCombo_);
-    QWidget::setTabOrder(categoryCombo_, difficultyCombo_);
-    QWidget::setTabOrder(difficultyCombo_, restartButton_);
+    QWidget::setTabOrder(backButton_, restartButton_);
     QWidget::setTabOrder(restartButton_, newPromptButton_);
-    QWidget::setTabOrder(newPromptButton_, adaptiveToggleButton_);
+    QWidget::setTabOrder(newPromptButton_, categoryCombo_);
+    QWidget::setTabOrder(categoryCombo_, difficultyCombo_);
+    QWidget::setTabOrder(difficultyCombo_, adaptiveToggleButton_);
     QWidget::setTabOrder(adaptiveToggleButton_, adaptiveRecommendButton_);
     QWidget::setTabOrder(adaptiveRecommendButton_, adaptiveStartButton_);
     QWidget::setTabOrder(adaptiveStartButton_, adaptiveDismissButton_);
@@ -481,6 +483,9 @@ void PracticeView::dismissAdaptiveDrill() {
 }
 
 void PracticeView::restartPrompt() {
+    if (!confirmDiscardCurrentAttempt(QStringLiteral("restart"))) {
+        return;
+    }
     metricsTimer_->stop();
     summaryBox_->setVisible(false);
     summaryLabel_->clear();
@@ -529,6 +534,11 @@ void PracticeView::onAttemptCompleted() {
             .arg(lastMetrics_.errorEvents)
             .arg(lastMetrics_.correctedCharacters));
     summaryBox_->setVisible(true);
+    // The passage is finished, so the next step is a summary button: Enter retries, Tab reaches New prompt.
+    summaryRetryButton_->setFocus(Qt::OtherFocusReason);
+    if (auto *scroll = findChild<QScrollArea *>(QStringLiteral("pageScrollArea"))) {
+        QTimer::singleShot(0, scroll, [scroll, box = summaryBox_]() { scroll->ensureWidgetVisible(box); });
+    }
 
     if (progressService_ && typingWidget_->attempt().has_value()) {
         const auto result = domain::ScoreCalculator::toTestResult(
@@ -583,12 +593,10 @@ application::PracticeFilter PracticeView::currentFilter() const {
 }
 
 void PracticeView::applyMetricsToLabels(const domain::ScoreMetrics &metrics) {
-    wpmLabel_->setText(QStringLiteral("WPM: %1").arg(QString::number(metrics.wpm, 'f', 1)));
-    accuracyLabel_->setText(
-        QStringLiteral("Accuracy: %1%").arg(QString::number(metrics.accuracy, 'f', 1)));
-    errorsLabel_->setText(QStringLiteral("Errors: %1").arg(metrics.incorrectCharacters));
-    timeLabel_->setText(
-        QStringLiteral("Time: %1s").arg(QString::number(metrics.durationSeconds, 'f', 1)));
+    wpmLabel_->setText(QStringLiteral("%1 WPM").arg(QString::number(metrics.wpm, 'f', 1)));
+    accuracyLabel_->setText(QStringLiteral("%1%").arg(QString::number(metrics.accuracy, 'f', 1)));
+    errorsLabel_->setText(QString::number(metrics.incorrectCharacters));
+    timeLabel_->setText(QStringLiteral("%1s").arg(QString::number(metrics.durationSeconds, 'f', 1)));
 }
 
 void PracticeView::refreshHistorySummary(const QString &saveWarning) {

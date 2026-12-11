@@ -79,7 +79,7 @@ void testLettersHighlightAndEnterOpens() {
     window.activateWindow();
     QApplication::processEvents();
 
-    QTest::keyClick(&window, Qt::Key_T);
+    QTest::keyClick(&window, Qt::Key_L);
     assert(button(window, "homeTeachingButton")->hasFocus());
     assert(onHome(window));  // highlighted, not opened
 
@@ -89,7 +89,7 @@ void testLettersHighlightAndEnterOpens() {
     assert(button(window, "homePracticeButton")->hasFocus());
     assert(onHome(window));
 
-    QTest::keyClick(&window, Qt::Key_T);
+    QTest::keyClick(&window, Qt::Key_L);
     QTest::keyClick(&window, Qt::Key_Return);
     QApplication::processEvents();
     assert(window.findChild<TeachingView *>()->isVisible());
@@ -114,11 +114,36 @@ void testLettersAreNotShortcutsOutsideHome() {
     auto *practice = window.findChild<PracticeView *>();
     assert(practice->isVisible());
     QTest::keyClick(&window, Qt::Key_S);  // would open Settings if still a shortcut
-    QTest::keyClick(&window, Qt::Key_T);
+    QTest::keyClick(&window, Qt::Key_L);
     QApplication::processEvents();
     assert(practice->isVisible());
     assert(!window.findChild<SettingsView *>()->isVisible());
     assert(!window.findChild<TeachingView *>()->isVisible());
+}
+
+// Enter presses the focused button on every page, not only on home and default buttons.
+void testEnterPressesFocusedButtonEverywhere() {
+    MainWindow window(nullptr, service(), 0);
+    window.show();
+    window.activateWindow();
+    QApplication::processEvents();
+    QTest::keyClick(&window, Qt::Key_S);
+    QTest::keyClick(&window, Qt::Key_Return);
+    QApplication::processEvents();
+    QPushButton *settingsBack = button(window, "settingsBackButton");
+    assert(window.findChild<SettingsView *>()->isVisible() && settingsBack->hasFocus());
+    QTest::keyClick(settingsBack, Qt::Key_Return);
+    QApplication::processEvents();
+    assert(onHome(window));
+
+    QTest::keyClick(&window, Qt::Key_P);
+    QTest::keyClick(&window, Qt::Key_Return);
+    QApplication::processEvents();
+    QPushButton *practiceBack = button(window, "practiceBackButton");
+    practiceBack->setFocus(Qt::TabFocusReason);
+    QTest::keyClick(practiceBack, Qt::Key_Enter);
+    QApplication::processEvents();
+    assert(onHome(window));
 }
 
 }  // namespace
@@ -130,5 +155,6 @@ int main(int argc, char **argv) {
     testSplashLogoSpellsFlowType();
     testLettersHighlightAndEnterOpens();
     testLettersAreNotShortcutsOutsideHome();
+    testEnterPressesFocusedButtonEverywhere();
     return 0;
 }

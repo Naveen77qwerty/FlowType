@@ -7,6 +7,7 @@
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QResizeEvent>
 #include <QVBoxLayout>
@@ -26,12 +27,12 @@ SettingsView::SettingsView(
     auto *backButton = new QPushButton(QStringLiteral("Back"), this);
     backButton->setObjectName(QStringLiteral("settingsBackButton"));
     backButton->setAccessibleName(QStringLiteral("Back to modes from settings"));
-    auto *heading = new QLabel(QStringLiteral("Accessibility and preferences"), this);
+    auto *heading = new QLabel(QStringLiteral("Accessibility and settings"), this);
     heading->setObjectName(QStringLiteral("settingsHeading"));
     theme::setTextRole(heading, theme::TextRole::Heading);
-    header->addWidget(backButton);
-    header->addWidget(heading);
-    header->addStretch();
+    heading->setWordWrap(true);  // large text sizes wrap the heading instead of cutting it off
+    header->addWidget(backButton, 0, Qt::AlignTop);
+    header->addWidget(heading, 1);
     layout->addLayout(header);
 
     auto *description = new QLabel(
@@ -60,6 +61,18 @@ SettingsView::SettingsView(
     soundCheck->setObjectName(QStringLiteral("soundFeedbackCheck"));
     soundCheck->setAccessibleDescription(QStringLiteral("Sound is disabled by default."));
 
+    // Draw the box from palette colours so it stays visible in high contrast, where the default
+    // indicator nearly disappears. Checked is a filled box, so the state does not rely on colour.
+    const QString checkStyle = QStringLiteral(
+        "QCheckBox { spacing: 0.5em; }"
+        "QCheckBox::indicator { width: 1em; height: 1em; border: 2px solid palette(window-text);"
+        " border-radius: 3px; background: palette(base); }"
+        "QCheckBox::indicator:checked { background: palette(highlight); }"
+        "QCheckBox:focus { outline: 2px solid palette(highlight); }");
+    for (QCheckBox *check : {contrastCheck, visualCheck, soundCheck}) {
+        check->setStyleSheet(checkStyle);
+    }
+
     form->addRow(QStringLiteral("Text size:"), scaleCombo);
     form->addRow(contrastCheck);
     form->addRow(visualCheck);
@@ -72,18 +85,12 @@ SettingsView::SettingsView(
     auto *saveButton = new QPushButton(QStringLiteral("Save settings"), this);
     saveButton->setObjectName(QStringLiteral("saveSettingsButton"));
     saveButton->setAccessibleName(QStringLiteral("Save accessibility and feedback settings"));
+    theme::setPrimary(saveButton);
     layout->addWidget(saveStatusLabel_);
     layout->addWidget(saveButton);
     layout->addStretch();
 
-    const domain::ProfilePreferences preferences = progressService_
-        ? progressService_->profile().preferences()
-        : domain::ProfilePreferences{};
-    const int index = scaleCombo->findData(preferences.textScalePercent);
-    scaleCombo->setCurrentIndex(index >= 0 ? index : 0);
-    contrastCheck->setChecked(preferences.highContrast);
-    visualCheck->setChecked(preferences.showCharacterFeedback);
-    soundCheck->setChecked(preferences.soundEnabled);
+    showSavedPreferences();
 
     QWidget::setTabOrder(backButton, scaleCombo);
     QWidget::setTabOrder(scaleCombo, contrastCheck);
@@ -97,35 +104,80 @@ SettingsView::SettingsView(
     connect(contrastCheck, &QCheckBox::toggled, this, clearStatus);
     connect(visualCheck, &QCheckBox::toggled, this, clearStatus);
     connect(soundCheck, &QCheckBox::toggled, this, clearStatus);
-    connect(backButton, &QPushButton::clicked, this, &SettingsView::backRequested);
+    connect(backButton, &QPushButton::clicked, this, &SettingsView::requestBack);
     connect(saveButton, &QPushButton::clicked, this, &SettingsView::saveSettings);
 }
 
-void SettingsView::saveSettings() {
+void SettingsView::requestBack() {
+    if (hasUnsavedChanges()) {
+        const auto answer = QMessageBox::question(
+            this, QStringLiteral("Save your changes?"),
+            QStringLiteral("You changed some settings but haven't saved them."),
+            QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
+        if (answer == QMessageBox::Cancel) {
+            return;
+        }
+        if (answer == QMessageBox::Save) {
+            if (!saveSettings()) {
+                return;  // the status line says why; stay so nothing is lost
+            }
+        } else {
+            showSavedPreferences();  // the form must show what the app is actually using
+        }
+    }
+    saveStatusLabel_->clear();
+    emit backRequested();
+}
+
+domain::ProfilePreferences SettingsView::preferencesFromForm() const {
+    domain::ProfilePreferences preferences =
+        progressService_ ? progressService_->profile().preferences() : domain::ProfilePreferences{};
+    preferences.textScalePercent =
+        findChild<QComboBox *>(QStringLiteral("textScaleCombo"))->currentData().toInt();
+    preferences.highContrast = findChild<QCheckBox *>(QStringLiteral("highContrastCheck"))->isChecked();
+    preferences.showCharacterFeedback =
+        findChild<QCheckBox *>(QStringLiteral("visualFeedbackCheck"))->isChecked();
+    preferences.soundEnabled = findChild<QCheckBox *>(QStringLiteral("soundFeedbackCheck"))->isChecked();
+    return preferences;
+}
+
+bool SettingsView::hasUnsavedChanges() const {
+    if (!progressService_) {
+        return false;
+    }
+    const domain::ProfilePreferences saved = progressService_->profile().preferences();
+    const domain::ProfilePreferences form = preferencesFromForm();
+    return form.textScalePercent != saved.textScalePercent || form.highContrast != saved.highContrast ||
+           form.showCharacterFeedback != saved.showCharacterFeedback || form.soundEnabled != saved.soundEnabled;
+}
+
+void SettingsView::showSavedPreferences() {
+    const domain::ProfilePreferences preferences = progressService_
+        ? progressService_->profile().preferences()
+        : domain::ProfilePreferences{};
+    auto *scaleCombo = findChild<QComboBox *>(QStringLiteral("textScaleCombo"));
+    const int index = scaleCombo->findData(preferences.textScalePercent);
+    scaleCombo->setCurrentIndex(index >= 0 ? index : 0);
+    findChild<QCheckBox *>(QStringLiteral("highContrastCheck"))->setChecked(preferences.highContrast);
+    findChild<QCheckBox *>(QStringLiteral("visualFeedbackCheck"))->setChecked(preferences.showCharacterFeedback);
+    findChild<QCheckBox *>(QStringLiteral("soundFeedbackCheck"))->setChecked(preferences.soundEnabled);
+}
+
+bool SettingsView::saveSettings() {
     if (!progressService_) {
         saveStatusLabel_->setText(QStringLiteral("Settings could not be saved."));
-        return;
+        return false;
     }
 
-    auto *scaleCombo = findChild<QComboBox *>(QStringLiteral("textScaleCombo"));
-    auto *contrastCheck = findChild<QCheckBox *>(QStringLiteral("highContrastCheck"));
-    auto *visualCheck = findChild<QCheckBox *>(QStringLiteral("visualFeedbackCheck"));
-    auto *soundCheck = findChild<QCheckBox *>(QStringLiteral("soundFeedbackCheck"));
-    domain::ProfilePreferences preferences = progressService_->profile().preferences();
-    preferences.textScalePercent = scaleCombo->currentData().toInt();
-    preferences.highContrast = contrastCheck->isChecked();
-    preferences.showCharacterFeedback = visualCheck->isChecked();
-    preferences.soundEnabled = soundCheck->isChecked();
-
-    const application::ProgressSaveResult result =
-        progressService_->updatePreferences(std::move(preferences));
+    const application::ProgressSaveResult result = progressService_->updatePreferences(preferencesFromForm());
     if (!result.ok) {
         saveStatusLabel_->setText(QStringLiteral("Settings were not saved: %1")
                                       .arg(QString::fromStdString(result.errorMessage)));
-        return;
+        return false;
     }
     saveStatusLabel_->setText(QStringLiteral("Settings saved."));
     emit settingsSaved();
+    return true;
 }
 
 }  // namespace typing::ui
