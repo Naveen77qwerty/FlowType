@@ -215,7 +215,6 @@ void TeachingView::buildLessonPage() {
     topBar->addWidget(backButton);
     topBar->addWidget(lessonTitleLabel_);
     topBar->addStretch();
-    topBar->addWidget(screenProgressLabel_);
 
     progressLine_ = new QProgressBar(lessonPage_);
     progressLine_->setObjectName(QStringLiteral("lessonProgressLine"));
@@ -326,10 +325,12 @@ void TeachingView::buildLessonPage() {
     body->addLayout(center, 10);
     body->addLayout(rightSide, 3);
 
+    // Each bar sits under the line that names it: the whole lesson first, then the screen in hand.
     layout->addLayout(topBar);
-    layout->addWidget(progressLine_);
     layout->addWidget(lessonProgressLabel_);
     layout->addWidget(lessonProgressLine_);
+    layout->addWidget(screenProgressLabel_);
+    layout->addWidget(progressLine_);
     layout->addLayout(body, 1);
     layout->addLayout(actions);
 
@@ -373,6 +374,9 @@ void TeachingView::buildCompletionPage() {
     theme::setTextRole(completionTitleLabel_, theme::TextRole::Title);
     completionTitleLabel_->setAlignment(Qt::AlignCenter);
 
+    completionStars_ = new StarsWidget(completionPage_);
+    completionStars_->setObjectName(QStringLiteral("lessonCompletionStars"));
+
     completionReviewLabel_ = new QLabel(completionPage_);
     completionReviewLabel_->setWordWrap(true);
     completionReviewLabel_->setAlignment(Qt::AlignCenter);
@@ -395,6 +399,7 @@ void TeachingView::buildCompletionPage() {
     actions->addStretch();
 
     layout->addWidget(completionTitleLabel_);
+    layout->addWidget(completionStars_, 0, Qt::AlignHCenter);
     layout->addWidget(completionReviewLabel_);
     layout->addLayout(actions);
     layout->addStretch();
@@ -706,11 +711,16 @@ void TeachingView::renderCurrentScreen() {
 
     lessonTitleLabel_->setText(QString::fromStdString(lesson->title));
     screenProgressLabel_->setText(
-        QStringLiteral("Screen %1 of %2 · %3")
+        QStringLiteral("This screen: %1 of %2 · %3")
             .arg(runner_.currentScreenIndex() + 1)
             .arg(lesson->screens.size())
             .arg(screenKindLabel(screen->kind)));
     lessonGuidanceLabel_->setText(QString::fromStdString(lesson->instruction));
+    // The lesson's overview is read once, on its first screen; after that the side column holds only
+    // what the current screen asks for.
+    const bool firstScreen = runner_.currentScreenIndex() == 0;
+    lessonGuidanceLabel_->setVisible(firstScreen);
+    fingerGuidanceLabel_->setVisible(firstScreen);
     keyboardWidget_->setLessonKeys(lesson->targetKeys);
     fingerGuidanceLabel_->setText(
         QStringLiteral("Hand and finger guidance: %1")
@@ -736,7 +746,7 @@ void TeachingView::renderCurrentScreen() {
                 // Key-finding: the learner presses the named key to continue.
                 const char32_t target = characterForKeyId(screen->targetKey);
                 setKeyboardWanted(true);
-                keyboardGuidanceLabel_->setVisible(true);
+                keyboardGuidanceLabel_->setVisible(false);  // the card already names the key and finger
                 keyboardWidget_->setTarget(target);
                 const auto &layout = application::KeyboardLayout::usQwerty();
                 const application::KeyInfo *keyInfo = layout.find(target);
@@ -826,8 +836,7 @@ void TeachingView::showCompletionPage() {
                                       .arg(QString::number(progress->latestAccuracy, 'f', 1))
                                 : QStringLiteral("Lesson complete.");
     const double bestAccuracy = progress ? progress->bestAccuracy : runner_.lessonAccuracy();
-    const int stars = application::starsFor(bestAccuracy, lesson->completion.minimumAccuracyPercent);
-    savedProgress += QStringLiteral(" · %1 of 3 stars").arg(stars);
+    completionStars_->setStars(application::starsFor(bestAccuracy, lesson->completion.minimumAccuracyPercent));
     if (!saveResult.ok) {
         savedProgress += QStringLiteral("\nProgress save warning: %1")
                              .arg(QString::fromStdString(saveResult.errorMessage));
@@ -835,11 +844,7 @@ void TeachingView::showCompletionPage() {
     completionTitleLabel_->setText(QStringLiteral("Lesson complete: %1")
                                        .arg(QString::fromStdString(lesson->title)));
     completionReviewLabel_->setText(
-        QStringLiteral("You practiced %1.\n%2\n\n%3\n%4\n\nYou can repeat this lesson or return to the course.")
-            .arg(lessonKeysLabel(lesson->targetKeys),
-                 savedProgress,
-                 QString::fromStdString(lesson->instruction),
-                 QString::fromStdString(lesson->fingerGuidance)));
+        QStringLiteral("You practiced %1.\n%2").arg(lessonKeysLabel(lesson->targetKeys), savedProgress));
     nextLessonId_.clear();
     const auto &lessons = runner_.availableLessons();
     for (std::size_t i = 0; i + 1 < lessons.size(); ++i) {
@@ -925,7 +930,7 @@ void TeachingView::updateProgressIndicators() {
     lessonProgressLine_->setValue(qRound(lessonFraction * 100.0));
 
     const int remainingScreens = totalScreens - completedScreens;
-    const QString progressText = QStringLiteral("Lesson progress: %1 / %2 screens complete · %3 remaining")
+    const QString progressText = QStringLiteral("Whole lesson: %1 / %2 screens complete · %3 remaining")
                                      .arg(completedScreens)
                                      .arg(totalScreens)
                                      .arg(remainingScreens);

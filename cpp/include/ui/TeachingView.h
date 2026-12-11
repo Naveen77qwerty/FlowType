@@ -23,6 +23,7 @@ namespace typing::ui {
 class LiveTypingWidget;
 class KeyboardWidget;
 class InstructionCard;
+class StarsWidget;
 class ResultCard;
 class FreeResponsePanel;
 
@@ -122,6 +123,7 @@ private:
 
     QLabel *completionTitleLabel_ = nullptr;
     QLabel *completionReviewLabel_ = nullptr;
+    StarsWidget *completionStars_ = nullptr;
     std::string completedLessonId_;
     std::string nextLessonId_;  ///< set on the completion page when the finished lesson unlocked another
     QPushButton *nextLessonButton_ = nullptr;

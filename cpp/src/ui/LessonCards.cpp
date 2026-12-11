@@ -124,11 +124,11 @@ void HandsWidget::clearHighlight() {
 }
 
 QSize HandsWidget::sizeHint() const {
-    const int h = static_cast<int>(fontMetrics().height() * 5.4);
+    const int h = static_cast<int>(fontMetrics().height() * 7.5);
     return {h * 3, h};
 }
 QSize HandsWidget::minimumSizeHint() const {
-    const int h = static_cast<int>(fontMetrics().height() * 4.5);
+    const int h = static_cast<int>(fontMetrics().height() * 5.5);
     return {h * 3, h};
 }
 
@@ -323,7 +323,7 @@ InstructionCard::InstructionCard(QWidget *parent) : QWidget(parent) {
 
     layout_ = new QVBoxLayout(this);
     layout_->setSpacing(theme::metrics::spacing);
-    layout_->addStretch(1);
+    // Top-aligned (no stretch above): with or without the keyboard below, the card stays in the same place.
     layout_->addLayout(top);
     layout_->addLayout(bottom);
     layout_->addWidget(status_);

@@ -78,7 +78,7 @@ LiveTypingWidget::LiveTypingWidget(QWidget *parent)
     statusBanner_->setAccessibleName(QStringLiteral("Live typing status"));
     statusBanner_->setWordWrap(true);
     statusLegendLabel_ = new QLabel(
-        QStringLiteral("Underlined = correct · crossed underline = incorrect · "
+        QStringLiteral("Underlined = correct · crossed out = incorrect · "
                        "dashed underline = next · plain = upcoming."), statusPanel_);
     statusLegendLabel_->setObjectName(QStringLiteral("typingStatusLegend"));
     statusLegendLabel_->setAccessibleName(QStringLiteral("Typing status key"));
@@ -106,8 +106,8 @@ void LiveTypingWidget::setPresentation(domain::TypingPresentation presentation) 
     const bool text = presentation == domain::TypingPresentation::Text;
     canvas_->setMode(presentation);
     statusLegendLabel_->setText(text
-        ? QStringLiteral("Underlined = correct · crossed underline = incorrect · dashed underline = next · plain = upcoming.")
-        : QStringLiteral("Underline = correct · strike-through and × = incorrect · highlighted with dashes = next · plain = upcoming."));
+        ? QStringLiteral("Underlined = correct · crossed out = incorrect · dashed underline = next · plain = upcoming.")
+        : QStringLiteral("Underlined = correct · crossed out with × = incorrect · highlighted = next · plain = upcoming."));
     canvas_->setVisible(!text);
     promptDisplay_->setVisible(text);
     renderPrompt();

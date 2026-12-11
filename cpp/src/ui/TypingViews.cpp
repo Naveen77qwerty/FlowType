@@ -226,7 +226,23 @@ void TypingCanvas::paintTiles(QPainter &painter, const QRect &area) const {
     if (chars_.empty()) {
         return;
     }
-    const int side = tileSide();
+    const int base = tileSide();
+    const auto rowsFor = [this, &area](int tile) {
+        const int g = std::max(6, tile / 6);
+        const int perRowAt = std::max(1, (area.width() + g) / (tile + g));
+        return (length() + perRowAt - 1) / perRowAt;
+    };
+    // Grow the tiles to use the room (up to twice the base size), but never onto more rows than they need.
+    int side = base;
+    const int baseRows = rowsFor(base);
+    for (int candidate = base * 2; candidate > base; candidate -= std::max(1, base / 8)) {
+        const int g = std::max(6, candidate / 6);
+        if (rowsFor(candidate) <= baseRows && baseRows * (candidate + g) - g <= area.height()) {
+            side = candidate;
+            break;
+        }
+    }
+    const qreal scale = static_cast<qreal>(side) / base;
     const int gap = std::max(6, side / 6);
     const int perRow = std::max(1, (area.width() + gap) / (side + gap));
     const int rows = (length() + perRow - 1) / perRow;
@@ -242,7 +258,8 @@ void TypingCanvas::paintTiles(QPainter &painter, const QRect &area) const {
         const int rowWidth = count * side + (count - 1) * gap;
         const int left = area.left() + (area.width() - rowWidth) / 2;
         for (int i = 0; i < count; ++i) {
-            paintTile(painter, QRectF(left + i * (side + gap), top + row * (side + gap), side, side), start + i, 1.0, 1.0);
+            paintTile(painter, QRectF(left + i * (side + gap), top + row * (side + gap), side, side), start + i, scale,
+                      1.0);
         }
     }
 }

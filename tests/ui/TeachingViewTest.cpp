@@ -2,6 +2,7 @@
 #include "infrastructure/JsonProgressRepository.h"
 #include "application/ProgressService.h"
 #include "ui/LiveTypingWidget.h"
+#include "ui/LessonCards.h"
 #include "ui/LessonListDelegate.h"
 #include "ui/TeachingView.h"
 #include "ui/TypingViews.h"
@@ -163,6 +164,8 @@ void testFirstLessonPauseRetryFinishAndReturn() {
     // Finishing lesson 1 unlocks lesson 2: the completion page offers it, and the list moves to it.
     auto *nextButton = view.findChild<QPushButton *>(QStringLiteral("nextLessonButton"));
     assert(nextButton != nullptr && nextButton->isVisible());
+    auto *completionStars = view.findChild<typing::ui::StarsWidget *>(QStringLiteral("lessonCompletionStars"));
+    assert(completionStars != nullptr && completionStars->isVisible() && completionStars->stars() == 3);
     returnButton->click();
     assert(view.isCoursePageVisible());
     assert(lessonList->currentRow() == 1);

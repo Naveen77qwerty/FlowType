@@ -111,6 +111,7 @@ PracticeView::PracticeView(
     topBar->addWidget(newPromptButton_);
 
     promptMetaLabel_ = new QLabel(this);
+    promptMetaLabel_->setWordWrap(true);
     auto *promptInfoBar = new QHBoxLayout();
     promptInfoBar->addWidget(promptMetaLabel_, 1);
     promptInfoBar->addWidget(adaptiveToggleButton_);
@@ -143,12 +144,6 @@ PracticeView::PracticeView(
     errorsLabel_ = new QLabel(this);
     timeLabel_ = new QLabel(this);
 
-    QFont metricFont = wpmLabel_->font();
-    metricFont.setBold(true);
-    wpmLabel_->setFont(metricFont);
-    accuracyLabel_->setFont(metricFont);
-    errorsLabel_->setFont(metricFont);
-    timeLabel_->setFont(metricFont);
 
     const auto addMetricCard = [this, metricsBar](QLabel *label, const QString& name) {
         auto *card = new QFrame(this);
@@ -160,6 +155,10 @@ PracticeView::PracticeView(
         auto *caption = new QLabel(name, card);
         // Captions use the normal text colour: palette(mid) is a border grey and fails contrast.
         caption->setStyleSheet(QStringLiteral("border: none; padding: 0; background: transparent;"));
+        caption->setAlignment(Qt::AlignCenter);
+        label->setAlignment(Qt::AlignCenter);
+        label->setAccessibleName(name);
+        theme::setTextRole(label, theme::TextRole::Subheading);
         cardLayout->addWidget(caption);
         cardLayout->addWidget(label);
         metricsBar->addWidget(card, 1);
@@ -594,12 +593,10 @@ application::PracticeFilter PracticeView::currentFilter() const {
 }
 
 void PracticeView::applyMetricsToLabels(const domain::ScoreMetrics &metrics) {
-    wpmLabel_->setText(QStringLiteral("WPM: %1").arg(QString::number(metrics.wpm, 'f', 1)));
-    accuracyLabel_->setText(
-        QStringLiteral("Accuracy: %1%").arg(QString::number(metrics.accuracy, 'f', 1)));
-    errorsLabel_->setText(QStringLiteral("Errors: %1").arg(metrics.incorrectCharacters));
-    timeLabel_->setText(
-        QStringLiteral("Time: %1s").arg(QString::number(metrics.durationSeconds, 'f', 1)));
+    wpmLabel_->setText(QStringLiteral("%1 WPM").arg(QString::number(metrics.wpm, 'f', 1)));
+    accuracyLabel_->setText(QStringLiteral("%1%").arg(QString::number(metrics.accuracy, 'f', 1)));
+    errorsLabel_->setText(QString::number(metrics.incorrectCharacters));
+    timeLabel_->setText(QStringLiteral("%1s").arg(QString::number(metrics.durationSeconds, 'f', 1)));
 }
 
 void PracticeView::refreshHistorySummary(const QString &saveWarning) {
