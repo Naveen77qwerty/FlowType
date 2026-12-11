@@ -18,6 +18,7 @@
 #include <QAbstractButton>
 #include <QApplication>
 #include <QElapsedTimer>
+#include <QImage>
 #include <QFontMetrics>
 #include <QKeyEvent>
 #include <QLabel>
@@ -25,6 +26,7 @@
 #include <QSet>
 #include <QTest>
 
+#include <algorithm>
 #include <cstdio>
 #include <memory>
 #include <string>
@@ -154,6 +156,18 @@ std::vector<std::string> auditScreen(MainWindow &window) {
     return problems;
 }
 
+/// Pixels whose channels differ by more than anti-aliasing could explain: the app is monochrome, so there must be none.
+int colouredPixels(const QImage &image) {
+    int count = 0;
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            const QColor c = image.pixelColor(x, y);
+            count += std::max({c.red(), c.green(), c.blue()}) - std::min({c.red(), c.green(), c.blue()}) > 24 ? 1 : 0;
+        }
+    }
+    return count;
+}
+
 /// Plays every lesson. Returns the problems found, each prefixed with the screen it was found on.
 std::vector<std::string> walkCourse(const Setup &setup, std::size_t &screensChecked, std::size_t &lessonsFinished,
                                     std::size_t &lessonCount) {
@@ -179,6 +193,7 @@ std::vector<std::string> walkCourse(const Setup &setup, std::size_t &screensChec
     QTest::keyClick(&window, Qt::Key_Return);
 
     QSet<QString> failedOnce;
+    QSet<QString> pictured;
     QString lastKey;
     int sameKey = 0;
     const KeyboardLayout &layout = KeyboardLayout::usQwerty();
@@ -210,6 +225,21 @@ std::vector<std::string> walkCourse(const Setup &setup, std::size_t &screensChec
             QTest::qWait(10);  // let a freshly shown screen finish its layout before it is judged
             for (const std::string &problem : auditScreen(window)) {
                 problems.push_back(std::string(setup.name) + " · " + key.toStdString() + ": " + problem);
+            }
+            // One picture per kind of screen (not per lesson) must hold no colour at all.
+            const QString shape = teaching->isCoursePageVisible() || teaching->isCompletionPageVisible() || !screen
+                ? key.left(key.indexOf(QLatin1Char(':')) < 0 ? 4 : key.indexOf(QLatin1Char(':')))
+                : QStringLiteral("%1/%2/%3").arg(static_cast<int>(screen->kind)).arg(static_cast<int>(screen->presentation))
+                      .arg(key.endsWith(QLatin1String(":result")) ? QStringLiteral("result") : QStringLiteral("play"));
+            if (!pictured.contains(shape)) {
+                pictured.insert(shape);
+                window.setUpdatesEnabled(true);  // painting is off for speed; these few pictures need it
+                const int coloured = colouredPixels(window.grab().toImage());
+                window.setUpdatesEnabled(false);
+                if (coloured > 0) {
+                    problems.push_back(std::string(setup.name) + " · " + key.toStdString() + ": " +
+                                       std::to_string(coloured) + " coloured pixels in a monochrome app");
+                }
             }
         }
         if (++sameKey > 12) {

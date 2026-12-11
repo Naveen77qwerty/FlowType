@@ -2,6 +2,7 @@
 
 #include "application/LessonRunner.h"
 #include "application/ProgressService.h"
+#include "ui/TypewriterText.h"
 
 #include <QWidget>
 
@@ -97,9 +98,9 @@ private:
     QLabel *lessonTitleLabel_ = nullptr;
     QLabel *screenProgressLabel_ = nullptr;
     QLabel *lessonProgressLabel_ = nullptr;
-    QLabel *lessonGuidanceLabel_ = nullptr;
-    QLabel *fingerGuidanceLabel_ = nullptr;
-    QLabel *screenInstructionLabel_ = nullptr;
+    typewriter::TypewriterLabel *lessonGuidanceLabel_ = nullptr;
+    typewriter::TypewriterLabel *fingerGuidanceLabel_ = nullptr;
+    typewriter::TypewriterLabel *screenInstructionLabel_ = nullptr;
     QLabel *screenFeedbackLabel_ = nullptr;
     QStackedWidget *screenContentStack_ = nullptr;
     InstructionCard *instructionCard_ = nullptr;

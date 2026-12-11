@@ -117,6 +117,20 @@ inline QString focusButtonStyleSheet() {
         "QPushButton:disabled { border-style: dashed; border-color: palette(mid); color: palette(mid); }");
 }
 
+/// Slim scroll bars: a thin rounded handle on a clear track, no arrow buttons. The handle lightens on hover and takes
+/// the highlight while dragged. Applied with the button look to the whole page stack.
+inline QString scrollBarStyleSheet() {
+    return QStringLiteral(
+        "QScrollBar:vertical { background: transparent; width: 8px; margin: 2px; }"
+        "QScrollBar:horizontal { background: transparent; height: 8px; margin: 2px; }"
+        "QScrollBar::handle:vertical { background: palette(midlight); border-radius: 4px; min-height: 36px; }"
+        "QScrollBar::handle:horizontal { background: palette(midlight); border-radius: 4px; min-width: 36px; }"
+        "QScrollBar::handle:hover { background: palette(light); }"
+        "QScrollBar::handle:pressed { background: palette(highlight); }"
+        "QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; border: none; background: none; }"
+        "QScrollBar::add-page, QScrollBar::sub-page { background: none; }");
+}
+
 /// Marks `button` as its page's main action (see focusButtonStyleSheet()).
 inline void setPrimary(QPushButton* button) { button->setProperty("primary", true); }
 
@@ -151,8 +165,45 @@ struct Tokens {
     bool dark = false;
 };
 
+/// The look of the whole app. Monochrome (the default) uses only shades of grey; Color is the original teal, green and
+/// red look. Set by MainWindow from the saved settings; every painted widget reads it through fromPalette().
+enum class ColorScheme { Monochrome, Color };
+
+inline ColorScheme& activeScheme() {
+    static ColorScheme scheme = ColorScheme::Monochrome;
+    return scheme;
+}
+
+/// The palette with every colour turned into the grey of the same lightness, so system accent colours (a blue
+/// highlight, a coloured link) cannot bring colour back into a monochrome app.
+inline QPalette grayscale(const QPalette& palette) {
+    QPalette gray = palette;
+    for (auto group : {QPalette::Active, QPalette::Inactive, QPalette::Disabled}) {
+        for (int role = 0; role < QPalette::NColorRoles; ++role) {
+            const auto colorRole = static_cast<QPalette::ColorRole>(role);
+            const QColor colour = palette.color(group, colorRole);
+            const int level = qGray(colour.rgb());
+            gray.setColor(group, colorRole, QColor(level, level, level, colour.alpha()));
+        }
+    }
+    return gray;
+}
+
 inline Tokens fromPalette(const QPalette& palette) {
     const bool dark = palette.color(QPalette::Window).lightness() < 128;
+    if (activeScheme() == ColorScheme::Monochrome) {
+        // Right and wrong are told apart by the wrong character's own background (and by the strike-through the typing
+        // views add), never by hue.
+        return {dark ? QColor("#1C1C1C") : QColor("#F4F4F4"),
+                dark ? QColor("#242424") : QColor("#FFFFFF"),
+                dark ? QColor("#2E2E2E") : QColor("#FFFFFF"),
+                dark ? QColor("#CFCFCF") : QColor("#3A3A3A"),
+                dark ? QColor("#E8E8E8") : QColor("#1E1E1E"),
+                dark ? QColor("#F2F2F2") : QColor("#111111"),
+                dark ? QColor("#FFFFFF") : QColor("#000000"),
+                dark ? QColor("#4A4A4A") : QColor("#D2D2D2"),
+                dark ? QColor("#B0B0B0") : QColor("#5E5E5E"), dark};
+    }
     return {dark ? QColor("#1C2127") : QColor("#F6F7F9"),
             dark ? QColor("#242B33") : QColor("#FFFFFF"),
             dark ? QColor("#2E3640") : QColor("#FFFFFF"),

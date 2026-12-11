@@ -8,6 +8,7 @@
 #include "ui/LessonListDelegate.h"
 #include "application/StarRating.h"
 #include "ui/Theme.h"
+#include "ui/TypewriterText.h"
 
 #include <QEvent>
 #include <QFont>
@@ -170,11 +171,11 @@ bool TeachingView::isCompletionPageVisible() const {
 }
 
 QString TeachingView::screenInstructionText() const {
-    return screenInstructionLabel_->text();
+    return screenInstructionLabel_->fullText();
 }
 
 QString TeachingView::fingerGuidanceText() const {
-    return fingerGuidanceLabel_->text();
+    return fingerGuidanceLabel_->fullText();
 }
 
 void TeachingView::buildCoursePage() {
@@ -183,10 +184,12 @@ void TeachingView::buildCoursePage() {
 
     auto *topBar = new QHBoxLayout();
     topBar->setSpacing(theme::metrics::headerSpacing);
-    auto *backButton = new QPushButton(QStringLiteral("Back"), coursePage_);
+    auto *courseBack = new typewriter::TypewriterButton(QStringLiteral("Back"), coursePage_);
+    auto *backButton = courseBack;
     backButton->setObjectName(QStringLiteral("teachingBackButton"));
     backButton->setAccessibleName(QStringLiteral("Back to modes from Lessons"));
-    auto *heading = new QLabel(QStringLiteral("Lessons"), coursePage_);
+    auto *courseHeading = new typewriter::TypewriterLabel(QStringLiteral("Lessons"), coursePage_);
+    auto *heading = courseHeading;
     theme::setTextRole(heading, theme::TextRole::Heading);
     topBar->addWidget(backButton);
     topBar->addWidget(heading);
@@ -204,13 +207,13 @@ void TeachingView::buildCoursePage() {
     courseDetailsLabel_ = new QLabel(coursePage_);
     courseDetailsLabel_->setWordWrap(true);
     courseDetailsLabel_->setStyleSheet(theme::cardStyleSheet(QStringLiteral("QLabel")));
-    startButton_ = new QPushButton(QStringLiteral("Start lesson"), coursePage_);
+    startButton_ = new typewriter::TypewriterButton(QStringLiteral("Start lesson"), coursePage_);
     startButton_->setObjectName(QStringLiteral("lessonStartButton"));
     startButton_->setDefault(true);
     theme::setPrimary(startButton_);
 
     layout->addLayout(topBar);
-    auto *courseIntro = new QLabel(
+    auto *courseIntro = new typewriter::TypewriterLabel(
         QStringLiteral("Lessons unlock in order. You can repeat completed lessons whenever you like."), coursePage_);
     courseIntro->setWordWrap(true);
     layout->addWidget(courseIntro);
@@ -222,6 +225,7 @@ void TeachingView::buildCoursePage() {
     QWidget::setTabOrder(lessonList_, startButton_);
 
     connect(backButton, &QPushButton::clicked, this, &TeachingView::backRequested);
+    typewriter::animateOnShow(coursePage_, {{courseBack, courseHeading}, {courseIntro}, {typewriter::typed(startButton_)}});
 }
 
 void TeachingView::buildLessonPage() {
@@ -230,7 +234,8 @@ void TeachingView::buildLessonPage() {
 
     auto *topBar = new QHBoxLayout();
     topBar->setSpacing(theme::metrics::headerSpacing);
-    auto *backButton = new QPushButton(QStringLiteral("Back"), lessonPage_);
+    auto *lessonBack = new typewriter::TypewriterButton(QStringLiteral("Back"), lessonPage_);
+    auto *backButton = lessonBack;
     backButton->setObjectName(QStringLiteral("backToCourseListButton"));
     backButton->setAccessibleName(QStringLiteral("Back to lessons"));
     lessonTitleLabel_ = new QLabel(lessonPage_);
@@ -260,11 +265,11 @@ void TeachingView::buildLessonPage() {
     lessonProgressLine_->setStyleSheet(theme::progressLineStyleSheet());
     lessonProgressLine_->setAccessibleName(QStringLiteral("Overall lesson progress"));
 
-    lessonGuidanceLabel_ = new QLabel(lessonPage_);
+    lessonGuidanceLabel_ = new typewriter::TypewriterLabel(QString(), lessonPage_);
     lessonGuidanceLabel_->setWordWrap(true);
-    fingerGuidanceLabel_ = new QLabel(lessonPage_);
+    fingerGuidanceLabel_ = new typewriter::TypewriterLabel(QString(), lessonPage_);
     fingerGuidanceLabel_->setWordWrap(true);
-    screenInstructionLabel_ = new QLabel(lessonPage_);
+    screenInstructionLabel_ = new typewriter::TypewriterLabel(QString(), lessonPage_);
     screenInstructionLabel_->setWordWrap(true);
 
     screenContentStack_ = new QStackedWidget(lessonPage_);
@@ -317,11 +322,11 @@ void TeachingView::buildLessonPage() {
     screenFeedbackLabel_->setStyleSheet(theme::cardStyleSheet(QStringLiteral("QLabel"), 10, 12));
 
     auto *actions = new QHBoxLayout();
-    pauseButton_ = new QPushButton(QStringLiteral("Pause"), lessonPage_);
+    pauseButton_ = new typewriter::TypewriterButton(QStringLiteral("Pause"), lessonPage_);
     pauseButton_->setObjectName(QStringLiteral("lessonPauseButton"));
-    restartButton_ = new QPushButton(QStringLiteral("Restart screen"), lessonPage_);
+    restartButton_ = new typewriter::TypewriterButton(QStringLiteral("Restart screen"), lessonPage_);
     restartButton_->setObjectName(QStringLiteral("lessonRestartButton"));
-    continueButton_ = new QPushButton(QStringLiteral("Continue"), lessonPage_);
+    continueButton_ = new typewriter::TypewriterButton(QStringLiteral("Continue"), lessonPage_);
     continueButton_->setObjectName(QStringLiteral("lessonContinueButton"));
     continueButton_->setDefault(true);
     theme::setPrimary(continueButton_);
@@ -370,6 +375,9 @@ void TeachingView::buildLessonPage() {
     QWidget::setTabOrder(restartButton_, continueButton_);
 
     connect(backButton, &QPushButton::clicked, this, &TeachingView::requestReturnToCourseList);
+    typewriter::animateOnShow(lessonPage_, {{lessonBack},
+                                                 {typewriter::typed(pauseButton_), typewriter::typed(restartButton_),
+                                                  typewriter::typed(continueButton_)}});
     connect(lessonList_, &QListWidget::itemActivated, this,
             [this](QListWidgetItem *) { startSelectedLesson(); });
     lessonList_->installEventFilter(this);
@@ -417,13 +425,13 @@ void TeachingView::buildCompletionPage() {
     actionsHost->setMaximumWidth(360);
     auto *actions = new QVBoxLayout(actionsHost);
     actions->setContentsMargins(0, 0, 0, 0);
-    nextLessonButton_ = new QPushButton(QStringLiteral("Next lesson"), completionPage_);
+    nextLessonButton_ = new typewriter::TypewriterButton(QStringLiteral("Next lesson"), completionPage_);
     nextLessonButton_->setObjectName(QStringLiteral("nextLessonButton"));
     nextLessonButton_->setAccessibleName(QStringLiteral("Start the next lesson"));
     theme::setPrimary(nextLessonButton_);
-    auto *repeatButton = new QPushButton(QStringLiteral("Repeat lesson"), completionPage_);
+    auto *repeatButton = new typewriter::TypewriterButton(QStringLiteral("Repeat lesson"), completionPage_);
     repeatButton->setObjectName(QStringLiteral("repeatLessonButton"));
-    auto *returnButton = new QPushButton(QStringLiteral("Return to lessons"), completionPage_);
+    auto *returnButton = new typewriter::TypewriterButton(QStringLiteral("Return to lessons"), completionPage_);
     returnButton->setObjectName(QStringLiteral("returnToLessonsButton"));
     repeatButton->setAccessibleName(QStringLiteral("Repeat this lesson"));
     returnButton->setAccessibleName(QStringLiteral("Return to the lesson list"));
@@ -439,6 +447,7 @@ void TeachingView::buildCompletionPage() {
 
     QWidget::setTabOrder(nextLessonButton_, repeatButton);
     QWidget::setTabOrder(repeatButton, returnButton);
+    typewriter::animateOnShow(completionPage_, {{typewriter::typed(nextLessonButton_), repeatButton, returnButton}});
 
     connect(nextLessonButton_, &QPushButton::clicked, this, [this]() {
         returnToCourseList();  // selects the next lesson
@@ -743,17 +752,25 @@ void TeachingView::renderCurrentScreen() {
             .arg(runner_.currentScreenIndex() + 1)
             .arg(lesson->screens.size())
             .arg(screenKindLabel(screen->kind)));
-    lessonGuidanceLabel_->setText(QString::fromStdString(lesson->instruction));
     // The lesson's overview is read once, on its first screen; after that the side column holds only
-    // what the current screen asks for.
+    // what the current screen asks for. Every instruction types itself out when its screen appears.
     const bool firstScreen = runner_.currentScreenIndex() == 0;
+    if (firstScreen) {
+        lessonGuidanceLabel_->typeOut(QString::fromStdString(lesson->instruction));
+    } else {
+        lessonGuidanceLabel_->setFullText(QString::fromStdString(lesson->instruction));  // hidden: nothing to watch
+    }
     lessonGuidanceLabel_->setVisible(firstScreen);
     fingerGuidanceLabel_->setVisible(firstScreen);
     keyboardWidget_->setLessonKeys(lesson->targetKeys);
-    fingerGuidanceLabel_->setText(
-        QStringLiteral("Hand and finger guidance: %1")
-            .arg(QString::fromStdString(lesson->fingerGuidance)));
-    screenInstructionLabel_->setText(QString::fromStdString(screen->instruction));
+    const QString fingerGuidance = QStringLiteral("Hand and finger guidance: %1")
+                                       .arg(QString::fromStdString(lesson->fingerGuidance));
+    if (firstScreen) {
+        fingerGuidanceLabel_->typeOut(fingerGuidance);
+    } else {
+        fingerGuidanceLabel_->setFullText(fingerGuidance);
+    }
+    screenInstructionLabel_->typeOut(QString::fromStdString(screen->instruction));
     updateProgressIndicators();
     setFeedback(QString());
 

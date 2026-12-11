@@ -80,7 +80,11 @@ void LessonListDelegate::paint(QPainter *painter, const QStyleOptionViewItem &op
     if (state == Complete) {
         painter->setBrush(selected ? textColor : tokens.target);
         painter->drawEllipse(glyphRect);
-        painter->setPen(QPen(selected ? pal.color(QPalette::Highlight) : Qt::white, 2.2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        // The tick is green on an unselected row (the one colour the monochrome look keeps: "done" reads at a glance); the
+        // disc behind it is unchanged. A selected row uses the highlight colours, where green would clash. The green is
+        // dark on the light disc of a dark theme and light on the dark disc of a light theme, so it always shows.
+        const QColor tick = tokens.dark ? QColor("#0A6B31") : QColor("#7CF0A8");
+        painter->setPen(QPen(selected ? pal.color(QPalette::Highlight) : tick, 2.4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
         QPolygonF check;
         check << QPointF(glyphRect.left() + glyph * 0.27, glyphRect.top() + glyph * 0.52)
               << QPointF(glyphRect.left() + glyph * 0.44, glyphRect.top() + glyph * 0.68)

@@ -1,25 +1,51 @@
 #pragma once
 
 #include "application/KeyboardLayout.h"
+#include "ui/Theme.h"
 
 #include <QColor>
 #include <QPointF>
 #include <QPolygonF>
 
+#include <array>
 #include <cmath>
 
 namespace typing::ui {
 
-/// One colour per finger zone, shared by the on-screen keyboard and the hands diagram so they always agree.
-inline QColor fingerColor(application::Finger finger) {
-    switch (finger) {
-        case application::Finger::Pinky: return QColor("#B07AA1");
-        case application::Finger::Ring: return QColor("#4E79A7");
-        case application::Finger::Middle: return QColor("#59A14F");
-        case application::Finger::Index: return QColor("#EDC948");
-        case application::Finger::Thumb: return QColor("#9C755F");
+/// The colour a scheme gives a finger when the learner has not chosen one: a ramp of greys in Monochrome, the original
+/// hues in Color.
+inline QColor defaultFingerColor(theme::ColorScheme scheme, application::Finger finger) {
+    if (scheme == theme::ColorScheme::Monochrome) {
+        switch (finger) {
+            case application::Finger::Pinky: return QColor("#6A6A6A");
+            case application::Finger::Ring: return QColor("#858585");
+            case application::Finger::Middle: return QColor("#A0A0A0");
+            case application::Finger::Index: return QColor("#BBBBBB");
+            case application::Finger::Thumb: return QColor("#D6D6D6");
+        }
+    } else {
+        switch (finger) {
+            case application::Finger::Pinky: return QColor("#B07AA1");
+            case application::Finger::Ring: return QColor("#4E79A7");
+            case application::Finger::Middle: return QColor("#59A14F");
+            case application::Finger::Index: return QColor("#EDC948");
+            case application::Finger::Thumb: return QColor("#9C755F");
+        }
     }
     return Qt::transparent;
+}
+
+/// The accents the learner chose, by finger in the order pinky, ring, middle, index, thumb. An invalid QColor means
+/// "use the scheme's colour". Set by MainWindow from the saved settings.
+inline std::array<QColor, 5>& customFingerAccents() {
+    static std::array<QColor, 5> accents;
+    return accents;
+}
+
+/// One colour per finger zone, shared by the on-screen keyboard and the hands diagram so they always agree.
+inline QColor fingerColor(application::Finger finger) {
+    const QColor& custom = customFingerAccents()[static_cast<std::size_t>(finger)];
+    return custom.isValid() ? custom : defaultFingerColor(theme::activeScheme(), finger);
 }
 
 inline const char *fingerWord(application::Finger finger) {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "application/KeyboardLayout.h"
+#include "ui/TypewriterText.h"
 
 #include <QString>
 #include <QWidget>
@@ -91,10 +92,10 @@ private:
     QString keyLabel_;
     bool needsShift_ = false;
     MascotWidget *mascot_ = nullptr;
-    QLabel *lead_ = nullptr;      ///< "Use your right index finger to:"
-    QLabel *headline_ = nullptr;  ///< "Type the J key"
-    QLabel *body_ = nullptr;      ///< the sentence from the lesson
-    QLabel *status_ = nullptr;    ///< "Press the key" / "Found it"
+    typewriter::TypewriterLabel *lead_ = nullptr;      ///< "Use your right index finger to:"
+    typewriter::TypewriterLabel *headline_ = nullptr;  ///< "Type the J key"
+    typewriter::TypewriterLabel *body_ = nullptr;      ///< the sentence from the lesson
+    typewriter::TypewriterLabel *status_ = nullptr;    ///< "Press the key" / "Found it"
     QFrame *bubble_ = nullptr;
     QVBoxLayout *layout_ = nullptr;
     QHBoxLayout *top_ = nullptr;
@@ -158,7 +159,7 @@ public:
     [[nodiscard]] QLabel *promptLabel() const noexcept { return prompt_; }
 
 private:
-    QLabel *prompt_ = nullptr;
+    typewriter::TypewriterLabel *prompt_ = nullptr;
     QPlainTextEdit *edit_ = nullptr;
     QProgressBar *bar_ = nullptr;
     QLabel *count_ = nullptr;

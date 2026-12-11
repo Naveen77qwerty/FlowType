@@ -1,6 +1,7 @@
 #include "ui/SplashView.h"
 
 #include "ui/Theme.h"
+#include "ui/TypewriterText.h"
 
 #include <QByteArray>
 #include <QLabel>
@@ -42,7 +43,7 @@ class SplashLogoWidget final : public QWidget {
 public:
     explicit SplashLogoWidget(QWidget *parent = nullptr) : QWidget(parent) {
         setFixedSize(192, 80);
-        setAccessibleName(QStringLiteral("FlowType keyboard logo"));
+        setAccessibleName(QStringLiteral("FlowType_ keyboard logo"));
     }
 
     void setPressedKey(int key) {
@@ -86,12 +87,14 @@ private:
 
 SplashView::SplashView(QWidget *parent) : QWidget(parent) {
     setObjectName(QStringLiteral("splashView"));
-    setAccessibleName(QStringLiteral("FlowType is loading"));
+    setAccessibleName(QStringLiteral("FlowType_ is loading"));
 
-    auto *title = new QLabel(QStringLiteral("FlowType"), this);
-    title->setObjectName(QStringLiteral("splashTitle"));
-    theme::setTextRole(title, theme::TextRole::Title);
-    title->setAlignment(Qt::AlignCenter);
+    title_ = new typewriter::TypewriterLabel(QStringLiteral("FlowType_"), this);
+    title_->setObjectName(QStringLiteral("splashTitle"));
+    theme::setTextRole(title_, theme::TextRole::Title);
+    title_->setAlignment(Qt::AlignCenter);
+    nameSequence_ = new typewriter::Sequence(this, 1);
+    nameSequence_->addGroup({title_});
 
     logo_ = new SplashLogoWidget(this);
     logo_->setObjectName(QStringLiteral("splashLogo"));
@@ -111,7 +114,7 @@ SplashView::SplashView(QWidget *parent) : QWidget(parent) {
     auto *layout = new QVBoxLayout(this);
     layout->setSpacing(theme::metrics::spacing * 2);
     layout->addStretch(1);
-    layout->addWidget(title);
+    layout->addWidget(title_);
     layout->addWidget(logo_, 0, Qt::AlignHCenter);
     layout->addWidget(bar_, 0, Qt::AlignHCenter);
     layout->addWidget(caption);
@@ -121,7 +124,10 @@ SplashView::SplashView(QWidget *parent) : QWidget(parent) {
     connect(letterTimer_, &QTimer::timeout, this, &SplashView::lightNextKey);
     doneTimer_ = new QTimer(this);
     doneTimer_->setSingleShot(true);
-    connect(doneTimer_, &QTimer::timeout, this, &SplashView::finished);
+    connect(doneTimer_, &QTimer::timeout, this, [this]() {
+        nameSequence_->finish();  // the whole name is there when loading ends, however short the load was
+        emit finished();
+    });
     barAnimation_ = new QVariantAnimation(this);
     barAnimation_->setStartValue(0);
     barAnimation_->setEndValue(100);
@@ -136,6 +142,9 @@ void SplashView::start(int durationMs) {
     lastKey_ = -1;
     logo_->setPressedKey(-1);
     bar_->setValue(0);
+    // The name is typed over the first part of the load, so it is complete a moment before the screen goes.
+    nameSequence_->setInterval(static_cast<int>(durationMs * 0.7 / std::max(1, title_->typedLength())));
+    nameSequence_->start();
     // Eight key clicks plus a short rest before the page changes.
     letterTimer_->start(std::max(1, durationMs / (kLetterCount + 1)));
     barAnimation_->stop();

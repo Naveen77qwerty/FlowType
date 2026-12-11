@@ -46,6 +46,7 @@ private:
     typing::ui::SettingsView *settingsView_ = nullptr;
     std::shared_ptr<typing::application::ProgressService> progressService_;
     QString defaultFontFamily_;
+    QPalette standardPalette_;  // the system palette, before any look was applied
     QLabel *homeStatusLabel_ = nullptr;
     typing::ui::SplashView *splashView_ = nullptr;
 };

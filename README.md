@@ -1,6 +1,6 @@
-# FlowType
+# FlowType_
 
-FlowType is a windowed typing tutor built with C++20, Qt 6 Widgets, and CMake. It provides live typing practice, a guided keyboard course, local progress, and offline drills based on keys that need more practice.
+FlowType_ is a windowed typing tutor built with C++20, Qt 6 Widgets, and CMake. It provides live typing practice, a guided keyboard course, local progress, and offline drills based on keys that need more practice.
 
 ## Current status
 
@@ -39,7 +39,7 @@ QT_QPA_PLATFORM=wayland ./build/cpp/FlowType
 
 For an X11 or XWayland launch, use `QT_QPA_PLATFORM=xcb` instead.
 
-From the home screen, **Alt+P**, **Alt+T**, and **Alt+S** open Practice, Teaching, and Accessibility & Settings. Press **Escape** to go back. Settings include text size, character feedback, and optional error sounds. Sound is off by default.
+From the home screen, **Alt+P**, **Alt+T**, and **Alt+S** open Practice, Teaching, and Accessibility & Settings. Press **Escape** to go back. Settings include text size, font (including your own font files), color scheme (monochrome by default), keyboard accents per finger, character feedback, and optional error sounds. Sound is off by default.
 
 ## Run the checks
 

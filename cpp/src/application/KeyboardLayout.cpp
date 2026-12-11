@@ -19,6 +19,7 @@ struct KeySpec {
 };
 
 constexpr std::array specs{
+    KeySpec{'`','~',Hand::Left,Finger::Pinky,0,0.0,1,"grave","`"},
     KeySpec{'1','!',Hand::Left,Finger::Pinky,0,0.035,1,"1","1"},
     KeySpec{'2','@',Hand::Left,Finger::Ring,0,0.105,1,"2","2"},
     KeySpec{'3','#',Hand::Left,Finger::Middle,0,0.175,1,"3","3"},
@@ -43,6 +44,7 @@ constexpr std::array specs{
     KeySpec{'p','P',Hand::Right,Finger::Pinky,1,0.735,1,"p","P"},
     KeySpec{'[','{',Hand::Right,Finger::Pinky,1,0.805,1,"bracket-left","["},
     KeySpec{']','}',Hand::Right,Finger::Pinky,1,0.875,1,"bracket-right","]"},
+    KeySpec{'\\','|',Hand::Right,Finger::Pinky,1,0.945,1,"backslash","\\"},
     KeySpec{'a','A',Hand::Left,Finger::Pinky,2,0.14,1,"a","A"},
     KeySpec{'s','S',Hand::Left,Finger::Ring,2,0.21,1,"s","S"},
     KeySpec{'d','D',Hand::Left,Finger::Middle,2,0.28,1,"d","D"},

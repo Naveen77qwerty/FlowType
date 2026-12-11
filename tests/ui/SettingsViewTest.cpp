@@ -4,6 +4,7 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QColor>
 #include <QComboBox>
 #include <QDir>
 #include <QDirIterator>
@@ -135,6 +136,52 @@ int main(int argc, char *argv[]) {
     assert(service->profile().preferences().fontFamily == picked.toStdString());
     assert(JsonProgressRepository(directory.filePath(QStringLiteral("profile.json")).toStdString())
                .load().profile.preferences().fontFamily == picked.toStdString());
+
+    // Appearance: monochrome is the default scheme, and each finger shows the accent it currently has.
+    auto *schemeCombo = view.findChild<QComboBox *>(QStringLiteral("colorSchemeCombo"));
+    auto *resetAccents = view.findChild<QPushButton *>(QStringLiteral("resetAccentsButton"));
+    assert(schemeCombo != nullptr && resetAccents != nullptr);
+    assert(schemeCombo->currentData().toString() == QStringLiteral("monochrome"));
+    std::vector<QPushButton *> accentButtons;
+    for (int i = 0; i < 5; ++i) {
+        auto *accentButton = view.findChild<QPushButton *>(QStringLiteral("fingerAccentButton%1").arg(i));
+        assert(accentButton != nullptr);
+        accentButtons.push_back(accentButton);
+    }
+    assert(accentButtons[0]->text() == QStringLiteral("Pinky: #6a6a6a"));  // the monochrome ramp
+    assert(accentButtons[3]->text() == QStringLiteral("Index: #bbbbbb"));
+
+    // Switching scheme shows that scheme's own finger colours, and counts as an unsaved change.
+    schemeCombo->setCurrentIndex(schemeCombo->findData(QStringLiteral("color")));
+    assert(accentButtons[0]->text() == QStringLiteral("Pinky: #b07aa1"));
+    assert(accentButtons[3]->text() == QStringLiteral("Index: #edc948"));
+    answerNextDialog(QMessageBox::Discard);
+    view.requestBack();
+    assert(schemeCombo->currentData().toString() == QStringLiteral("monochrome"));  // discarded
+    assert(service->profile().preferences().colorScheme == "monochrome");
+
+    // A chosen accent replaces the scheme's colour for that finger only; Save keeps scheme and accent.
+    view.setFingerAccent(typing::application::Finger::Index, QColor("#123456"));
+    assert(accentButtons[3]->text() == QStringLiteral("Index: #123456"));
+    assert(accentButtons[0]->text() == QStringLiteral("Pinky: #6a6a6a"));
+    schemeCombo->setCurrentIndex(schemeCombo->findData(QStringLiteral("color")));
+    assert(accentButtons[3]->text() == QStringLiteral("Index: #123456"));  // a chosen accent survives a scheme switch
+    save->click();
+    assert(service->profile().preferences().colorScheme == "color");
+    assert(service->profile().preferences().fingerAccents[3] == "#123456");
+    assert(service->profile().preferences().fingerAccents[0].empty());
+    const auto savedLook = JsonProgressRepository(directory.filePath(QStringLiteral("profile.json")).toStdString()).load();
+    assert(savedLook.profile.preferences().colorScheme == "color");
+    assert(savedLook.profile.preferences().fingerAccents[3] == "#123456");
+
+    // Reset puts every finger back on the scheme's colour (an unsaved change until saved).
+    resetAccents->click();
+    assert(accentButtons[3]->text() == QStringLiteral("Index: #edc948"));
+    save->click();
+    assert(service->profile().preferences().fingerAccents[3].empty());
+    schemeCombo->setCurrentIndex(schemeCombo->findData(QStringLiteral("monochrome")));
+    save->click();
+    assert(service->profile().preferences().colorScheme == "monochrome");
 
     // A file that is not a font is refused and nothing changes.
     assert(!view.addFontFile(directory.filePath(QStringLiteral("missing.ttf"))));

@@ -99,12 +99,12 @@ struct Cap {
 
 const std::vector<std::vector<Cap>> &boardRows() {
     static const std::vector<std::vector<Cap>> rows = {
-        {{"`", 1, ""}, {"1", 1, "1"}, {"2", 1, "2"}, {"3", 1, "3"}, {"4", 1, "4"}, {"5", 1, "5"}, {"6", 1, "6"},
+        {{"`", 1, "grave"}, {"1", 1, "1"}, {"2", 1, "2"}, {"3", 1, "3"}, {"4", 1, "4"}, {"5", 1, "5"}, {"6", 1, "6"},
          {"7", 1, "7"}, {"8", 1, "8"}, {"9", 1, "9"}, {"0", 1, "0"}, {"-", 1, "minus"}, {"=", 1, "equals"},
          {"Backspace", 2, ""}},
         {{"Tab", 1.5, "tab"}, {"Q", 1, "q"}, {"W", 1, "w"}, {"E", 1, "e"}, {"R", 1, "r"}, {"T", 1, "t"},
          {"Y", 1, "y"}, {"U", 1, "u"}, {"I", 1, "i"}, {"O", 1, "o"}, {"P", 1, "p"}, {"[", 1, "bracket-left"},
-         {"]", 1, "bracket-right"}, {"\\", 1.5, ""}},
+         {"]", 1, "bracket-right"}, {"\\", 1.5, "backslash"}},
         {{"Caps", 1.75, ""}, {"A", 1, "a"}, {"S", 1, "s"}, {"D", 1, "d"}, {"F", 1, "f"}, {"G", 1, "g"},
          {"H", 1, "h"}, {"J", 1, "j"}, {"K", 1, "k"}, {"L", 1, "l"}, {";", 1, "semicolon"}, {"'", 1, "quote"},
          {"Enter", 2.25, "enter"}},
@@ -249,8 +249,7 @@ void KeyboardWidget::paintEvent(QPaintEvent *) {
                 drawFitted(QString::fromUcs4(&info->base, 1), lower, 0.34, Qt::AlignCenter);
             } else {
                 const bool word = QString::fromLatin1(cap.label).size() > 1;
-                drawFitted(QString::fromLatin1(cap.label), rect, word ? 0.27 : 0.40,
-                           word && (id == "tab" || isShift || id == "enter") ? (Qt::AlignLeft | Qt::AlignBottom) : Qt::AlignCenter);
+                drawFitted(QString::fromLatin1(cap.label), rect, word ? 0.27 : 0.40, Qt::AlignCenter);
             }
 
             // The raised bars on F and J that guide the index fingers.

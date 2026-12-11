@@ -20,6 +20,11 @@ struct ProfilePreferences {
     int textScalePercent = 100;
     /// Empty means the system default font.
     std::string fontFamily;
+    /// "monochrome" (the default) or "color". Anything else is treated as monochrome when loaded.
+    std::string colorScheme = "monochrome";
+    /// Keyboard accent per finger as "#rrggbb", in the order pinky, ring, middle, index, thumb; "" keeps the colour
+    /// the scheme gives that finger. Always five entries.
+    std::vector<std::string> fingerAccents = std::vector<std::string>(5);
     /// Font files the learner added (.ttf, .otf, .ttc); loaded again on every start.
     std::vector<std::string> customFontFiles;
     bool showCharacterFeedback = true;
