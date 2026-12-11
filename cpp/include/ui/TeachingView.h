@@ -46,6 +46,7 @@ public:
 
 public slots:
     void startSelectedLesson();
+    void requestReturnToCourseList();
     void returnToCourseList();
     void restartCurrentScreen();
     void togglePause();

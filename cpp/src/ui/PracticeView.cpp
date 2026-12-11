@@ -15,7 +15,10 @@
 #include <QResizeEvent>
 #include <QProgressBar>
 #include <QFrame>
+#include <QMessageBox>
+#include <QSignalBlocker>
 #include <QTimer>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -91,6 +94,13 @@ PracticeView::PracticeView(
     difficultyCombo_->addItem(QStringLiteral("Hard"), static_cast<int>(domain::PracticeDifficulty::Hard));
     filterBar->addWidget(difficultyCombo_);
 
+    adaptiveToggleButton_ = new QToolButton(this);
+    adaptiveToggleButton_->setText(QStringLiteral("Personalized practice"));
+    adaptiveToggleButton_->setAccessibleName(QStringLiteral("Show or hide personalized practice options"));
+    adaptiveToggleButton_->setCheckable(true);
+    adaptiveToggleButton_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    adaptiveToggleButton_->setArrowType(Qt::RightArrow);
+
     filterBar->addStretch();
 
     restartButton_ = new QPushButton(QStringLiteral("Restart"), this);
@@ -99,9 +109,13 @@ PracticeView::PracticeView(
     filterBar->addWidget(newPromptButton_);
 
     promptMetaLabel_ = new QLabel(this);
+    auto *promptInfoBar = new QHBoxLayout();
+    promptInfoBar->addWidget(promptMetaLabel_, 1);
+    promptInfoBar->addWidget(adaptiveToggleButton_);
 
     adaptiveDrillBox_ = new QGroupBox(QStringLiteral("Personalized practice"), this);
     adaptiveDrillBox_->setStyleSheet(theme::compactGroupBoxStyleSheet());
+    adaptiveDrillBox_->setVisible(false);
     auto *adaptiveLayout = new QHBoxLayout(adaptiveDrillBox_);
     adaptiveDrillLabel_ = new QLabel(
         QStringLiteral("Use saved typing results to find a short focused drill."), adaptiveDrillBox_);
@@ -194,7 +208,7 @@ PracticeView::PracticeView(
     rootLayout->addLayout(topBar);
     rootLayout->addWidget(progressLine);
     rootLayout->addLayout(filterBar);
-    rootLayout->addWidget(promptMetaLabel_);
+    rootLayout->addLayout(promptInfoBar);
     rootLayout->addWidget(adaptiveDrillBox_);
     rootLayout->addLayout(metricsBar);
     rootLayout->addWidget(typingWidget_, 1);
@@ -203,10 +217,7 @@ PracticeView::PracticeView(
     rootLayout->addWidget(summaryBox_);
     rootLayout->addLayout(historyBar);
 
-    connect(backButton_, &QPushButton::clicked, this, [this]() {
-        metricsTimer_->stop();
-        emit backRequested();
-    });
+    connect(backButton_, &QPushButton::clicked, this, &PracticeView::requestBack);
     connect(newPromptButton_, &QPushButton::clicked, this, &PracticeView::loadNextPrompt);
     connect(adaptiveRecommendButton_, &QPushButton::clicked,
             this, &PracticeView::recommendAdaptiveDrill);
@@ -218,8 +229,12 @@ PracticeView::PracticeView(
     connect(summaryRetryButton_, &QPushButton::clicked, this, &PracticeView::restartPrompt);
     connect(summaryNewPromptButton_, &QPushButton::clicked, this, &PracticeView::loadNextPrompt);
     connect(clearHistoryButton_, &QPushButton::clicked, this, &PracticeView::onClearHistoryClicked);
-    connect(categoryCombo_, &QComboBox::currentIndexChanged, this, &PracticeView::loadNextPrompt);
-    connect(difficultyCombo_, &QComboBox::currentIndexChanged, this, &PracticeView::loadNextPrompt);
+    connect(categoryCombo_, &QComboBox::currentIndexChanged, this, &PracticeView::onCategoryChanged);
+    connect(difficultyCombo_, &QComboBox::currentIndexChanged, this, &PracticeView::onDifficultyChanged);
+    connect(adaptiveToggleButton_, &QToolButton::toggled, this, [this](bool expanded) {
+        adaptiveDrillBox_->setVisible(expanded);
+        adaptiveToggleButton_->setArrowType(expanded ? Qt::DownArrow : Qt::RightArrow);
+    });
 
     connect(typingWidget_, &LiveTypingWidget::attemptUpdated, this, &PracticeView::onAttemptUpdated);
     connect(typingWidget_, &LiveTypingWidget::attemptUpdated, this, [this, progressLine]() {
@@ -250,7 +265,8 @@ PracticeView::PracticeView(
     QWidget::setTabOrder(categoryCombo_, difficultyCombo_);
     QWidget::setTabOrder(difficultyCombo_, restartButton_);
     QWidget::setTabOrder(restartButton_, newPromptButton_);
-    QWidget::setTabOrder(newPromptButton_, adaptiveRecommendButton_);
+    QWidget::setTabOrder(newPromptButton_, adaptiveToggleButton_);
+    QWidget::setTabOrder(adaptiveToggleButton_, adaptiveRecommendButton_);
     QWidget::setTabOrder(adaptiveRecommendButton_, adaptiveStartButton_);
     QWidget::setTabOrder(adaptiveStartButton_, adaptiveDismissButton_);
     QWidget::setTabOrder(adaptiveDismissButton_, typingWidget_);
@@ -260,6 +276,14 @@ PracticeView::PracticeView(
 
     refreshHistorySummary();
     loadNextPrompt();
+}
+
+void PracticeView::requestBack() {
+    if (!confirmDiscardCurrentAttempt(QStringLiteral("leave practice"))) {
+        return;
+    }
+    metricsTimer_->stop();
+    emit backRequested();
 }
 
 void PracticeView::focusTypingArea() {
@@ -303,6 +327,13 @@ bool PracticeView::isAdaptiveDrillVisible() const {
 }
 
 void PracticeView::loadNextPrompt() {
+    if (!confirmDiscardCurrentAttempt(QStringLiteral("start a new prompt"))) {
+        return;
+    }
+    loadPrompt();
+}
+
+void PracticeView::loadPrompt() {
     metricsTimer_->stop();
     pendingAdaptiveDrill_.reset();
     adaptiveStartButton_->setVisible(false);
@@ -338,6 +369,39 @@ void PracticeView::loadNextPrompt() {
             .arg(QString::fromStdString(prompt->category), difficultyLabel(prompt->difficulty)));
     typingWidget_->setPrompt(QString::fromStdString(prompt->text));
     typingWidget_->setFocus(Qt::OtherFocusReason);
+}
+
+void PracticeView::onCategoryChanged(int index) {
+    if (!confirmDiscardCurrentAttempt(QStringLiteral("change the category"))) {
+        const QSignalBlocker blocker(categoryCombo_);
+        categoryCombo_->setCurrentIndex(previousCategoryIndex_);
+        return;
+    }
+    previousCategoryIndex_ = index;
+    loadPrompt();
+}
+
+void PracticeView::onDifficultyChanged(int index) {
+    if (!confirmDiscardCurrentAttempt(QStringLiteral("change the difficulty"))) {
+        const QSignalBlocker blocker(difficultyCombo_);
+        difficultyCombo_->setCurrentIndex(previousDifficultyIndex_);
+        return;
+    }
+    previousDifficultyIndex_ = index;
+    loadPrompt();
+}
+
+bool PracticeView::confirmDiscardCurrentAttempt(const QString &action) {
+    const auto &attempt = typingWidget_->attempt();
+    if (!attempt || attempt->state() == domain::AttemptState::NotStarted || attempt->isComplete()) {
+        return true;
+    }
+    return QMessageBox::question(
+               this, QStringLiteral("Discard this attempt?"),
+               QStringLiteral("If you %1, your current typing progress will be lost and won't be saved.")
+                   .arg(action),
+               QMessageBox::Discard | QMessageBox::Cancel,
+               QMessageBox::Cancel) == QMessageBox::Discard;
 }
 
 void PracticeView::recommendAdaptiveDrill() {
@@ -491,6 +555,13 @@ void PracticeView::refreshLiveMetrics() {
 
 void PracticeView::onClearHistoryClicked() {
     if (!progressService_) {
+        return;
+    }
+    const auto answer = QMessageBox::question(
+        this, QStringLiteral("Clear practice history?"),
+        QStringLiteral("This will permanently remove all saved practice attempts."),
+        QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel);
+    if (answer != QMessageBox::Yes) {
         return;
     }
     const auto clearRes = progressService_->clearHistory();

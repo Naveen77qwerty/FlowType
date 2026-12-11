@@ -138,20 +138,20 @@ MainWindow::MainWindow(
     teachingBox->setFrameShape(QFrame::StyledPanel);
     teachingBox->setStyleSheet(typing::ui::theme::cardStyleSheet(QStringLiteral("QFrame#homeTeachingCard"), 12));
     auto *teachingLayout = new QVBoxLayout(teachingBox);
-    auto *teachingTitle = new QLabel(QStringLiteral("Teaching"), teachingBox);
+    auto *teachingTitle = new QLabel(QStringLiteral("Lessons"), teachingBox);
     typing::ui::theme::setTextRole(teachingTitle, typing::ui::theme::TextRole::Subheading);
     teachingLayout->addWidget(teachingTitle);
     auto *teachingDescription = new QLabel(
-        QStringLiteral("Short lessons with hand placement guidance and focused typing practice."), teachingBox);
+        QStringLiteral("Build typing skills through short guided lessons and focused practice."), teachingBox);
     teachingDescription->setWordWrap(true);
     teachingLayout->addWidget(teachingDescription);
     auto *teachingShortcut = new QLabel(QStringLiteral("Press T to select, Enter to open"), teachingBox);
     teachingShortcut->setWordWrap(true);
     teachingLayout->addWidget(teachingShortcut);
-    auto *teachingButton = new QPushButton(QStringLiteral("Start Teaching"), teachingBox);
+    auto *teachingButton = new QPushButton(QStringLiteral("Start Lessons"), teachingBox);
     teachingButton->setMinimumHeight(44);
     teachingButton->setObjectName(QStringLiteral("homeTeachingButton"));
-    teachingButton->setAccessibleName(QStringLiteral("Start Teaching. Press T to select it, then Enter"));
+    teachingButton->setAccessibleName(QStringLiteral("Start lessons. Press T to select it, then Enter"));
     teachingLayout->addWidget(teachingButton);
     teachingLayout->addStretch();
 
@@ -368,14 +368,13 @@ void MainWindow::applyPreferences() {
 void MainWindow::navigateBack() {
     QWidget *current = stack_->currentWidget();
     if (current == practiceView_) {
-        stack_->setCurrentWidget(homePage_);
-        findChild<QPushButton *>(QStringLiteral("homePracticeButton"))->setFocus(Qt::OtherFocusReason);
+        practiceView_->requestBack();
     } else if (current == settingsView_) {
         stack_->setCurrentWidget(homePage_);
         findChild<QPushButton *>(QStringLiteral("homeSettingsButton"))->setFocus(Qt::OtherFocusReason);
     } else if (current == teachingView_) {
         if (!teachingView_->isCoursePageVisible()) {
-            teachingView_->returnToCourseList();
+            teachingView_->requestReturnToCourseList();
         } else {
             stack_->setCurrentWidget(homePage_);
             findChild<QPushButton *>(QStringLiteral("homeTeachingButton"))->setFocus(Qt::OtherFocusReason);

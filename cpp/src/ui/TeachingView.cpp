@@ -15,6 +15,7 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QListWidget>
+#include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QProgressBar>
@@ -159,8 +160,8 @@ void TeachingView::buildCoursePage() {
     auto *topBar = new QHBoxLayout();
     auto *backButton = new QPushButton(QStringLiteral("Back"), coursePage_);
     backButton->setObjectName(QStringLiteral("teachingBackButton"));
-    backButton->setAccessibleName(QStringLiteral("Back to modes from Teaching"));
-    auto *heading = new QLabel(QStringLiteral("Teaching Mode"), coursePage_);
+    backButton->setAccessibleName(QStringLiteral("Back to modes from Lessons"));
+    auto *heading = new QLabel(QStringLiteral("Lessons"), coursePage_);
     theme::setTextRole(heading, theme::TextRole::Heading);
     topBar->addWidget(backButton);
     topBar->addWidget(heading);
@@ -183,7 +184,7 @@ void TeachingView::buildCoursePage() {
 
     layout->addLayout(topBar);
     layout->addWidget(new QLabel(
-        QStringLiteral("Choose a lesson. You can open any lesson and repeat it whenever you like."),
+        QStringLiteral("Lessons unlock in order. You can repeat completed lessons whenever you like."),
         coursePage_));
     layout->addWidget(lessonList_, 1);
     layout->addWidget(courseDetailsLabel_);
@@ -318,7 +319,7 @@ void TeachingView::buildLessonPage() {
     QWidget::setTabOrder(pauseButton_, restartButton_);
     QWidget::setTabOrder(restartButton_, continueButton_);
 
-    connect(backButton, &QPushButton::clicked, this, &TeachingView::returnToCourseList);
+    connect(backButton, &QPushButton::clicked, this, &TeachingView::requestReturnToCourseList);
     connect(typingWidget_, &LiveTypingWidget::attemptCompleted,
             this, &TeachingView::onTypingScreenCompleted);
     connect(typingWidget_, &LiveTypingWidget::attemptUpdated, this, [this]() {
@@ -501,6 +502,24 @@ void TeachingView::returnToCourseList() {
     populateLessons(selectionToRestore);
     pages_->setCurrentWidget(coursePage_);
     lessonList_->setFocus(Qt::OtherFocusReason);
+}
+
+void TeachingView::requestReturnToCourseList() {
+    const domain::Lesson *lesson = runner_.currentLesson();
+    if (lesson && !runner_.isFinished()) {
+        const auto &attempt = typingWidget_->attempt();
+        const bool hasProgress = runner_.currentScreenIndex() > 0 || runner_.completedTypingScreens() > 0 ||
+                                 targetKeyFound_ ||
+                                 (attempt && attempt->state() != domain::AttemptState::NotStarted);
+        if (hasProgress && QMessageBox::question(
+                               this, QStringLiteral("Leave this lesson?"),
+                               QStringLiteral("Your progress in this lesson hasn't been saved. Leave and discard it?"),
+                               QMessageBox::Discard | QMessageBox::Cancel,
+                               QMessageBox::Cancel) != QMessageBox::Discard) {
+            return;
+        }
+    }
+    returnToCourseList();
 }
 
 void TeachingView::restartCurrentScreen() {
