@@ -183,6 +183,7 @@ void TeachingView::buildCoursePage() {
     startButton_ = new QPushButton(QStringLiteral("Start lesson"), coursePage_);
     startButton_->setObjectName(QStringLiteral("lessonStartButton"));
     startButton_->setDefault(true);
+    theme::setPrimary(startButton_);
 
     layout->addLayout(topBar);
     layout->addWidget(new QLabel(
@@ -294,6 +295,7 @@ void TeachingView::buildLessonPage() {
     continueButton_ = new QPushButton(QStringLiteral("Continue"), lessonPage_);
     continueButton_->setObjectName(QStringLiteral("lessonContinueButton"));
     continueButton_->setDefault(true);
+    theme::setPrimary(continueButton_);
     actions->addWidget(pauseButton_);
     actions->addWidget(restartButton_);
     actions->addStretch();
@@ -379,6 +381,7 @@ void TeachingView::buildCompletionPage() {
     nextLessonButton_ = new QPushButton(QStringLiteral("Next lesson"), completionPage_);
     nextLessonButton_->setObjectName(QStringLiteral("nextLessonButton"));
     nextLessonButton_->setAccessibleName(QStringLiteral("Start the next lesson"));
+    theme::setPrimary(nextLessonButton_);
     auto *repeatButton = new QPushButton(QStringLiteral("Repeat lesson"), completionPage_);
     repeatButton->setObjectName(QStringLiteral("repeatLessonButton"));
     auto *returnButton = new QPushButton(QStringLiteral("Return to lessons"), completionPage_);
@@ -648,7 +651,7 @@ void TeachingView::onTypingScreenCompleted() {
                                                                                   : QStringLiteral("Screen complete")));
         continueButton_->setEnabled(true);
         const bool lastScreen = runner_.currentScreenIndex() + 1 == lesson->screens.size();
-        continueButton_->setText(lastScreen ? QStringLiteral("Finish lesson") : QStringLiteral("Next screen"));
+        continueButton_->setText(lastScreen ? QStringLiteral("Finish lesson") : QStringLiteral("Continue"));
         resultCard_->setResult(timed ? QStringLiteral("Typing Test Complete!") : QStringLiteral("Screen complete!"),
                                stars, metrics.wpm, metrics.accuracy, errors,
                                stars >= 3 ? QStringLiteral("Excellent! Press Enter to move on.")

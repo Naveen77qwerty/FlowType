@@ -158,10 +158,11 @@ MainWindow::MainWindow(
     auto *practiceShortcut = new QLabel(QStringLiteral("Press P to select, Enter to open"), practiceBox);
     practiceShortcut->setWordWrap(true);
     practiceLayout->addWidget(practiceShortcut);
-    auto *practiceButton = new QPushButton(QStringLiteral("Start Practice"), practiceBox);
+    auto *practiceButton = new QPushButton(QStringLiteral("Start practice"), practiceBox);
+    typing::ui::theme::setPrimary(practiceButton);
     practiceButton->setMinimumHeight(44);
     practiceButton->setObjectName(QStringLiteral("homePracticeButton"));
-    practiceButton->setAccessibleName(QStringLiteral("Start Practice. (P)"));
+    practiceButton->setAccessibleName(QStringLiteral("Start practice. Press P to select it, then Enter"));
     practiceLayout->addWidget(practiceButton);
     practiceLayout->addStretch();
 
@@ -177,20 +178,22 @@ MainWindow::MainWindow(
         QStringLiteral("Build typing skills through short guided lessons and focused practice."), teachingBox);
     teachingDescription->setWordWrap(true);
     teachingLayout->addWidget(teachingDescription);
-    auto *teachingShortcut = new QLabel(QStringLiteral("Press T to select, Enter to open"), teachingBox);
+    auto *teachingShortcut = new QLabel(QStringLiteral("Press L to select, Enter to open"), teachingBox);
     teachingShortcut->setWordWrap(true);
     teachingLayout->addWidget(teachingShortcut);
-    auto *teachingButton = new QPushButton(QStringLiteral("Start Lessons"), teachingBox);
+    auto *teachingButton = new QPushButton(QStringLiteral("Start lessons"), teachingBox);
+    typing::ui::theme::setPrimary(teachingButton);
     teachingButton->setMinimumHeight(44);
     teachingButton->setObjectName(QStringLiteral("homeTeachingButton"));
-    teachingButton->setAccessibleName(QStringLiteral("Start lessons. Press T to select it, then Enter"));
+    teachingButton->setAccessibleName(QStringLiteral("Start lessons. Press L to select it, then Enter"));
     teachingLayout->addWidget(teachingButton);
     teachingLayout->addStretch();
 
     modesRow->addWidget(practiceBox);
     modesRow->addWidget(teachingBox);
 
-    homeStatusLabel_ = new QLabel(QStringLiteral("Ready."), homePage_);
+    homeStatusLabel_ = new QLabel(homePage_);  // only shown when something failed to load
+    homeStatusLabel_->setVisible(false);
     homeStatusLabel_->setAlignment(Qt::AlignCenter);
     homeStatusLabel_->setWordWrap(true);
 
@@ -213,11 +216,12 @@ MainWindow::MainWindow(
                         .arg(QString::fromStdString(progressService_->lastWarning()));
     }
     if (!lessonLoadError.isEmpty()) {
-        warnings << QStringLiteral("Teaching lessons: %1").arg(lessonLoadError);
+        warnings << QStringLiteral("Lessons: %1").arg(lessonLoadError);
         teachingButton->setEnabled(false);
     }
     if (!warnings.isEmpty()) {
         homeStatusLabel_->setText(QStringLiteral("Warning: %1").arg(warnings.join(QStringLiteral(" | "))));
+        homeStatusLabel_->setVisible(true);
     }
 
     practiceView_ = new typing::ui::PracticeView(
@@ -230,7 +234,7 @@ MainWindow::MainWindow(
     stack_->addWidget(teachingView_);
     stack_->addWidget(settingsView_);
 
-    auto *settingsButton = new QPushButton(QStringLiteral("Accessibility && Settings (S)"), homeContent);
+    auto *settingsButton = new QPushButton(QStringLiteral("Accessibility and settings (S)"), homeContent);
     settingsButton->setObjectName(QStringLiteral("homeSettingsButton"));
     settingsButton->setAccessibleName(QStringLiteral("Accessibility and settings. Press S to select it, then Enter"));
 
@@ -264,7 +268,7 @@ MainWindow::MainWindow(
     connect(settingsView_, &typing::ui::SettingsView::settingsSaved,
             this, &MainWindow::applyPreferences);
 
-    // Home page keys: P, T and S highlight a choice, Enter opens the highlighted one (as on every page). These are plain letters, so
+    // Home page keys: P, L and S highlight a choice, Enter opens the highlighted one (as on every page). These are plain letters, so
     // they are only enabled while the home page is showing; everywhere else the letters belong to typing.
     for (QPushButton *button : {practiceButton, teachingButton, settingsButton}) {
         button->setStyleSheet(typing::ui::theme::focusButtonStyleSheet());
@@ -277,7 +281,7 @@ MainWindow::MainWindow(
         homeShortcuts.push_back(shortcut);
     };
     addSelectShortcut(Qt::Key_P, practiceButton);
-    addSelectShortcut(Qt::Key_T, teachingButton);
+    addSelectShortcut(Qt::Key_L, teachingButton);
     addSelectShortcut(Qt::Key_S, settingsButton);
     const auto updateHomeShortcuts = [this, homeShortcuts]() {
         const bool onHome = stack_->currentWidget() == homePage_;
@@ -307,6 +311,7 @@ MainWindow::MainWindow(
     rootLayout->addStretch();
 
     setCentralWidget(stack_);
+    stack_->setStyleSheet(typing::ui::theme::focusButtonStyleSheet());  // one button look on every page
 
     QWidget::setTabOrder(practiceButton, teachingButton);
     QWidget::setTabOrder(teachingButton, settingsButton);

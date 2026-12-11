@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QPushButton>
 #include <QColor>
 #include <QFont>
 #include <QHBoxLayout>
@@ -77,8 +78,9 @@ inline QVBoxLayout* makeCenteredColumn(QWidget* page, int maxWidth = metrics::co
 /// One card look for frames, labels and panels. `selector` is a Qt style sheet selector such as "QFrame#card" or "QLabel".
 /// Colour, border, radius and padding only: never font-size, which would defeat the text-size setting.
 /// Centres a narrow page inside a wide one: `host` gets a row of stretch, a body capped at `maxWidth`, stretch.
-/// Returns the body's layout with no margins; the wide column around it already supplies them.
-inline QVBoxLayout* centerInside(QWidget* host, int maxWidth = metrics::columnWidth) {
+/// Returns the body's layout with no margins; the wide column around it already supplies them. The default width
+/// is the content width of a makeCenteredColumn() page, so narrow pages line up whichever helper built them.
+inline QVBoxLayout* centerInside(QWidget* host, int maxWidth = metrics::columnWidth - 2 * metrics::pageMarginX) {
     auto* row = new QHBoxLayout(host);
     row->setContentsMargins(0, 0, 0, 0);
     auto* body = new QWidget(host);
@@ -99,15 +101,22 @@ inline QString cardStyleSheet(const QString& selector, int padding = 14, int rad
         .arg(emphasised ? QStringLiteral("palette(highlight)") : QStringLiteral("palette(mid)"));
 }
 
-/// Push buttons whose keyboard focus must be unmistakable (the home page choices).
+/// The one push-button look, applied to the whole page stack. Keyboard focus is unmistakable (filled), a button
+/// with the dynamic property primary=true is the page's main action (highlight border, bold), and a disabled button
+/// has a dashed border so it reads as disabled even in high contrast, where every colour is yellow.
 inline QString focusButtonStyleSheet() {
     return QStringLiteral(
         "QPushButton { background: palette(button); color: palette(button-text); border: 2px solid palette(mid); "
         "border-radius: 8px; padding: 6px 14px; }"
+        "QPushButton[primary=\"true\"] { border-color: palette(highlight); font-weight: bold; }"
         "QPushButton:hover { border-color: palette(highlight); }"
         "QPushButton:focus { border: 2px solid palette(highlight); background: palette(highlight); "
-        "color: palette(highlighted-text); outline: none; }");
+        "color: palette(highlighted-text); outline: none; }"
+        "QPushButton:disabled { border-style: dashed; border-color: palette(mid); color: palette(mid); }");
 }
+
+/// Marks `button` as its page's main action (see focusButtonStyleSheet()).
+inline void setPrimary(QPushButton* button) { button->setProperty("primary", true); }
 
 inline QString groupBoxStyleSheet() {
     return QStringLiteral(

@@ -49,7 +49,7 @@ int main(int argc, char *argv[]) {
     assert(retryButton->hasFocus());  // a finished passage hands the focus to the summary
 
     QTest::keyClick(&window, Qt::Key_Escape);
-    QTest::keyClick(&window, Qt::Key_T);
+    QTest::keyClick(&window, Qt::Key_L);
     QTest::keyClick(&window, Qt::Key_Return);
     QApplication::processEvents();
     auto *teaching = window.findChild<typing::ui::TeachingView *>();

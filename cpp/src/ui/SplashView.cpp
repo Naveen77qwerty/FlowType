@@ -77,7 +77,7 @@ protected:
         keyFont.setPixelSize(15);
         keyFont.setBold(true);
         painter.setFont(keyFont);
-        painter.drawText(keyRect, Qt::AlignCenter, QChar::fromLatin1(static_cast<char>(kLetters[pressedKey_])));
+        painter.drawText(keyRect, Qt::AlignCenter, QChar::fromLatin1(static_cast<char>(kLetters[pressedKey_])).toUpper());
     }
 
 private:

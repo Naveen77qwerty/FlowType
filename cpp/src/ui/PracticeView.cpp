@@ -59,13 +59,14 @@ PracticeView::PracticeView(
     auto *topBar = new QHBoxLayout();
     backButton_ = new QPushButton(QStringLiteral("Back"), this);
     backButton_->setObjectName(QStringLiteral("practiceBackButton"));
-    auto *heading = new QLabel(QStringLiteral("Practice Mode"), this);
+    auto *heading = new QLabel(QStringLiteral("Practice"), this);
     theme::setTextRole(heading, theme::TextRole::Heading);
 
     topBar->addWidget(backButton_);
     topBar->addSpacing(12);
     topBar->addWidget(heading);
     topBar->addStretch();
+    // The prompt actions sit in the header, where there is room; the filter row below holds only the filters.
 
     auto *progressLine = new QProgressBar(this);
     progressLine->setObjectName(QStringLiteral("practiceProgressLine"));
@@ -105,9 +106,9 @@ PracticeView::PracticeView(
     filterBar->addStretch();
 
     restartButton_ = new QPushButton(QStringLiteral("Restart"), this);
-    newPromptButton_ = new QPushButton(QStringLiteral("New Prompt"), this);
-    filterBar->addWidget(restartButton_);
-    filterBar->addWidget(newPromptButton_);
+    newPromptButton_ = new QPushButton(QStringLiteral("New prompt"), this);
+    topBar->addWidget(restartButton_);
+    topBar->addWidget(newPromptButton_);
 
     promptMetaLabel_ = new QLabel(this);
     auto *promptInfoBar = new QHBoxLayout();
@@ -182,9 +183,10 @@ PracticeView::PracticeView(
     summaryLabel_->setWordWrap(true);
 
     auto *summaryButtons = new QHBoxLayout();
-    summaryRetryButton_ = new QPushButton(QStringLiteral("Retry Prompt"), summaryBox_);
+    summaryRetryButton_ = new QPushButton(QStringLiteral("Retry prompt"), summaryBox_);
+    theme::setPrimary(summaryRetryButton_);
     summaryRetryButton_->setObjectName(QStringLiteral("summaryRetryButton"));
-    summaryNewPromptButton_ = new QPushButton(QStringLiteral("New Prompt"), summaryBox_);
+    summaryNewPromptButton_ = new QPushButton(QStringLiteral("New prompt"), summaryBox_);
     summaryNewPromptButton_->setObjectName(QStringLiteral("summaryNewPromptButton"));
     summaryButtons->addWidget(summaryRetryButton_);
     summaryButtons->addWidget(summaryNewPromptButton_);
@@ -197,7 +199,7 @@ PracticeView::PracticeView(
     auto *historyBar = new QHBoxLayout();
     historyLabel_ = new QLabel(this);
     historyLabel_->setWordWrap(true);
-    clearHistoryButton_ = new QPushButton(QStringLiteral("Clear History"), this);
+    clearHistoryButton_ = new QPushButton(QStringLiteral("Clear history"), this);
     clearHistoryButton_->setVisible(progressService_ != nullptr);
     historyLabel_->setVisible(progressService_ != nullptr);
     historyBar->addWidget(historyLabel_, 1);
@@ -262,11 +264,11 @@ PracticeView::PracticeView(
     connect(typingWidget_, &LiveTypingWidget::attemptCompleted, this, &PracticeView::onAttemptCompleted);
     connect(metricsTimer_, &QTimer::timeout, this, &PracticeView::refreshLiveMetrics);
 
-    QWidget::setTabOrder(backButton_, categoryCombo_);
-    QWidget::setTabOrder(categoryCombo_, difficultyCombo_);
-    QWidget::setTabOrder(difficultyCombo_, restartButton_);
+    QWidget::setTabOrder(backButton_, restartButton_);
     QWidget::setTabOrder(restartButton_, newPromptButton_);
-    QWidget::setTabOrder(newPromptButton_, adaptiveToggleButton_);
+    QWidget::setTabOrder(newPromptButton_, categoryCombo_);
+    QWidget::setTabOrder(categoryCombo_, difficultyCombo_);
+    QWidget::setTabOrder(difficultyCombo_, adaptiveToggleButton_);
     QWidget::setTabOrder(adaptiveToggleButton_, adaptiveRecommendButton_);
     QWidget::setTabOrder(adaptiveRecommendButton_, adaptiveStartButton_);
     QWidget::setTabOrder(adaptiveStartButton_, adaptiveDismissButton_);
@@ -533,7 +535,7 @@ void PracticeView::onAttemptCompleted() {
             .arg(lastMetrics_.errorEvents)
             .arg(lastMetrics_.correctedCharacters));
     summaryBox_->setVisible(true);
-    // The passage is finished, so the next step is a summary button: Enter retries, Tab reaches New Prompt.
+    // The passage is finished, so the next step is a summary button: Enter retries, Tab reaches New prompt.
     summaryRetryButton_->setFocus(Qt::OtherFocusReason);
     if (auto *scroll = findChild<QScrollArea *>(QStringLiteral("pageScrollArea"))) {
         QTimer::singleShot(0, scroll, [scroll, box = summaryBox_]() { scroll->ensureWidgetVisible(box); });

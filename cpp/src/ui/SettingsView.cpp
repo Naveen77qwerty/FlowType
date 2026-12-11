@@ -27,7 +27,7 @@ SettingsView::SettingsView(
     auto *backButton = new QPushButton(QStringLiteral("Back"), this);
     backButton->setObjectName(QStringLiteral("settingsBackButton"));
     backButton->setAccessibleName(QStringLiteral("Back to modes from settings"));
-    auto *heading = new QLabel(QStringLiteral("Accessibility and preferences"), this);
+    auto *heading = new QLabel(QStringLiteral("Accessibility and settings"), this);
     heading->setObjectName(QStringLiteral("settingsHeading"));
     theme::setTextRole(heading, theme::TextRole::Heading);
     heading->setWordWrap(true);  // large text sizes wrap the heading instead of cutting it off
@@ -85,6 +85,7 @@ SettingsView::SettingsView(
     auto *saveButton = new QPushButton(QStringLiteral("Save settings"), this);
     saveButton->setObjectName(QStringLiteral("saveSettingsButton"));
     saveButton->setAccessibleName(QStringLiteral("Save accessibility and feedback settings"));
+    theme::setPrimary(saveButton);
     layout->addWidget(saveStatusLabel_);
     layout->addWidget(saveButton);
     layout->addStretch();

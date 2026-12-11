@@ -79,7 +79,7 @@ void testLettersHighlightAndEnterOpens() {
     window.activateWindow();
     QApplication::processEvents();
 
-    QTest::keyClick(&window, Qt::Key_T);
+    QTest::keyClick(&window, Qt::Key_L);
     assert(button(window, "homeTeachingButton")->hasFocus());
     assert(onHome(window));  // highlighted, not opened
 
@@ -89,7 +89,7 @@ void testLettersHighlightAndEnterOpens() {
     assert(button(window, "homePracticeButton")->hasFocus());
     assert(onHome(window));
 
-    QTest::keyClick(&window, Qt::Key_T);
+    QTest::keyClick(&window, Qt::Key_L);
     QTest::keyClick(&window, Qt::Key_Return);
     QApplication::processEvents();
     assert(window.findChild<TeachingView *>()->isVisible());
@@ -114,7 +114,7 @@ void testLettersAreNotShortcutsOutsideHome() {
     auto *practice = window.findChild<PracticeView *>();
     assert(practice->isVisible());
     QTest::keyClick(&window, Qt::Key_S);  // would open Settings if still a shortcut
-    QTest::keyClick(&window, Qt::Key_T);
+    QTest::keyClick(&window, Qt::Key_L);
     QApplication::processEvents();
     assert(practice->isVisible());
     assert(!window.findChild<SettingsView *>()->isVisible());
