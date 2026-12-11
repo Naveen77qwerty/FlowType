@@ -124,11 +124,11 @@ void HandsWidget::clearHighlight() {
 }
 
 QSize HandsWidget::sizeHint() const {
-    const int h = static_cast<int>(fontMetrics().height() * 4.6);
+    const int h = static_cast<int>(fontMetrics().height() * 5.4);
     return {h * 3, h};
 }
 QSize HandsWidget::minimumSizeHint() const {
-    const int h = static_cast<int>(fontMetrics().height() * 3.8);
+    const int h = static_cast<int>(fontMetrics().height() * 4.5);
     return {h * 3, h};
 }
 

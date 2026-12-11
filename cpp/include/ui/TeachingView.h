@@ -76,6 +76,7 @@ private:
     void showCompletionPage();
     void tickTimedTest();
     void updateFreeResponseState();
+    void updateProgressIndicators();
     void handleTargetKeyPress(class QKeyEvent *event);
     [[nodiscard]] std::string selectedLessonId() const;
 
@@ -94,6 +95,7 @@ private:
 
     QLabel *lessonTitleLabel_ = nullptr;
     QLabel *screenProgressLabel_ = nullptr;
+    QLabel *lessonProgressLabel_ = nullptr;
     QLabel *lessonGuidanceLabel_ = nullptr;
     QLabel *fingerGuidanceLabel_ = nullptr;
     QLabel *screenInstructionLabel_ = nullptr;
@@ -113,6 +115,7 @@ private:
     QTimer *timedTestTimer_ = nullptr;
     bool targetKeyFound_ = false;
     QProgressBar *progressLine_ = nullptr;
+    QProgressBar *lessonProgressLine_ = nullptr;
     QPushButton *pauseButton_ = nullptr;
     QPushButton *restartButton_ = nullptr;
     QPushButton *continueButton_ = nullptr;

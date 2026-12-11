@@ -163,6 +163,7 @@ target_link_libraries(main_window_accessibility_tests
         typing_infrastructure
         typing_domain
         Qt6::Widgets
+        Qt6::Svg
         Qt6::Test
 )
 
@@ -232,6 +233,7 @@ target_link_libraries(home_navigation_tests
         typing_infrastructure
         typing_domain
         Qt6::Widgets
+        Qt6::Svg
         Qt6::Test
 )
 

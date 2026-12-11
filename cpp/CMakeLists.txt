@@ -86,7 +86,7 @@ target_compile_definitions(flowtype
         TYPING_RESOURCES_DIR="${CMAKE_SOURCE_DIR}/resources"
 )
 
-target_link_libraries(flowtype PRIVATE typing_domain typing_application typing_infrastructure Qt6::Widgets)
+target_link_libraries(flowtype PRIVATE typing_domain typing_application typing_infrastructure Qt6::Widgets Qt6::Svg)
 
 set_target_properties(flowtype PROPERTIES
     OUTPUT_NAME "FlowType"
