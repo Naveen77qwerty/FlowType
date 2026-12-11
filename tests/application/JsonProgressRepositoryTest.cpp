@@ -37,6 +37,8 @@ void testRoundTripAndClear() {
     ProfilePreferences prefs;
     prefs.preferredCategory = "nature";
     prefs.preferredDifficulty = "easy";
+    prefs.fontFamily = "Atkinson Hyperlegible";
+    prefs.customFontFiles = {"/home/learner/fonts/Atkinson.ttf", "/home/learner/fonts/Other.otf"};
     assert(service.updatePreferences(prefs).ok);
 
     TestResult r1;
@@ -65,6 +67,9 @@ void testRoundTripAndClear() {
     assert(reloaded.warningMessage.empty());
     assert(reloaded.profile.preferences().preferredCategory == "nature");
     assert(reloaded.profile.preferences().preferredDifficulty == "easy");
+    assert(reloaded.profile.preferences().fontFamily == "Atkinson Hyperlegible");
+    assert(reloaded.profile.preferences().customFontFiles ==
+           (std::vector<std::string>{"/home/learner/fonts/Atkinson.ttf", "/home/learner/fonts/Other.otf"}));
     assert(reloaded.profile.totalAttempts() == 1);
 
     const auto& loadedResult = reloaded.profile.history().front();
@@ -177,6 +182,8 @@ void testSchemaVersionOneMigratesWithEmptyCourseProgress() {
     assert(loaded.status == ProgressLoadStatus::MigratedFromOlderVersion);
     assert(loaded.profile.displayName() == "Sam");
     assert(loaded.profile.lessonProgress().empty());
+    assert(loaded.profile.preferences().fontFamily.empty());  // profiles saved before font choice keep the default
+    assert(loaded.profile.preferences().customFontFiles.empty());
 }
 
 void testSchemaVersionTwoMigratesWithoutPerKeySummaries() {

@@ -1,8 +1,10 @@
 #include "ui/SettingsView.h"
+#include "ui/FontLibrary.h"
 #include "ui/Theme.h"
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QFileDialog>
 #include <QFont>
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -12,6 +14,7 @@
 #include <QResizeEvent>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <utility>
 
 namespace typing::ui {
@@ -50,6 +53,18 @@ SettingsView::SettingsView(
     scaleCombo->addItem(QStringLiteral("150%"), 150);
     scaleCombo->setAccessibleName(QStringLiteral("Text size"));
 
+    auto *fontCombo = new QComboBox(this);
+    fontCombo->setObjectName(QStringLiteral("fontFamilyCombo"));
+    fontCombo->setAccessibleName(QStringLiteral("Font"));
+    fontCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    fontCombo->setMinimumContentsLength(12);
+    auto *addFontButton = new QPushButton(QStringLiteral("Add font…"), this);
+    addFontButton->setObjectName(QStringLiteral("addFontButton"));
+    addFontButton->setAccessibleName(QStringLiteral("Add a font from a file"));
+    auto *fontRow = new QHBoxLayout();
+    fontRow->addWidget(fontCombo, 1);
+    fontRow->addWidget(addFontButton);
+
     auto *visualCheck = new QCheckBox(QStringLiteral("Highlight each character as I type"), this);
     visualCheck->setObjectName(QStringLiteral("visualFeedbackCheck"));
     visualCheck->setAccessibleDescription(
@@ -70,6 +85,7 @@ SettingsView::SettingsView(
     }
 
     form->addRow(QStringLiteral("Text size:"), scaleCombo);
+    form->addRow(QStringLiteral("Font:"), fontRow);
     form->addRow(visualCheck);
     form->addRow(soundCheck);
     layout->addLayout(form);
@@ -88,13 +104,23 @@ SettingsView::SettingsView(
     showSavedPreferences();
 
     QWidget::setTabOrder(backButton, scaleCombo);
-    QWidget::setTabOrder(scaleCombo, visualCheck);
+    QWidget::setTabOrder(scaleCombo, fontCombo);
+    QWidget::setTabOrder(fontCombo, addFontButton);
+    QWidget::setTabOrder(addFontButton, visualCheck);
     QWidget::setTabOrder(visualCheck, soundCheck);
     QWidget::setTabOrder(soundCheck, saveButton);
 
     // A changed control makes "Settings saved." stale, so clear it until the next save.
     const auto clearStatus = [this]() { saveStatusLabel_->clear(); };
     connect(scaleCombo, &QComboBox::currentIndexChanged, this, clearStatus);
+    connect(fontCombo, &QComboBox::currentIndexChanged, this, clearStatus);
+    connect(addFontButton, &QPushButton::clicked, this, [this]() {
+        const QString path = QFileDialog::getOpenFileName(
+            this, QStringLiteral("Add a font"), QString(), QStringLiteral("Font files (*.ttf *.otf *.ttc)"));
+        if (!path.isEmpty()) {
+            addFontFile(path);
+        }
+    });
     connect(visualCheck, &QCheckBox::toggled, this, clearStatus);
     connect(soundCheck, &QCheckBox::toggled, this, clearStatus);
     connect(backButton, &QPushButton::clicked, this, &SettingsView::requestBack);
@@ -122,11 +148,40 @@ void SettingsView::requestBack() {
     emit backRequested();
 }
 
+bool SettingsView::addFontFile(const QString &path) {
+    const QStringList families = fonts::registerFile(path);
+    if (families.isEmpty()) {
+        saveStatusLabel_->setText(QStringLiteral("That file could not be used as a font."));
+        return false;
+    }
+    const std::string stored = path.toStdString();
+    if (std::find(customFontFiles_.begin(), customFontFiles_.end(), stored) == customFontFiles_.end()) {
+        customFontFiles_.push_back(stored);
+    }
+    fillFontCombo(families.first());
+    saveStatusLabel_->setText(QStringLiteral("Added %1. Save settings to keep it.").arg(families.first()));
+    return true;
+}
+
+void SettingsView::fillFontCombo(const QString &selectedFamily) {
+    auto *fontCombo = findChild<QComboBox *>(QStringLiteral("fontFamilyCombo"));
+    fontCombo->clear();
+    fontCombo->addItem(QStringLiteral("System default"), QString());
+    for (const QString &family : fonts::availableFamilies()) {
+        fontCombo->addItem(family, family);
+    }
+    const int index = fontCombo->findData(selectedFamily);
+    fontCombo->setCurrentIndex(index >= 0 ? index : 0);
+}
+
 domain::ProfilePreferences SettingsView::preferencesFromForm() const {
     domain::ProfilePreferences preferences =
         progressService_ ? progressService_->profile().preferences() : domain::ProfilePreferences{};
     preferences.textScalePercent =
         findChild<QComboBox *>(QStringLiteral("textScaleCombo"))->currentData().toInt();
+    preferences.fontFamily =
+        findChild<QComboBox *>(QStringLiteral("fontFamilyCombo"))->currentData().toString().toStdString();
+    preferences.customFontFiles = customFontFiles_;
     preferences.showCharacterFeedback =
         findChild<QCheckBox *>(QStringLiteral("visualFeedbackCheck"))->isChecked();
     preferences.soundEnabled = findChild<QCheckBox *>(QStringLiteral("soundFeedbackCheck"))->isChecked();
@@ -139,7 +194,8 @@ bool SettingsView::hasUnsavedChanges() const {
     }
     const domain::ProfilePreferences saved = progressService_->profile().preferences();
     const domain::ProfilePreferences form = preferencesFromForm();
-    return form.textScalePercent != saved.textScalePercent ||
+    return form.textScalePercent != saved.textScalePercent || form.fontFamily != saved.fontFamily ||
+           form.customFontFiles != saved.customFontFiles ||
            form.showCharacterFeedback != saved.showCharacterFeedback || form.soundEnabled != saved.soundEnabled;
 }
 
@@ -150,6 +206,11 @@ void SettingsView::showSavedPreferences() {
     auto *scaleCombo = findChild<QComboBox *>(QStringLiteral("textScaleCombo"));
     const int index = scaleCombo->findData(preferences.textScalePercent);
     scaleCombo->setCurrentIndex(index >= 0 ? index : 0);
+    customFontFiles_ = preferences.customFontFiles;
+    for (const std::string &file : customFontFiles_) {
+        fonts::registerFile(QString::fromStdString(file));  // so a saved font is in the list even before the window applies it
+    }
+    fillFontCombo(QString::fromStdString(preferences.fontFamily));
     findChild<QCheckBox *>(QStringLiteral("visualFeedbackCheck"))->setChecked(preferences.showCharacterFeedback);
     findChild<QCheckBox *>(QStringLiteral("soundFeedbackCheck"))->setChecked(preferences.soundEnabled);
 }

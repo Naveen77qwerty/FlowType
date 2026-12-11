@@ -6,6 +6,7 @@
 #include "infrastructure/JsonLessonContentRepository.h"
 #include "infrastructure/JsonPracticeContentRepository.h"
 #include "infrastructure/JsonProgressRepository.h"
+#include "ui/FontLibrary.h"
 #include "ui/LiveTypingWidget.h"
 #include "ui/KeyboardWidget.h"
 #include "ui/SettingsView.h"
@@ -20,6 +21,7 @@
 #include <QCoreApplication>
 #include <QFileInfo>
 #include <QFont>
+#include <QFontDatabase>
 #include <QGroupBox>
 #include <QFrame>
 #include <QHBoxLayout>
@@ -111,7 +113,8 @@ MainWindow::MainWindow(
     std::shared_ptr<typing::application::ProgressService> progressService,
     int splashMilliseconds)
     : QMainWindow(parent),
-      progressService_(std::move(progressService)) {
+      progressService_(std::move(progressService)),
+      defaultFontFamily_(QApplication::font().family()) {
     setWindowTitle(QStringLiteral("FlowType"));
     resize(1280, 800);
     setMinimumSize(560, 440);  // pages scroll below their natural size
@@ -360,17 +363,32 @@ void MainWindow::applyPreferences() {
     }
     const auto &preferences = progressService_->profile().preferences();
     const qreal scale = static_cast<qreal>(preferences.textScalePercent) / 100.0;
+    // Fonts the learner added are loaded first, so a saved family is available before it is applied. A family that
+    // is no longer installed (its file was moved) falls back to the default.
+    for (const std::string &file : preferences.customFontFiles) {
+        typing::ui::fonts::registerFile(QString::fromStdString(file));
+    }
+    QString family = QString::fromStdString(preferences.fontFamily);
+    if (!family.isEmpty() && !QFontDatabase::families().contains(family)) {
+        family.clear();
+    }
     const auto widgets = findChildren<QWidget *>();
     for (QWidget *widget : widgets) {
         if (!widget->property("baseFontPointSize").isValid()) {
             widget->setProperty("baseFontPointSize", widget->font().pointSizeF());
+            widget->setProperty("baseFontFamily", widget->font().family());
         }
     }
     for (QWidget *widget : widgets) {
         QFont font = widget->font();
         font.setPointSizeF(widget->property("baseFontPointSize").toReal() * scale);
+        font.setFamily(family.isEmpty() ? widget->property("baseFontFamily").toString() : family);
         widget->setFont(font);
     }
+    // Dialogs and drop-down lists are not children of the window, so they follow the application font.
+    QFont applicationFont = QApplication::font();
+    applicationFont.setFamily(family.isEmpty() ? defaultFontFamily_ : family);
+    QApplication::setFont(applicationFont);
 
     // Style sheets resolve font-relative sizes when they are applied, so re-apply them to pick up the new font sizes.
     for (QWidget *widget : widgets) {

@@ -7,6 +7,7 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QFontDatabase>
 #include <QComboBox>
 #include <QKeyEvent>
 #include <QListWidget>
@@ -57,6 +58,44 @@ void assertButtonsConsistent(MainWindow &window, const char *page) {
         }
     }
     assert(ok);
+}
+
+/// The font chosen in settings reaches every label, a window started with it uses it, and "System default" undoes it.
+void testFontChoiceReachesWholeApp() {
+    typing::domain::ProfilePreferences preferences;
+    const QString family = QStringLiteral("DejaVu Sans");
+    if (!QFontDatabase::families().contains(family)) {
+        qWarning("DejaVu Sans is not installed: skipping the font checks");
+        return;
+    }
+    const QString original = QApplication::font().family();
+    if (original == family) {
+        qWarning("the default font is already DejaVu Sans: skipping the font checks");
+        return;
+    }
+    auto service = std::make_shared<typing::application::ProgressService>(nullptr);
+    preferences.fontFamily = family.toStdString();
+    (void)service->updatePreferences(preferences);
+    MainWindow window(nullptr, service, 0);  // a window started with a saved font uses it
+    window.show();
+    QApplication::processEvents();
+    const auto *title = window.findChild<QLabel *>(QStringLiteral("homeTitleLabel"));
+    assert(title != nullptr && title->font().family() == family);
+    for (auto *button : window.findChildren<QPushButton *>()) {
+        assert(button->font().family() == family);
+    }
+    assert(QApplication::font().family() == family);
+
+    // Choosing "System default" in settings and saving puts every widget back on the original font.
+    QTest::keyClick(&window, Qt::Key_S);
+    QTest::keyClick(&window, Qt::Key_Return);
+    auto *settings = window.findChild<typing::ui::SettingsView *>();
+    auto *fontCombo = settings->findChild<QComboBox *>(QStringLiteral("fontFamilyCombo"));
+    assert(fontCombo->currentData().toString() == family);
+    fontCombo->setCurrentIndex(0);
+    settings->findChild<QPushButton *>(QStringLiteral("saveSettingsButton"))->click();
+    assert(title->font().family() == original);
+    assert(QApplication::font().family() == original);
 }
 
 }  // namespace
@@ -134,6 +173,10 @@ int main(int argc, char *argv[]) {
     assert(scale->hasFocus());
     scale->setCurrentIndex(scale->findData(150));
     QTest::keyClick(scale, Qt::Key_Tab);
+    assert(settings->findChild<QComboBox *>(QStringLiteral("fontFamilyCombo"))->hasFocus());
+    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+    assert(settings->findChild<QPushButton *>(QStringLiteral("addFontButton"))->hasFocus());
+    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
     assert(visual->hasFocus());
     QTest::keyClick(visual, Qt::Key_Tab);
     QTest::keyClick(sound, Qt::Key_Tab);
@@ -142,4 +185,6 @@ int main(int argc, char *argv[]) {
 
     const auto titleFontSize = window.findChild<QLabel *>(QStringLiteral("homeTitleLabel"))->font().pointSizeF();
     assert(titleFontSize >= 32.0);
+
+    testFontChoiceReachesWholeApp();
 }

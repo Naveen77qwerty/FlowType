@@ -2,6 +2,7 @@
 
 #include <QMainWindow>
 #include <QPalette>
+#include <QString>
 
 #include <memory>
 
@@ -44,6 +45,7 @@ private:
     typing::ui::TeachingView *teachingView_ = nullptr;
     typing::ui::SettingsView *settingsView_ = nullptr;
     std::shared_ptr<typing::application::ProgressService> progressService_;
+    QString defaultFontFamily_;
     QLabel *homeStatusLabel_ = nullptr;
     typing::ui::SplashView *splashView_ = nullptr;
 };

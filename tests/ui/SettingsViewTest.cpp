@@ -5,7 +5,10 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDir>
+#include <QDirIterator>
 #include <QMessageBox>
+#include <QStandardPaths>
 #include <QSignalSpy>
 #include <QTimer>
 #include <QPushButton>
@@ -14,6 +17,7 @@
 
 #include <cassert>
 #include <memory>
+#include <vector>
 
 using typing::application::ProgressService;
 using typing::domain::ProfilePreferences;
@@ -29,6 +33,18 @@ void answerNextDialog(QMessageBox::StandardButton which) {
         assert(box != nullptr);
         box->button(which)->click();
     });
+}
+
+
+/// Any installed font file, so the test can add a real one. Empty when the machine has none.
+QString findFontFile() {
+    for (const QString &dir : QStandardPaths::standardLocations(QStandardPaths::FontsLocation)) {
+        QDirIterator files(dir, {QStringLiteral("*.ttf")}, QDir::Files, QDirIterator::Subdirectories);
+        if (files.hasNext()) {
+            return files.next();
+        }
+    }
+    return {};
 }
 
 }  // namespace
@@ -106,4 +122,43 @@ int main(int argc, char *argv[]) {
     answerNextDialog(QMessageBox::Save);
     view.requestBack();
     assert(left.count() == 3 && service->profile().preferences().soundEnabled);
+
+    // Fonts: the default is first, any installed family can be picked and is saved.
+    auto *fontCombo = view.findChild<QComboBox *>(QStringLiteral("fontFamilyCombo"));
+    auto *addFont = view.findChild<QPushButton *>(QStringLiteral("addFontButton"));
+    assert(fontCombo != nullptr && addFont != nullptr);
+    assert(fontCombo->count() > 1 && fontCombo->itemData(0).toString().isEmpty() && fontCombo->currentIndex() == 0);
+    fontCombo->setCurrentIndex(1);
+    const QString picked = fontCombo->currentData().toString();
+    assert(!picked.isEmpty());
+    save->click();
+    assert(service->profile().preferences().fontFamily == picked.toStdString());
+    assert(JsonProgressRepository(directory.filePath(QStringLiteral("profile.json")).toStdString())
+               .load().profile.preferences().fontFamily == picked.toStdString());
+
+    // A file that is not a font is refused and nothing changes.
+    assert(!view.addFontFile(directory.filePath(QStringLiteral("missing.ttf"))));
+    assert(fontCombo->currentData().toString() == picked);
+
+    // A real font file is added and selected; leaving without saving drops it, saving keeps it.
+    const QString fontFile = findFontFile();
+    if (fontFile.isEmpty()) {
+        qWarning("no installed .ttf file found: skipping the add-a-font checks");
+        return 0;
+    }
+    assert(view.addFontFile(fontFile));
+    const QString added = fontCombo->currentData().toString();
+    assert(!added.isEmpty());
+    answerNextDialog(QMessageBox::Discard);  // the new font is an unsaved change
+    view.requestBack();
+    assert(service->profile().preferences().customFontFiles.empty());
+    assert(fontCombo->currentData().toString() == picked);
+
+    assert(view.addFontFile(fontFile));
+    save->click();
+    const auto &savedFonts = service->profile().preferences();
+    assert(savedFonts.fontFamily == added.toStdString());
+    assert(savedFonts.customFontFiles == std::vector<std::string>{fontFile.toStdString()});
+    const auto onDisk = JsonProgressRepository(directory.filePath(QStringLiteral("profile.json")).toStdString()).load();
+    assert(onDisk.profile.preferences().customFontFiles == savedFonts.customFontFiles);
 }

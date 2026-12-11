@@ -18,6 +18,10 @@ struct ProfilePreferences {
     std::string preferredCategory;
     std::string preferredDifficulty;
     int textScalePercent = 100;
+    /// Empty means the system default font.
+    std::string fontFamily;
+    /// Font files the learner added (.ttf, .otf, .ttc); loaded again on every start.
+    std::vector<std::string> customFontFiles;
     bool showCharacterFeedback = true;
     bool soundEnabled = false;
 };

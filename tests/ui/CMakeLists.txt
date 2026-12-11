@@ -290,3 +290,8 @@ add_test(NAME course_walk_tests COMMAND course_walk_tests)
 set_tests_properties(course_walk_tests PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
+
+add_executable(tmp_shots /tmp/claude-1000/-home-maverick-Documents-Repos-FlowType/79fba2f0-ef7f-4355-bfce-ff21a93e4a89/scratchpad/shots.cpp ${CMAKE_SOURCE_DIR}/cpp/src/ui/MainWindow.cpp ${CMAKE_SOURCE_DIR}/cpp/include/ui/MainWindow.h ${CMAKE_SOURCE_DIR}/cpp/src/ui/PracticeView.cpp ${CMAKE_SOURCE_DIR}/cpp/include/ui/PracticeView.h ${CMAKE_SOURCE_DIR}/cpp/src/ui/TeachingView.cpp ${CMAKE_SOURCE_DIR}/cpp/include/ui/TeachingView.h ${CMAKE_SOURCE_DIR}/cpp/src/ui/LessonCards.cpp ${CMAKE_SOURCE_DIR}/cpp/include/ui/LessonCards.h ${CMAKE_SOURCE_DIR}/cpp/src/ui/LessonListDelegate.cpp ${CMAKE_SOURCE_DIR}/cpp/include/ui/LessonListDelegate.h ${CMAKE_SOURCE_DIR}/cpp/src/ui/LiveTypingWidget.cpp ${CMAKE_SOURCE_DIR}/cpp/include/ui/LiveTypingWidget.h ${CMAKE_SOURCE_DIR}/cpp/src/ui/TypingViews.cpp ${CMAKE_SOURCE_DIR}/cpp/include/ui/TypingViews.h ${CMAKE_SOURCE_DIR}/cpp/src/ui/SettingsView.cpp ${CMAKE_SOURCE_DIR}/cpp/include/ui/SettingsView.h ${CMAKE_SOURCE_DIR}/cpp/src/ui/SplashView.cpp ${CMAKE_SOURCE_DIR}/cpp/include/ui/SplashView.h ${CMAKE_SOURCE_DIR}/cpp/src/ui/KeyboardWidget.cpp ${CMAKE_SOURCE_DIR}/cpp/include/ui/KeyboardWidget.h)
+target_include_directories(tmp_shots PRIVATE ${CMAKE_SOURCE_DIR}/cpp/include)
+target_compile_definitions(tmp_shots PRIVATE TYPING_RESOURCES_DIR="${CMAKE_SOURCE_DIR}/resources")
+target_link_libraries(tmp_shots PRIVATE typing_application typing_infrastructure typing_domain Qt6::Widgets Qt6::Svg Qt6::Test)
