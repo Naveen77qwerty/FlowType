@@ -50,6 +50,17 @@ bool LessonRunner::startLesson(std::string_view lessonId) {
     return false;
 }
 
+void LessonRunner::rebindLesson(std::string_view lessonId) noexcept {
+    currentLesson_ = nullptr;
+    for (const domain::Lesson& lesson : availableLessons()) {
+        if (lesson.id == lessonId) {
+            currentLesson_ = &lesson;
+            return;
+        }
+    }
+    returnToCourseList();
+}
+
 bool LessonRunner::isLessonUnlocked(
     std::string_view lessonId,
     const domain::UserProfile& profile) const noexcept {

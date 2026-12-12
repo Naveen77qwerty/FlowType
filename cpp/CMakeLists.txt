@@ -18,8 +18,11 @@ target_compile_features(typing_domain PUBLIC cxx_std_20)
 
 add_library(typing_application STATIC
     src/application/AdaptivePracticeGenerator.cpp
+    src/application/KeyboardBoard.cpp
     src/application/KeyboardLayout.cpp
+    src/application/KeyboardLayoutCatalog.cpp
     src/application/KeyErrorAnalyzer.cpp
+    src/application/LessonLocalizer.cpp
     src/application/LessonRunner.cpp
     src/application/PracticeContentPool.cpp
     src/application/ProgressService.cpp
@@ -28,12 +31,15 @@ add_library(typing_application STATIC
     include/application/AdaptivePracticeGenerator.h
     include/application/ContentRepository.h
     include/application/KeyErrorAnalyzer.h
+    include/application/KeyboardBoard.h
     include/application/KeyboardLayout.h
+    include/application/LessonLocalizer.h
     include/application/LessonRepository.h
     include/application/LessonRunner.h
     include/application/ProgressRepository.h
     include/application/ProgressService.h
     include/application/StarRating.h
+    include/application/Utf8.h
     include/application/UserDirectory.h
     include/application/UserStats.h
 )
@@ -61,6 +67,7 @@ target_compile_features(typing_infrastructure PUBLIC cxx_std_20)
 qt_add_executable(flowtype
     src/app/main.cpp
     src/ui/LiveTypingWidget.cpp
+    src/ui/KeyboardPanel.cpp
     src/ui/KeyboardWidget.cpp
     src/ui/LessonCards.cpp
     src/ui/LessonListDelegate.cpp
@@ -71,6 +78,7 @@ qt_add_executable(flowtype
     src/ui/TeachingView.cpp
     src/ui/TypingViews.cpp
     include/ui/LiveTypingWidget.h
+    include/ui/KeyboardPanel.h
     include/ui/KeyboardWidget.h
     include/ui/LessonCards.h
     include/ui/FingerColors.h

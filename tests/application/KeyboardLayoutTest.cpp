@@ -51,6 +51,15 @@ int main() {
     assert(layout.needsShift(U'|') && !layout.needsShift(U'\\'));
     assert(layout.find(U'|')->finger == Finger::Pinky && layout.find(U'|')->hand == Hand::Right);
 
+    // Layouts are looked up by id; an unknown id gives US, and US is the layout in use until another is chosen.
+    assert(layout.id() == "us" && !layout.name().empty());
+    assert(&KeyboardLayout::byId("us") == &layout);
+    assert(&KeyboardLayout::byId("no-such-layout") == &layout);
+    assert(!KeyboardLayout::all().empty() && KeyboardLayout::all().front() == &layout);
+    assert(&KeyboardLayout::current() == &layout);
+    KeyboardLayout::setCurrent(layout);
+    assert(&KeyboardLayout::current() == &layout);
+
     // Space is a thumb key; unknown characters are not found.
     assert(layout.fingerLabel(U' ') == "thumb");
     assert(layout.find(U'é') == nullptr);

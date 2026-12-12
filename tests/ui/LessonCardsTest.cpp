@@ -1,3 +1,4 @@
+#include "application/KeyboardLayout.h"
 #include "ui/KeyboardWidget.h"
 #include "ui/LessonCards.h"
 
@@ -11,6 +12,7 @@
 #include <QProgressBar>
 
 #include <cassert>
+#include <cmath>
 
 using namespace typing;
 using application::Finger;
@@ -51,6 +53,25 @@ void testHandsHighlight() {
     assert(hands.accessibleDescription().contains(QStringLiteral("thumb")));
     hands.clearHighlight();
     assert(!hands.hasHighlight());
+}
+
+// The home-row letters on the fingers are what the layout in use prints there, not always the US ones.
+void testHandsLabelFingersWithTheLayoutInUse() {
+    using application::KeyboardLayout;
+    struct Guard {
+        ~Guard() { KeyboardLayout::setCurrent(KeyboardLayout::usQwerty()); }
+    } guard;
+    HandsWidget hands;
+    hands.resize(480, 160);
+    const QImage us = hands.grab().toImage();
+    assert(hands.grab().toImage() == us);  // drawing is deterministic
+    KeyboardLayout::setCurrent(KeyboardLayout::byId("it"));  // ò on the right pinky's home key
+    const QImage italian = hands.grab().toImage();
+    assert(italian != us);
+    KeyboardLayout::setCurrent(KeyboardLayout::byId("uk"));  // the home row is the same as US
+    assert(hands.grab().toImage() == us);
+    KeyboardLayout::setCurrent(KeyboardLayout::byId("dvorak"));
+    assert(hands.grab().toImage() != us && hands.grab().toImage() != italian);
 }
 
 void testInstructionCardModes() {
@@ -177,6 +198,7 @@ void testLaneCentersFollowTheKeyboard() {
     assert(ui::KeyboardWidget::laneCenter(U'?') == ui::KeyboardWidget::laneCenter(U'/'));
     const double space = ui::KeyboardWidget::laneCenter(U' ');
     assert(space > 0.3 && space < 0.7);  // the spacebar is mid-board
+    assert(std::abs(space - 0.5) < 1e-9);  // the bottom row has no Menu key, so the spacebar is exactly centred
     assert(ui::KeyboardWidget::laneCenter(U'é') < 0);  // not on the board
     // F and J sit symmetrically about the middle of a real keyboard's home row.
     assert(f < 0.5 && j > 0.5);
@@ -187,6 +209,7 @@ void testLaneCentersFollowTheKeyboard() {
 int main(int argc, char **argv) {
     QApplication app(argc, argv);
     testHandsHighlight();
+    testHandsLabelFingersWithTheLayoutInUse();
     testInstructionCardModes();
     testInstructionsTypeThemselvesOut();
     testResultCard();

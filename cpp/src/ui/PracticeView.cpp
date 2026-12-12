@@ -4,6 +4,7 @@
 
 #include "ui/LiveTypingWidget.h"
 #include "application/KeyboardLayout.h"
+#include "ui/KeyboardPanel.h"
 #include "ui/KeyboardWidget.h"
 
 #include <QComboBox>
@@ -11,6 +12,7 @@
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHideEvent>
+#include <QShowEvent>
 #include <QLabel>
 #include <QPushButton>
 #include <QResizeEvent>
@@ -170,7 +172,8 @@ PracticeView::PracticeView(
     addMetricCard(timeLabel_, QStringLiteral("Time"));
 
     typingWidget_ = new LiveTypingWidget(this);
-    keyboardWidget_ = new KeyboardWidget(this);
+    keyboardPanel_ = new KeyboardPanel(this);
+    keyboardWidget_ = keyboardPanel_->keyboard();
     keyboardGuidanceLabel_ = new QLabel(this);
     keyboardGuidanceLabel_->setObjectName(QStringLiteral("practiceKeyboardGuidance"));
     keyboardGuidanceLabel_->setAlignment(Qt::AlignCenter);
@@ -215,7 +218,7 @@ PracticeView::PracticeView(
     rootLayout->addWidget(adaptiveDrillBox_);
     rootLayout->addLayout(metricsBar);
     rootLayout->addWidget(typingWidget_, 1);
-    rootLayout->addWidget(keyboardWidget_);
+    rootLayout->addWidget(keyboardPanel_);
     rootLayout->addWidget(keyboardGuidanceLabel_);
     rootLayout->addWidget(summaryBox_);
     rootLayout->addLayout(historyBar);
@@ -240,6 +243,14 @@ PracticeView::PracticeView(
                                                 : QStringLiteral("Show personalized practice"));
     });
 
+    connect(keyboardPanel_, &KeyboardPanel::layoutChosen, this, &PracticeView::layoutChosen);
+    connect(keyboardPanel_, &KeyboardPanel::settingsRequested, this, [this]() {
+        // Time spent in settings must not count against the passage.
+        const bool wasPaused = typingWidget_->isPaused();
+        typingWidget_->setPaused(true);
+        pausedForSettings_ = !wasPaused && typingWidget_->isPaused();
+        emit settingsRequested();
+    });
     connect(typingWidget_, &LiveTypingWidget::attemptUpdated, this, &PracticeView::onAttemptUpdated);
     connect(typingWidget_, &LiveTypingWidget::attemptUpdated, this, [this, progressLine]() {
         const auto& attempt = typingWidget_->attempt();
@@ -251,7 +262,7 @@ PracticeView::PracticeView(
         if (expected == 0) {
             keyboardGuidanceLabel_->setText(QStringLiteral("Practice passage"));
         } else {
-            const auto& layout = application::KeyboardLayout::usQwerty();
+            const auto& layout = application::KeyboardLayout::current();
             const auto* key = layout.find(expected);
             const QString keyName = key ? QString::fromUtf8(key->label) : QString::fromUcs4(&expected, 1);
             keyboardGuidanceLabel_->setText(QStringLiteral("Next: %1 · %2")
@@ -504,12 +515,25 @@ void PracticeView::restartPrompt() {
 
 void PracticeView::resizeEvent(QResizeEvent *event) {
     QWidget::resizeEvent(event);
-    keyboardWidget_->setVisible(height() >= theme::metrics::practiceKeyboardMinViewHeight);
+    keyboardPanel_->setVisible(height() >= theme::metrics::practiceKeyboardMinViewHeight);
 }
 
 void PracticeView::hideEvent(QHideEvent *event) {
     metricsTimer_->stop();
     QWidget::hideEvent(event);
+}
+
+void PracticeView::showEvent(QShowEvent *event) {
+    QWidget::showEvent(event);
+    if (pausedForSettings_) {  // back from the keyboard settings: carry on with the passage
+        pausedForSettings_ = false;
+        typingWidget_->setPaused(false);
+        typingWidget_->setFocus(Qt::OtherFocusReason);
+    }
+}
+
+void PracticeView::refreshForLayout() {
+    keyboardPanel_->refreshLayout();
 }
 
 void PracticeView::onAttemptUpdated() {

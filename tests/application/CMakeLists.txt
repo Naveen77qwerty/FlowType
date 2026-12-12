@@ -109,6 +109,28 @@ target_link_libraries(keyboard_layout_tests
 
 add_test(NAME keyboard_layout_tests COMMAND keyboard_layout_tests)
 
+add_executable(keyboard_layout_catalog_tests
+    KeyboardLayoutCatalogTest.cpp
+)
+
+target_link_libraries(keyboard_layout_catalog_tests
+    PRIVATE
+        typing_application
+)
+
+add_test(NAME keyboard_layout_catalog_tests COMMAND keyboard_layout_catalog_tests)
+
+add_executable(keyboard_board_tests
+    KeyboardBoardTest.cpp
+)
+
+target_link_libraries(keyboard_board_tests
+    PRIVATE
+        typing_application
+)
+
+add_test(NAME keyboard_board_tests COMMAND keyboard_board_tests)
+
 add_executable(lesson_content_tests
     LessonContentTest.cpp
 )
@@ -125,6 +147,23 @@ target_compile_definitions(lesson_content_tests
 )
 
 add_test(NAME lesson_content_tests COMMAND lesson_content_tests)
+
+add_executable(lesson_localizer_tests
+    LessonLocalizerTest.cpp
+)
+
+target_link_libraries(lesson_localizer_tests
+    PRIVATE
+        typing_application
+        typing_infrastructure
+)
+
+target_compile_definitions(lesson_localizer_tests
+    PRIVATE
+        TYPING_RESOURCES_DIR="${CMAKE_SOURCE_DIR}/resources"
+)
+
+add_test(NAME lesson_localizer_tests COMMAND lesson_localizer_tests)
 
 add_executable(star_rating_tests
     StarRatingTest.cpp

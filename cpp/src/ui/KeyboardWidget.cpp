@@ -1,5 +1,6 @@
 #include "ui/KeyboardWidget.h"
 
+#include "application/KeyboardBoard.h"
 #include "application/KeyboardLayout.h"
 #include "ui/FingerColors.h"
 #include "ui/Theme.h"
@@ -7,6 +8,7 @@
 #include <QFont>
 #include <QFontMetricsF>
 #include <QPainter>
+#include <QPainterPath>
 #include <QSizePolicy>
 #include <QPaintEvent>
 #include <QResizeEvent>
@@ -32,10 +34,10 @@ KeyboardWidget::KeyboardWidget(QWidget *parent) : QWidget(parent) {
     setSizePolicy(policy);
 }
 
-// A physical ANSI board is 15 key units wide and 5 rows tall, so its shape follows from the width alone.
+// Every board is 15 key units wide and 5 rows tall (ANSI and ISO alike), so its shape follows from the width alone.
 namespace {
-constexpr double kBoardUnits = 15.0;
-constexpr int kBoardRows = 5;
+using application::kBoardRows;
+using application::kBoardUnits;
 constexpr double kPad = KeyboardWidget::kBoardPadding;
 }  // namespace
 
@@ -56,7 +58,7 @@ void KeyboardWidget::setTarget(char32_t expected) {
     if (expected == 0) {
         setAccessibleDescription(QStringLiteral("On-screen keyboard."));
     } else {
-        const auto& layout = application::KeyboardLayout::usQwerty();
+        const auto& layout = application::KeyboardLayout::current();
         const auto* key = layout.find(expected);
         const QString label = key ? QString::fromStdString(key->label) : QString::fromUcs4(&expected, 1);
         const QString finger = QString::fromStdString(layout.fingerLabel(expected));
@@ -89,48 +91,18 @@ void KeyboardWidget::setGuideVisible(bool visible) {
 
 namespace {
 
-/// One cap on the drawn board. `id` links it to a KeyInfo in the typing layout; an empty id is a key the course
-/// never asks for (Caps, Ctrl, ...), drawn so the board looks and measures like the real thing.
-struct Cap {
-    const char *label;
-    double units;
-    const char *id;
-};
-
-const std::vector<std::vector<Cap>> &boardRows() {
-    static const std::vector<std::vector<Cap>> rows = {
-        {{"`", 1, "grave"}, {"1", 1, "1"}, {"2", 1, "2"}, {"3", 1, "3"}, {"4", 1, "4"}, {"5", 1, "5"}, {"6", 1, "6"},
-         {"7", 1, "7"}, {"8", 1, "8"}, {"9", 1, "9"}, {"0", 1, "0"}, {"-", 1, "minus"}, {"=", 1, "equals"},
-         {"Backspace", 2, ""}},
-        {{"Tab", 1.5, "tab"}, {"Q", 1, "q"}, {"W", 1, "w"}, {"E", 1, "e"}, {"R", 1, "r"}, {"T", 1, "t"},
-         {"Y", 1, "y"}, {"U", 1, "u"}, {"I", 1, "i"}, {"O", 1, "o"}, {"P", 1, "p"}, {"[", 1, "bracket-left"},
-         {"]", 1, "bracket-right"}, {"\\", 1.5, "backslash"}},
-        {{"Caps", 1.75, ""}, {"A", 1, "a"}, {"S", 1, "s"}, {"D", 1, "d"}, {"F", 1, "f"}, {"G", 1, "g"},
-         {"H", 1, "h"}, {"J", 1, "j"}, {"K", 1, "k"}, {"L", 1, "l"}, {";", 1, "semicolon"}, {"'", 1, "quote"},
-         {"Enter", 2.25, "enter"}},
-        {{"Shift", 2.25, "shift-left"}, {"Z", 1, "z"}, {"X", 1, "x"}, {"C", 1, "c"}, {"V", 1, "v"}, {"B", 1, "b"},
-         {"N", 1, "n"}, {"M", 1, "m"}, {",", 1, "comma"}, {".", 1, "period"}, {"/", 1, "slash"},
-         {"Shift", 2.75, "shift-right"}},
-        {{"Ctrl", 1.25, ""}, {"Win", 1.25, ""}, {"Alt", 1.25, ""}, {"Space", 6.25, "space"}, {"Alt", 1.25, ""},
-         {"Win", 1.25, ""}, {"Menu", 1.25, ""}, {"Ctrl", 1.25, ""}},
-    };
-    return rows;
-}
+using application::BoardCap;
 
 const application::KeyInfo *findById(const std::string &id) {
     if (id.empty()) {
         return nullptr;
     }
-    for (const auto &key : application::KeyboardLayout::usQwerty().keys()) {
+    for (const auto &key : application::KeyboardLayout::current().keys()) {
         if (key.id == id) {
             return &key;
         }
     }
     return nullptr;
-}
-
-bool isLetter(const application::KeyInfo &key) {
-    return key.base >= U'a' && key.base <= U'z';
 }
 
 /// The Shift cap to use for a shifted character: the one on the other hand from the typing key.
@@ -141,13 +113,14 @@ std::string shiftIdFor(const application::KeyInfo &key) {
 }  // namespace
 
 double KeyboardWidget::laneCenter(char32_t typed) {
-    const application::KeyInfo *info = application::KeyboardLayout::usQwerty().find(typed);
+    const auto &layout = application::KeyboardLayout::current();
+    const application::KeyInfo *info = layout.find(typed);
     if (!info) {
         return -1.0;
     }
-    for (const auto &row : boardRows()) {
+    for (const auto &row : application::boardRows(layout)) {
         double x = 0.0;
-        for (const Cap &cap : row) {
+        for (const BoardCap &cap : row) {
             if (cap.id == info->id) {
                 return (x + cap.units / 2.0) / kBoardUnits;
             }
@@ -161,7 +134,7 @@ void KeyboardWidget::paintEvent(QPaintEvent *) {
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
     const auto tokens = theme::fromPalette(palette());
-    const auto &layout = application::KeyboardLayout::usQwerty();
+    const auto &layout = application::KeyboardLayout::current();
 
     const double unit = std::max(8.0, std::min((width() - 2 * kPad) / kBoardUnits, (height() - 2 * kPad) / kBoardRows));
     const double boardWidth = unit * kBoardUnits;
@@ -185,11 +158,28 @@ void KeyboardWidget::paintEvent(QPaintEvent *) {
     QFont keyFont = font();
     keyFont.setStyleHint(QFont::SansSerif);
 
-    for (std::size_t row = 0; row < boardRows().size(); ++row) {
+    const auto rows = application::boardRows(layout);
+    for (std::size_t row = 0; row < rows.size(); ++row) {
         double x = left;
-        for (const Cap &cap : boardRows()[row]) {
-            const QRectF rect(x + gap / 2, top + row * unit + gap / 2, cap.units * unit - gap, unit - gap);
+        for (const BoardCap &cap : rows[row]) {
+            const double capLeft = x;
             x += cap.units * unit;
+            if (cap.shape == BoardCap::Shape::Spacer) {
+                continue;  // the lower part of an ISO Enter is drawn with the Enter
+            }
+            QRectF rect(capLeft + gap / 2, top + row * unit + gap / 2, cap.units * unit - gap, unit - gap);
+            // The ISO Enter is an L: the full-width cap in its own row plus a narrower part reaching down one more row.
+            // The label sits in the tall part.
+            QPainterPath isoEnter;
+            if (cap.shape == BoardCap::Shape::IsoEnter) {
+                const QRectF tall(capLeft + 0.25 * unit + gap / 2, rect.top(), cap.units * unit - 0.25 * unit - gap,
+                                  2 * unit - gap);
+                isoEnter.addRoundedRect(rect, unit * 0.14, unit * 0.14);
+                QPainterPath lower;
+                lower.addRoundedRect(tall, unit * 0.14, unit * 0.14);
+                isoEnter = isoEnter.united(lower);
+                rect = tall;
+            }
 
             const std::string id = cap.id;
             const application::KeyInfo *info = findById(id);
@@ -222,7 +212,11 @@ void KeyboardWidget::paintEvent(QPaintEvent *) {
             const bool wrongNow = isFlashed && wrongFlash_;
             painter.setPen(QPen(wrongNow ? tokens.incorrect : (isTarget ? tokens.target.lighter(130) : palette().color(QPalette::Mid)),
                                 isTarget || wrongNow ? 2.5 : 1.0));
-            painter.drawRoundedRect(rect, unit * 0.14, unit * 0.14);
+            if (cap.shape == BoardCap::Shape::IsoEnter) {
+                painter.drawPath(isoEnter);
+            } else {
+                painter.drawRoundedRect(rect, unit * 0.14, unit * 0.14);
+            }
 
             // Label colour: target keys use the contrast colour, spare keys are dimmed.
             QColor textColor = isTarget ? (tokens.dark ? Qt::black : Qt::white) : ((info || isShift) ? tokens.keyText : tokens.pending);
@@ -241,15 +235,18 @@ void KeyboardWidget::paintEvent(QPaintEvent *) {
 
             if (wrongNow) {
                 drawFitted(QStringLiteral("×"), rect, 0.5, Qt::AlignCenter);
-            } else if (info && !isLetter(*info) && info->shifted != info->base && info->shifted != U'\t' && info->shifted != U'\n') {
-                // Symbol keys carry both characters, shifted above, like the printed cap.
+            } else if (info && info->shifted != info->base &&
+                       QString::fromStdString(info->label) == QString::fromUcs4(&info->base, 1)) {
+                // Symbol keys carry both characters, shifted above, like the printed cap. (A letter key's label is its
+                // capital, and Tab, Enter and Space have no shifted character.)
                 const QRectF upper(rect.left(), rect.top() + rect.height() * 0.06, rect.width(), rect.height() * 0.46);
                 const QRectF lower(rect.left(), rect.top() + rect.height() * 0.48, rect.width(), rect.height() * 0.46);
                 drawFitted(QString::fromUcs4(&info->shifted, 1), upper, 0.30, Qt::AlignCenter);
                 drawFitted(QString::fromUcs4(&info->base, 1), lower, 0.34, Qt::AlignCenter);
             } else {
-                const bool word = QString::fromLatin1(cap.label).size() > 1;
-                drawFitted(QString::fromLatin1(cap.label), rect, word ? 0.27 : 0.40, Qt::AlignCenter);
+                const QString label = QString::fromStdString(info ? info->label : cap.label);
+                const bool word = label.size() > 1;
+                drawFitted(label, rect, word ? 0.27 : 0.40, Qt::AlignCenter);
             }
 
             // The raised bars on F and J that guide the index fingers.

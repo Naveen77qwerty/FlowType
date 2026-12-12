@@ -25,6 +25,8 @@ struct ProfilePreferences {
     /// Keyboard accent per finger as "#rrggbb", in the order pinky, ring, middle, index, thumb; "" keeps the colour
     /// the scheme gives that finger. Always five entries.
     std::vector<std::string> fingerAccents = std::vector<std::string>(5);
+    /// Id of the keyboard layout the app draws and teaches ("us", "es", ...); see KeyboardLayout::byId.
+    std::string keyboardLayout = "us";
     /// Font files the learner added (.ttf, .otf, .ttc); loaded again on every start.
     std::vector<std::string> customFontFiles;
     bool showCharacterFeedback = true;

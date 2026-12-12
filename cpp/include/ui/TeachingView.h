@@ -1,5 +1,6 @@
 #pragma once
 
+#include "application/LessonLocalizer.h"
 #include "application/LessonRunner.h"
 #include "application/ProgressService.h"
 #include "ui/TypewriterText.h"
@@ -23,6 +24,7 @@ namespace typing::ui {
 
 class LiveTypingWidget;
 class KeyboardWidget;
+class KeyboardPanel;
 class InstructionCard;
 class StarsWidget;
 class ResultCard;
@@ -49,6 +51,11 @@ public:
 public slots:
     /// The active user changed: show their lessons and progress.
     void refreshForUser();
+    /// The keyboard layout changed: show the lessons with the glyphs of the new layout, right where the learner is. A
+    /// lesson in progress stays on its screen, which starts again with the new text.
+    void refreshForLayout();
+    /// Puts keyboard focus on what the page in view is for. For the window to call when it comes back to this view.
+    void restoreFocus();
     void startSelectedLesson();
     void requestReturnToCourseList();
     void returnToCourseList();
@@ -57,6 +64,11 @@ public slots:
 
 signals:
     void backRequested();
+    /// The learner chose "All settings..." in the keyboard's quick settings. A lesson being typed is paused first.
+    void settingsRequested();
+    /// The learner picked a keyboard layout in the keyboard's quick settings. The window applies it, and the lesson on
+    /// screen changes in place (see refreshForLayout).
+    void layoutChosen(const QString &layoutId);
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -85,6 +97,7 @@ private:
     [[nodiscard]] std::string selectedLessonId() const;
 
     bool keyboardWanted_ = false;
+    std::shared_ptr<application::LayoutLessonRepository> lessons_;
     application::LessonRunner runner_;
     std::shared_ptr<application::ProgressService> progressService_;
 
@@ -109,6 +122,7 @@ private:
     ResultCard *resultCard_ = nullptr;
     QLabel *instructionPanelLabel_ = nullptr;  ///< the card's sentence; receives the key in key-finding screens
     LiveTypingWidget *typingWidget_ = nullptr;
+    KeyboardPanel *keyboardPanel_ = nullptr;
     KeyboardWidget *keyboardWidget_ = nullptr;
     QLabel *keyboardGuidanceLabel_ = nullptr;
     QLabel *timerLabel_ = nullptr;

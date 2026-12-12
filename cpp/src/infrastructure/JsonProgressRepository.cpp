@@ -1,5 +1,7 @@
 #include "infrastructure/JsonProgressRepository.h"
 
+#include "application/KeyboardLayout.h"
+
 #include <QByteArray>
 #include <QDir>
 #include <QFile>
@@ -238,6 +240,10 @@ application::ProgressLoadResult JsonProgressRepository::load() {
                                  ? textScalePercent
                                  : 100;
     prefs.fontFamily = prefsObj.value(QStringLiteral("fontFamily")).toString().toStdString();
+    // A layout this version does not know, or does not yet offer, is not applied: the profile uses US.
+    const application::KeyboardLayout &savedLayout =
+        application::KeyboardLayout::byId(prefsObj.value(QStringLiteral("keyboardLayout")).toString().toStdString());
+    prefs.keyboardLayout = savedLayout.lessonsReady() ? savedLayout.id() : application::KeyboardLayout::usQwerty().id();
     prefs.colorScheme = prefsObj.value(QStringLiteral("colorScheme")).toString() == QLatin1String("color")
                             ? "color"
                             : "monochrome";
@@ -305,6 +311,7 @@ application::ProgressSaveResult JsonProgressRepository::save(const domain::UserP
         QString::fromStdString(profile.preferences().preferredDifficulty));
     prefsObj.insert(QStringLiteral("textScalePercent"), profile.preferences().textScalePercent);
     prefsObj.insert(QStringLiteral("fontFamily"), QString::fromStdString(profile.preferences().fontFamily));
+    prefsObj.insert(QStringLiteral("keyboardLayout"), QString::fromStdString(profile.preferences().keyboardLayout));
     QJsonArray fontFilesArr;
     for (const std::string& file : profile.preferences().customFontFiles) {
         fontFilesArr.append(QString::fromStdString(file));

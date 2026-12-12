@@ -38,6 +38,10 @@ struct LessonScreen {
     std::string instruction;
     std::string text;
     TypingPresentation presentation = TypingPresentation::Text;
+    /// Typing screens only: the text is ordinary language (word lists, lines, sentences, paragraphs) rather than a drill
+    /// on particular keys. On another keyboard layout the words are kept as words where the learner can type them,
+    /// instead of being rewritten key by key.
+    bool naturalText = false;
     /// Instruction screens only: key id (for example "f", "space") the learner must find.
     std::string targetKey;
     /// With targetKey: the learner must type the key's Shift character (for example "!" on the "1" key).
