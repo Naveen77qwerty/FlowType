@@ -21,6 +21,8 @@ struct GlyphLayout {
     const char *name;
     GlyphRows base;
     GlyphRows shifted;
+    /// The board has an AltGr key (drawn on 18 layouts: 6 to 20 and 23 to 25 in the doc's numbering).
+    bool altGr = false;
 };
 
 /// Every layout except US, in the order of Typing.com's keyboard dropdown (see docs/Keyboard Layouts and Lesson Changes.md).

@@ -32,6 +32,8 @@ public:
 
     [[nodiscard]] const std::string& id() const noexcept { return id_; }
     [[nodiscard]] const std::string& name() const noexcept { return name_; }
+    /// Whether the board has an AltGr key in place of the right Alt.
+    [[nodiscard]] bool hasAltGr() const noexcept { return altGr_; }
     [[nodiscard]] const std::vector<KeyInfo>& keys() const noexcept { return keys_; }
     [[nodiscard]] const KeyInfo* find(char32_t typed) const noexcept;
     [[nodiscard]] bool needsShift(char32_t typed) const noexcept;
@@ -39,9 +41,10 @@ public:
     [[nodiscard]] std::string fingerLabel(char32_t typed) const;
 
 private:
-    KeyboardLayout(std::string id, std::string name, std::vector<KeyInfo> keys);
+    KeyboardLayout(std::string id, std::string name, std::vector<KeyInfo> keys, bool altGr = false);
     std::string id_;
     std::string name_;
+    bool altGr_ = false;
     std::vector<KeyInfo> keys_;
 };
 

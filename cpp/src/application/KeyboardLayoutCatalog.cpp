@@ -35,61 +35,61 @@ const std::array<GlyphLayout, 29> kLayouts{{
     // 6 Español (America Latina)
     {"es-latam", "Español (America Latina)",
      {{U"|1234567890'¿", U"qwertyuiop´+", U"asdfghjklñ{}", isoBottom}},
-     {{U"°!\"#$%&/()=?¡", U"QWERTYUIOP¨*", U"ASDFGHJKLÑ[]", isoBottomShifted}}},
+     {{U"°!\"#$%&/()=?¡", U"QWERTYUIOP¨*", U"ASDFGHJKLÑ[]", isoBottomShifted}}, true},
     // 7 Español (ISO)
     {"es", "Español (ISO)",
      {{U"º1234567890'¡", U"qwertyuiop`+", U"asdfghjklñ´ç", isoBottom}},
-     {{U"ª!\"·$%&/()=?¿", U"QWERTYUIOP^*", U"ASDFGHJKLÑ¨Ç", isoBottomShifted}}},
+     {{U"ª!\"·$%&/()=?¿", U"QWERTYUIOP^*", U"ASDFGHJKLÑ¨Ç", isoBottomShifted}}, true},
     // 8 Français (AZERTY): digits need Shift; comma, semicolon, colon and ! are on the bottom row.
     {"fr", "Français (AZERTY)",
      {{U"²&é\"'(-è_çà)=", U"azertyuiop^$", U"qsdfghjklmù*", U"<wxcvbn,;:!"}},
-     {{U"²1234567890°+", U"AZERTYUIOP¨£", U"QSDFGHJKLM%µ", U">WXCVBN?./§"}}},
+     {{U"²1234567890°+", U"AZERTYUIOP¨£", U"QSDFGHJKLM%µ", U">WXCVBN?./§"}}, true},
     // 9 Italiano
     {"it", "Italiano",
      {{U"\\1234567890'ì", U"qwertyuiopè+", U"asdfghjklòàù", isoBottom}},
-     {{U"|!\"£$%&/()=?^", U"QWERTYUIOPé*", U"ASDFGHJKLç°§", isoBottomShifted}}},
+     {{U"|!\"£$%&/()=?^", U"QWERTYUIOPé*", U"ASDFGHJKLç°§", isoBottomShifted}}, true},
     // 10 Português (Portugal)
     {"pt", "Português (Portugal)",
      {{U"\\1234567890'«", U"qwertyuiop+´", U"asdfghjklçº~", isoBottom}},
-     {{U"|!\"#$%&/()=?»", U"QWERTYUIOP*`", U"ASDFGHJKLÇª^", isoBottomShifted}}},
+     {{U"|!\"#$%&/()=?»", U"QWERTYUIOP*`", U"ASDFGHJKLÇª^", isoBottomShifted}}, true},
     // 11 Português (Brazil ABNT2): the semicolon has its own bottom-row key, and there is an extra / ? key.
     {"br-abnt2", "Português (Brazil ABNT2)",
      {{U"'1234567890-=", U"qwertyuiop´[", U"asdfghjklç~]", U"\\zxcvbnm,.;/"}},
-     {{U"\"!@#$%¨&*()_+", U"QWERTYUIOP`{", U"ASDFGHJKLÇ^}", U"|ZXCVBNM<>:?"}}},
+     {{U"\"!@#$%¨&*()_+", U"QWERTYUIOP`{", U"ASDFGHJKLÇ^}", U"|ZXCVBNM<>:?"}}, true},
     // 12 Português (Brazil ABNT): ABNT2 without the extra / ? key.
     {"br-abnt", "Português (Brazil ABNT)",
      {{U"'1234567890-=", U"qwertyuiop´[", U"asdfghjklç~]", U"\\zxcvbnm,.;"}},
-     {{U"\"!@#$%¨&*()_+", U"QWERTYUIOP`{", U"ASDFGHJKLÇ^}", U"|ZXCVBNM<>:"}}},
+     {{U"\"!@#$%¨&*()_+", U"QWERTYUIOP`{", U"ASDFGHJKLÇ^}", U"|ZXCVBNM<>:"}}, true},
     // 13 Português (Brazilian Pro)
-    {"br-pro", "Português (Brazilian Pro)", usBase, usShifted},
+    {"br-pro", "Português (Brazilian Pro)", usBase, usShifted, true},
     // 14 Norwegian
     {"no", "Norwegian",
      {{U"|1234567890+\\", U"qwertyuiopå¨", U"asdfghjkløæ'", isoBottom}},
-     {{U"§!\"#¤%&/()=?`", U"QWERTYUIOPÅ^", U"ASDFGHJKLØÆ*", isoBottomShifted}}},
+     {{U"§!\"#¤%&/()=?`", U"QWERTYUIOPÅ^", U"ASDFGHJKLØÆ*", isoBottomShifted}}, true},
     // 15 Dansk (Danish)
     {"da", "Dansk (Danish)",
      {{U"½1234567890+´", U"qwertyuiopå¨", U"asdfghjklæø'", isoBottom}},
-     {{U"§!\"#¤%&/()=?`", U"QWERTYUIOPÅ^", U"ASDFGHJKLÆØ*", isoBottomShifted}}},
+     {{U"§!\"#¤%&/()=?`", U"QWERTYUIOPÅ^", U"ASDFGHJKLÆØ*", isoBottomShifted}}, true},
     // 16 Swedish
     {"sv", "Swedish",
      {{U"§1234567890+´", U"qwertyuiopå¨", U"asdfghjklöä'", isoBottom}},
-     {{U"½!\"#¤%&/()=?`", U"QWERTYUIOPÅ^", U"ASDFGHJKLÖÄ*", isoBottomShifted}}},
+     {{U"½!\"#¤%&/()=?`", U"QWERTYUIOPÅ^", U"ASDFGHJKLÖÄ*", isoBottomShifted}}, true},
     // 17 Finnish: identical to Swedish as Typing.com lists it.
     {"fi", "Finnish",
      {{U"§1234567890+´", U"qwertyuiopå¨", U"asdfghjklöä'", isoBottom}},
-     {{U"½!\"#¤%&/()=?`", U"QWERTYUIOPÅ^", U"ASDFGHJKLÖÄ*", isoBottomShifted}}},
+     {{U"½!\"#¤%&/()=?`", U"QWERTYUIOPÅ^", U"ASDFGHJKLÖÄ*", isoBottomShifted}}, true},
     // 18 Deutsch (QWERTZ)
     {"de", "Deutsch (QWERTZ)",
      {{U"^1234567890ß´", U"qwertzuiopü+", U"asdfghjklöä#", qwertzBottom}},
-     {{U"°!\"§$%&/()=?`", U"QWERTZUIOPÜ*", U"ASDFGHJKLÖÄ'", qwertzBottomShifted}}},
+     {{U"°!\"§$%&/()=?`", U"QWERTZUIOPÜ*", U"ASDFGHJKLÖÄ'", qwertzBottomShifted}}, true},
     // 19 Swiss Deutsch (QWERTZ): the shifted ü ö ä keys give è é à.
     {"de-ch", "Swiss Deutsch (QWERTZ)",
      {{U"§1234567890'^", U"qwertzuiopü¨", U"asdfghjklöä$", qwertzBottom}},
-     {{U"°+\"*ç%&/()=?`", U"QWERTZUIOPè!", U"ASDFGHJKLéà£", qwertzBottomShifted}}},
+     {{U"°+\"*ç%&/()=?`", U"QWERTZUIOPè!", U"ASDFGHJKLéà£", qwertzBottomShifted}}, true},
     // 20 Swiss Français (QWERTZ): the same keys with the accents the other way round.
     {"fr-ch", "Swiss Français (QWERTZ)",
      {{U"§1234567890'^", U"qwertzuiopè¨", U"asdfghjkléà$", qwertzBottom}},
-     {{U"°+\"*ç%&/()=?`", U"QWERTZUIOPü!", U"ASDFGHJKLöä£", qwertzBottomShifted}}},
+     {{U"°+\"*ç%&/()=?`", U"QWERTZUIOPü!", U"ASDFGHJKLöä£", qwertzBottomShifted}}, true},
     // 21 Japanese: Latin keys as US (romaji); the kana printed on the keys are a drawing detail, not typed glyphs.
     {"ja", "Japanese (日本語)", usBase, usShifted},
     // 22 Chinese: Latin keys as US (pinyin).
@@ -97,15 +97,15 @@ const std::array<GlyphLayout, 29> kLayouts{{
     // 23 Croatian (QWERTZ)
     {"hr", "Croatian",
      {{U"¸1234567890'+", U"qwertzuiopšđ", U"asdfghjklčćž", qwertzBottom}},
-     {{U"¨!\"#$%&/()=?*", U"QWERTZUIOPŠĐ", U"ASDFGHJKLČĆŽ", qwertzBottomShifted}}},
+     {{U"¨!\"#$%&/()=?*", U"QWERTZUIOPŠĐ", U"ASDFGHJKLČĆŽ", qwertzBottomShifted}}, true},
     // 24 Estonian
     {"et", "Estonian",
      {{U"ˇ1234567890+´", U"qwertyuiopüõ", U"asdfghjklöä'", isoBottom}},
-     {{U"~!\"#¤%&/()=?`", U"QWERTYUIOPÜÕ", U"ASDFGHJKLÖÄ*", isoBottomShifted}}},
+     {{U"~!\"#¤%&/()=?`", U"QWERTYUIOPÜÕ", U"ASDFGHJKLÖÄ*", isoBottomShifted}}, true},
     // 25 Icelandic
     {"is", "Icelandic",
      {{U"°1234567890ö-", U"qwertyuiopð'", U"asdfghjklæ´+", U"<zxcvbnm,.þ"}},
-     {{U"¨!\"#$%&/()=Ö_", U"QWERTYUIOPÐ?", U"ASDFGHJKLÆ´*", U">ZXCVBNM;:Þ"}}},
+     {{U"¨!\"#$%&/()=Ö_", U"QWERTYUIOPÐ?", U"ASDFGHJKLÆ´*", U">ZXCVBNM;:Þ"}}, true},
     // 26 Türkçe F
     {"tr-f", "Türkçe F",
      {{U"+1234567890/-", U"fgğıodrnhpqw", U"uieaütkmlyşx", U"<jövcçzsb.,"}},

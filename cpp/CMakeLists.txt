@@ -18,6 +18,7 @@ target_compile_features(typing_domain PUBLIC cxx_std_20)
 
 add_library(typing_application STATIC
     src/application/AdaptivePracticeGenerator.cpp
+    src/application/KeyboardBoard.cpp
     src/application/KeyboardLayout.cpp
     src/application/KeyboardLayoutCatalog.cpp
     src/application/KeyErrorAnalyzer.cpp
@@ -29,6 +30,7 @@ add_library(typing_application STATIC
     include/application/AdaptivePracticeGenerator.h
     include/application/ContentRepository.h
     include/application/KeyErrorAnalyzer.h
+    include/application/KeyboardBoard.h
     include/application/KeyboardLayout.h
     include/application/LessonRepository.h
     include/application/LessonRunner.h

@@ -185,8 +185,8 @@ std::vector<KeyInfo> keysFromGlyphs(const GlyphLayout& layout) {
 
 }  // namespace
 
-KeyboardLayout::KeyboardLayout(std::string id, std::string name, std::vector<KeyInfo> keys)
-    : id_(std::move(id)), name_(std::move(name)), keys_(std::move(keys)) {}
+KeyboardLayout::KeyboardLayout(std::string id, std::string name, std::vector<KeyInfo> keys, bool altGr)
+    : id_(std::move(id)), name_(std::move(name)), altGr_(altGr), keys_(std::move(keys)) {}
 
 const KeyboardLayout& KeyboardLayout::usQwerty() { return *all().front(); }
 
@@ -196,7 +196,7 @@ const std::vector<const KeyboardLayout*>& KeyboardLayout::all() {
         layouts.reserve(1 + glyphLayouts().size());
         layouts.push_back(KeyboardLayout("us", "United States Standard", usKeys()));
         for (const GlyphLayout& layout : glyphLayouts()) {
-            layouts.push_back(KeyboardLayout(layout.id, layout.name, keysFromGlyphs(layout)));
+            layouts.push_back(KeyboardLayout(layout.id, layout.name, keysFromGlyphs(layout), layout.altGr));
         }
         return layouts;
     }();
