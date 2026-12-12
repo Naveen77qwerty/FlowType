@@ -37,6 +37,18 @@ target_link_libraries(json_progress_repository_tests
 
 add_test(NAME json_progress_repository_tests COMMAND json_progress_repository_tests)
 
+add_executable(user_profiles_tests
+    UserProfilesTest.cpp
+)
+
+target_link_libraries(user_profiles_tests
+    PRIVATE
+        typing_infrastructure
+        Qt6::Core
+)
+
+add_test(NAME user_profiles_tests COMMAND user_profiles_tests)
+
 add_executable(json_lesson_repository_tests
     JsonLessonRepositoryTest.cpp
 )

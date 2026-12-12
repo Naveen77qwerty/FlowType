@@ -5,7 +5,7 @@
 #include "application/ProgressService.h"
 #include "infrastructure/JsonLessonContentRepository.h"
 #include "infrastructure/JsonPracticeContentRepository.h"
-#include "infrastructure/JsonProgressRepository.h"
+#include "infrastructure/JsonUserDirectory.h"
 #include "ui/FingerColors.h"
 #include "ui/FontLibrary.h"
 #include "ui/LiveTypingWidget.h"
@@ -239,8 +239,8 @@ MainWindow::MainWindow(
     auto lessonRepo = createLessonRepository(lessonLoadError);
 
     if (!progressService_) {
-        auto progressRepo = std::make_shared<typing::infrastructure::JsonProgressRepository>();
-        progressService_ = std::make_shared<typing::application::ProgressService>(progressRepo);
+        progressService_ = typing::application::ProgressService::forUsers(
+            std::make_shared<typing::infrastructure::JsonUserDirectory>());
     }
 
     QStringList warnings;
@@ -262,8 +262,8 @@ MainWindow::MainWindow(
 
     practiceView_ = new typing::ui::PracticeView(
         std::move(contentRepo), progressService_, lessonRepo, stack_);
-    teachingView_ = new typing::ui::TeachingView(std::move(lessonRepo), progressService_, stack_);
-    settingsView_ = new typing::ui::SettingsView(progressService_, stack_);
+    teachingView_ = new typing::ui::TeachingView(lessonRepo, progressService_, stack_);
+    settingsView_ = new typing::ui::SettingsView(progressService_, lessonRepo, stack_);
 
     stack_->addWidget(homePage_);
     stack_->addWidget(practiceView_);
@@ -303,6 +303,11 @@ MainWindow::MainWindow(
     });
     connect(settingsView_, &typing::ui::SettingsView::settingsSaved,
             this, &MainWindow::applyPreferences);
+    connect(settingsView_, &typing::ui::SettingsView::activeUserChanged, this, [this]() {
+        applyPreferences();  // each user has their own settings
+        practiceView_->refreshForUser();
+        teachingView_->refreshForUser();
+    });
 
     // Home page keys: P, L and S highlight a choice, Enter opens the highlighted one (as on every page). These are plain letters, so
     // they are only enabled while the home page is showing; everywhere else the letters belong to typing.
