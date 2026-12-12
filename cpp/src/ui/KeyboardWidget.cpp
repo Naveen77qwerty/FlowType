@@ -56,7 +56,7 @@ void KeyboardWidget::setTarget(char32_t expected) {
     if (expected == 0) {
         setAccessibleDescription(QStringLiteral("On-screen keyboard."));
     } else {
-        const auto& layout = application::KeyboardLayout::usQwerty();
+        const auto& layout = application::KeyboardLayout::current();
         const auto* key = layout.find(expected);
         const QString label = key ? QString::fromStdString(key->label) : QString::fromUcs4(&expected, 1);
         const QString finger = QString::fromStdString(layout.fingerLabel(expected));
@@ -111,8 +111,9 @@ const std::vector<std::vector<Cap>> &boardRows() {
         {{"Shift", 2.25, "shift-left"}, {"Z", 1, "z"}, {"X", 1, "x"}, {"C", 1, "c"}, {"V", 1, "v"}, {"B", 1, "b"},
          {"N", 1, "n"}, {"M", 1, "m"}, {",", 1, "comma"}, {".", 1, "period"}, {"/", 1, "slash"},
          {"Shift", 2.75, "shift-right"}},
-        {{"Ctrl", 1.25, ""}, {"Win", 1.25, ""}, {"Alt", 1.25, ""}, {"Space", 6.25, "space"}, {"Alt", 1.25, ""},
-         {"Win", 1.25, ""}, {"Menu", 1.25, ""}, {"Ctrl", 1.25, ""}},
+        // No Menu key: Space takes its width, which makes the row symmetric (3.75 | 7.5 | 3.75) and still 15 units.
+        {{"Ctrl", 1.25, ""}, {"Win", 1.25, ""}, {"Alt", 1.25, ""}, {"Space", 7.5, "space"}, {"Alt", 1.25, ""},
+         {"Win", 1.25, ""}, {"Ctrl", 1.25, ""}},
     };
     return rows;
 }
@@ -121,7 +122,7 @@ const application::KeyInfo *findById(const std::string &id) {
     if (id.empty()) {
         return nullptr;
     }
-    for (const auto &key : application::KeyboardLayout::usQwerty().keys()) {
+    for (const auto &key : application::KeyboardLayout::current().keys()) {
         if (key.id == id) {
             return &key;
         }
@@ -141,7 +142,7 @@ std::string shiftIdFor(const application::KeyInfo &key) {
 }  // namespace
 
 double KeyboardWidget::laneCenter(char32_t typed) {
-    const application::KeyInfo *info = application::KeyboardLayout::usQwerty().find(typed);
+    const application::KeyInfo *info = application::KeyboardLayout::current().find(typed);
     if (!info) {
         return -1.0;
     }
@@ -161,7 +162,7 @@ void KeyboardWidget::paintEvent(QPaintEvent *) {
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
     const auto tokens = theme::fromPalette(palette());
-    const auto &layout = application::KeyboardLayout::usQwerty();
+    const auto &layout = application::KeyboardLayout::current();
 
     const double unit = std::max(8.0, std::min((width() - 2 * kPad) / kBoardUnits, (height() - 2 * kPad) / kBoardRows));
     const double boardWidth = unit * kBoardUnits;

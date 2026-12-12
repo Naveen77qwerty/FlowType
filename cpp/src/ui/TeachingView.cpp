@@ -98,7 +98,7 @@ QString formatSeconds(int seconds) {
 /// Returns the character that types the key with this id (for example "space" -> ' '), or its Shift character
 /// ("1" -> '!') when `shifted`.
 char32_t characterForKeyId(const std::string &keyId, bool shifted = false) {
-    for (const auto &key : application::KeyboardLayout::usQwerty().keys()) {
+    for (const auto &key : application::KeyboardLayout::current().keys()) {
         if (key.id == keyId) {
             return shifted && key.shifted != 0 ? key.shifted : key.base;
         }
@@ -390,7 +390,7 @@ void TeachingView::buildLessonPage() {
         if (expected == 0) {
             keyboardGuidanceLabel_->setText(QStringLiteral("Passage complete"));
         } else {
-            const auto& layout = application::KeyboardLayout::usQwerty();
+            const auto& layout = application::KeyboardLayout::current();
             const auto* key = layout.find(expected);
             const QString keyName = key ? QString::fromStdString(key->label) : QString::fromUcs4(&expected, 1);
             keyboardGuidanceLabel_->setText(QStringLiteral("Next: %1 · %2")
@@ -798,7 +798,7 @@ void TeachingView::renderCurrentScreen() {
                 setKeyboardWanted(true);
                 keyboardGuidanceLabel_->setVisible(false);  // the card already names the key and finger
                 keyboardWidget_->setTarget(target);
-                const auto &layout = application::KeyboardLayout::usQwerty();
+                const auto &layout = application::KeyboardLayout::current();
                 const application::KeyInfo *keyInfo = layout.find(target);
                 instructionCard_->showKeyFinding(
                     QString::fromStdString(screen->instruction), targetLabel(*screen),
@@ -1062,7 +1062,7 @@ void TeachingView::handleTargetKeyPress(QKeyEvent *event) {
     if (typed == 0 || (typed < 0x20U && typed != U'\n' && typed != U'\t')) {
         return;
     }
-    const auto &layout = application::KeyboardLayout::usQwerty();
+    const auto &layout = application::KeyboardLayout::current();
     const char32_t wanted = characterForKeyId(screen->targetKey, screen->targetShifted);
     const bool rightKey = layout.keyId(typed) == screen->targetKey;
     // A Shift character must be typed with Shift: the bare key is the right key but not yet the right character.

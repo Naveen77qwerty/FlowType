@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace typing::application {
@@ -14,8 +15,6 @@ struct KeyInfo {
     Hand hand = Hand::Either;
     Finger finger = Finger::Index;
     int row = 0;
-    double xCenter = 0.0;
-    double width = 1.0;
     std::string id;
     std::string label;
 };
@@ -23,6 +22,16 @@ struct KeyInfo {
 class KeyboardLayout final {
 public:
     [[nodiscard]] static const KeyboardLayout& usQwerty();
+    /// Every layout the app knows, US first.
+    [[nodiscard]] static const std::vector<const KeyboardLayout*>& all();
+    /// The layout with this id; an unknown id gives US.
+    [[nodiscard]] static const KeyboardLayout& byId(std::string_view id);
+    /// The layout the app is drawing and teaching right now: US until another is chosen.
+    [[nodiscard]] static const KeyboardLayout& current();
+    static void setCurrent(const KeyboardLayout& layout);
+
+    [[nodiscard]] const std::string& id() const noexcept { return id_; }
+    [[nodiscard]] const std::string& name() const noexcept { return name_; }
     [[nodiscard]] const std::vector<KeyInfo>& keys() const noexcept { return keys_; }
     [[nodiscard]] const KeyInfo* find(char32_t typed) const noexcept;
     [[nodiscard]] bool needsShift(char32_t typed) const noexcept;
@@ -30,7 +39,9 @@ public:
     [[nodiscard]] std::string fingerLabel(char32_t typed) const;
 
 private:
-    KeyboardLayout();
+    KeyboardLayout(std::string id, std::string name, std::vector<KeyInfo> keys);
+    std::string id_;
+    std::string name_;
     std::vector<KeyInfo> keys_;
 };
 

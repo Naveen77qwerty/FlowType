@@ -251,7 +251,7 @@ PracticeView::PracticeView(
         if (expected == 0) {
             keyboardGuidanceLabel_->setText(QStringLiteral("Practice passage"));
         } else {
-            const auto& layout = application::KeyboardLayout::usQwerty();
+            const auto& layout = application::KeyboardLayout::current();
             const auto* key = layout.find(expected);
             const QString keyName = key ? QString::fromUtf8(key->label) : QString::fromUcs4(&expected, 1);
             keyboardGuidanceLabel_->setText(QStringLiteral("Next: %1 · %2")

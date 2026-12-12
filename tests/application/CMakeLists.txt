@@ -109,6 +109,17 @@ target_link_libraries(keyboard_layout_tests
 
 add_test(NAME keyboard_layout_tests COMMAND keyboard_layout_tests)
 
+add_executable(keyboard_layout_catalog_tests
+    KeyboardLayoutCatalogTest.cpp
+)
+
+target_link_libraries(keyboard_layout_catalog_tests
+    PRIVATE
+        typing_application
+)
+
+add_test(NAME keyboard_layout_catalog_tests COMMAND keyboard_layout_catalog_tests)
+
 add_executable(lesson_content_tests
     LessonContentTest.cpp
 )
