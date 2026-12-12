@@ -36,6 +36,8 @@ public:
     [[nodiscard]] bool hasAltGr() const noexcept { return altGr_; }
     [[nodiscard]] const std::vector<KeyInfo>& keys() const noexcept { return keys_; }
     [[nodiscard]] const KeyInfo* find(char32_t typed) const noexcept;
+    /// The key at the position with this id ("j", "semicolon", "space" ...), or null when the layout has none.
+    [[nodiscard]] const KeyInfo* findById(std::string_view id) const noexcept;
     [[nodiscard]] bool needsShift(char32_t typed) const noexcept;
     [[nodiscard]] std::string keyId(char32_t typed) const;
     [[nodiscard]] std::string fingerLabel(char32_t typed) const;

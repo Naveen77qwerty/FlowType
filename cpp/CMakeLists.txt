@@ -22,6 +22,7 @@ add_library(typing_application STATIC
     src/application/KeyboardLayout.cpp
     src/application/KeyboardLayoutCatalog.cpp
     src/application/KeyErrorAnalyzer.cpp
+    src/application/LessonLocalizer.cpp
     src/application/LessonRunner.cpp
     src/application/PracticeContentPool.cpp
     src/application/ProgressService.cpp
@@ -32,11 +33,13 @@ add_library(typing_application STATIC
     include/application/KeyErrorAnalyzer.h
     include/application/KeyboardBoard.h
     include/application/KeyboardLayout.h
+    include/application/LessonLocalizer.h
     include/application/LessonRepository.h
     include/application/LessonRunner.h
     include/application/ProgressRepository.h
     include/application/ProgressService.h
     include/application/StarRating.h
+    include/application/Utf8.h
     include/application/UserDirectory.h
     include/application/UserStats.h
 )

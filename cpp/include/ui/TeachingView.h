@@ -1,5 +1,6 @@
 #pragma once
 
+#include "application/LessonLocalizer.h"
 #include "application/LessonRunner.h"
 #include "application/ProgressService.h"
 #include "ui/TypewriterText.h"
@@ -49,6 +50,8 @@ public:
 public slots:
     /// The active user changed: show their lessons and progress.
     void refreshForUser();
+    /// The keyboard layout changed: show the lessons with the glyphs of the new layout. A lesson in progress is left.
+    void refreshForLayout();
     void startSelectedLesson();
     void requestReturnToCourseList();
     void returnToCourseList();
@@ -85,6 +88,7 @@ private:
     [[nodiscard]] std::string selectedLessonId() const;
 
     bool keyboardWanted_ = false;
+    std::shared_ptr<application::LayoutLessonRepository> lessons_;
     application::LessonRunner runner_;
     std::shared_ptr<application::ProgressService> progressService_;
 

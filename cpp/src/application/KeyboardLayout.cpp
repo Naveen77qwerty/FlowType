@@ -1,5 +1,6 @@
 #include "application/KeyboardLayout.h"
 
+#include "application/Utf8.h"
 #include "KeyboardLayoutCatalog.h"
 
 #include <algorithm>
@@ -90,26 +91,6 @@ const char* handName(Hand hand) {
         case Hand::Either: return "either";
     }
     return "either";
-}
-
-std::string toUtf8(char32_t c) {
-    std::string out;
-    if (c < 0x80) {
-        out += static_cast<char>(c);
-    } else if (c < 0x800) {
-        out += static_cast<char>(0xC0 | (c >> 6));
-        out += static_cast<char>(0x80 | (c & 0x3F));
-    } else if (c < 0x10000) {
-        out += static_cast<char>(0xE0 | (c >> 12));
-        out += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
-        out += static_cast<char>(0x80 | (c & 0x3F));
-    } else {
-        out += static_cast<char>(0xF0 | (c >> 18));
-        out += static_cast<char>(0x80 | ((c >> 12) & 0x3F));
-        out += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
-        out += static_cast<char>(0x80 | (c & 0x3F));
-    }
-    return out;
 }
 
 /// Latin letters (with or without accents) and the Hebrew, Greek and other scripts above them; not punctuation or symbols.
@@ -234,6 +215,11 @@ const KeyInfo* KeyboardLayout::find(char32_t typed) const noexcept {
     const auto found = std::find_if(keys_.begin(), keys_.end(), [typed](const KeyInfo& key) {
         return key.base == typed || key.shifted == typed;
     });
+    return found == keys_.end() ? nullptr : &*found;
+}
+
+const KeyInfo* KeyboardLayout::findById(std::string_view id) const noexcept {
+    const auto found = std::find_if(keys_.begin(), keys_.end(), [id](const KeyInfo& key) { return key.id == id; });
     return found == keys_.end() ? nullptr : &*found;
 }
 

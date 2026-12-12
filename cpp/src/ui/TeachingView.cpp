@@ -39,17 +39,24 @@ const domain::UserProfile& emptyProfile() {
     return profile;
 }
 
-/// A key as the learner reads it: letters and digits as printed on the cap, named keys in title case, and
-/// punctuation by name with its symbol, so "quote" reads "apostrophe (')" rather than "QUOTE".
+/// A key as the learner reads it: named keys in title case, and every other key by what the current layout prints
+/// there: letters and digits as on the cap, punctuation by name with its symbol, so the quote key reads
+/// "apostrophe (')" on US and "´" on a layout with an accent key there.
 QString lessonKeyLabel(const std::string &key) {
     static const std::map<std::string, QString> names = {
-        {"space", QStringLiteral("Space")},          {"enter", QStringLiteral("Enter")},
-        {"tab", QStringLiteral("Tab")},              {"shift", QStringLiteral("Shift")},
-        {"comma", QStringLiteral("comma (,)")},      {"period", QStringLiteral("period (.)")},
-        {"quote", QStringLiteral("apostrophe (')")}, {"semicolon", QStringLiteral("semicolon (;)")},
-        {"slash", QStringLiteral("slash (/)")}};
+        {"space", QStringLiteral("Space")}, {"enter", QStringLiteral("Enter")},
+        {"tab", QStringLiteral("Tab")},     {"shift", QStringLiteral("Shift")}};
     const auto named = names.find(key);
-    return named != names.end() ? named->second : QString::fromStdString(key).toUpper();
+    if (named != names.end()) {
+        return named->second;
+    }
+    const application::KeyInfo *info = application::KeyboardLayout::current().findById(key);
+    if (!info) {
+        return QString::fromStdString(key).toUpper();
+    }
+    const QString name = QString::fromStdString(application::keyName(*info));
+    const QString glyph = QString::fromUcs4(&info->base, 1);
+    return name == glyph || QChar::isLetterOrNumber(info->base) ? name : QStringLiteral("%1 (%2)").arg(name, glyph);
 }
 
 QString lessonKeysLabel(const std::vector<std::string> &keys) {
@@ -131,7 +138,9 @@ TeachingView::TeachingView(
     std::shared_ptr<application::ProgressService> progressService,
     QWidget *parent)
     : QWidget(parent),
-      runner_(std::move(lessonRepository)),
+      lessons_(std::make_shared<application::LayoutLessonRepository>(std::move(lessonRepository),
+                                                                      application::KeyboardLayout::current())),
+      runner_(lessons_),
       progressService_(std::move(progressService)) {
     auto *rootLayout = theme::makeCenteredColumn(this, theme::metrics::wideColumnWidth);
     pages_ = new QStackedWidget(this);
@@ -459,6 +468,14 @@ void TeachingView::buildCompletionPage() {
 
 void TeachingView::refreshForUser() {
     populateLessons();
+}
+
+void TeachingView::refreshForLayout() {
+    if (runner_.currentLesson()) {
+        returnToCourseList();  // the lesson on screen was written for the previous layout
+    }
+    lessons_->setLayout(application::KeyboardLayout::current());
+    populateLessons(selectedLessonId());
 }
 
 void TeachingView::populateLessons(const std::string& selectedLessonId) {

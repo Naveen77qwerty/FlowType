@@ -148,6 +148,23 @@ target_compile_definitions(lesson_content_tests
 
 add_test(NAME lesson_content_tests COMMAND lesson_content_tests)
 
+add_executable(lesson_localizer_tests
+    LessonLocalizerTest.cpp
+)
+
+target_link_libraries(lesson_localizer_tests
+    PRIVATE
+        typing_application
+        typing_infrastructure
+)
+
+target_compile_definitions(lesson_localizer_tests
+    PRIVATE
+        TYPING_RESOURCES_DIR="${CMAKE_SOURCE_DIR}/resources"
+)
+
+add_test(NAME lesson_localizer_tests COMMAND lesson_localizer_tests)
+
 add_executable(star_rating_tests
     StarRatingTest.cpp
 )
