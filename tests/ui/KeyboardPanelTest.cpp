@@ -56,7 +56,7 @@ void testPanelNamesTheLayoutAndOffersQuickSettings() {
     for (const KeyboardLayout *layout : KeyboardLayout::offered()) {
         offered.push_back(layout->id());
     }
-    assert(listed == offered && listed.size() == 24);
+    assert(listed == offered && listed.size() == 30);
     assert(entryFor(panel, "dvorak") == nullptr);  // lessons not ready: not offered
 
     // Clicking the button opens the menu without leaving the page.

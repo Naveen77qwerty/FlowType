@@ -101,6 +101,31 @@ void testLaneCentersFollowTheLayout() {
 
 }  // namespace
 
+/// Every letter key of every layout is labelled with the capital of its letter, whatever script or accent: Qt's own
+/// upper-casing is the reference. (ß, which Qt upper-cases to SS, and the Turkish i and ı, which have their own capitals,
+/// are checked by hand.)
+void testLetterKeysAreLabelledWithCapitals() {
+    for (const KeyboardLayout *layout : KeyboardLayout::all()) {
+        for (const auto &key : layout->keys()) {
+            const QChar base(static_cast<char16_t>(key.base));
+            if (key.base > 0xFFFF || !base.isLetter() || key.base == 0xDF) {
+                continue;
+            }
+            const char32_t upper = QChar::toUpper(key.base);
+            const QString expected = key.base == U'i' && layout->id().rfind("tr", 0) == 0
+                                         ? QString(QChar(0x130))
+                                         : (key.base == 0x131 ? QStringLiteral("I") : QString::fromUcs4(&upper, 1));
+            if (QString::fromStdString(key.label) != expected) {
+                qWarning("%s: key %s is labelled %s, expected %s", layout->id().c_str(), key.id.c_str(), key.label.c_str(),
+                         expected.toUtf8().constData());
+            }
+            assert(QString::fromStdString(key.label) == expected);
+        }
+    }
+    assert(KeyboardLayout::byId("cs").findById("semicolon")->label == "Ů");
+    assert(KeyboardLayout::byId("de").findById("minus")->label == "ß");
+}
+
 int main(int argc, char **argv) {
     QApplication app(argc, argv);
     testResizeNeverChangesVisibility();
@@ -109,5 +134,6 @@ int main(int argc, char **argv) {
     testSmallestSizeIsReadable();
     testEveryLayoutDrawsAtTheSameSize();
     testLaneCentersFollowTheLayout();
+    testLetterKeysAreLabelledWithCapitals();
     return 0;
 }

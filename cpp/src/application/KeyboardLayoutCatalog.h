@@ -28,7 +28,8 @@ struct GlyphLayout {
 /// Whether the lessons make sense on this layout, which decides if the app offers it (see KeyboardLayout::lessonsReady).
 [[nodiscard]] bool layoutLessonsReady(std::string_view id);
 
-/// Every layout except US, in the order of Typing.com's keyboard dropdown (see docs/Keyboard Layouts and Lesson Changes.md).
-[[nodiscard]] const std::array<GlyphLayout, 29> &glyphLayouts();
+/// Every layout except US: first the 29 of Typing.com's keyboard dropdown, in its order (see docs/Keyboard Layouts and
+/// Lesson Changes.md), then the popular layouts the dropdown lacks.
+[[nodiscard]] const std::array<GlyphLayout, 35> &glyphLayouts();
 
 }  // namespace typing::application

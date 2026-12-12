@@ -101,11 +101,11 @@ void testAltGrReplacesTheRightAltOnTheLayoutsThatHaveIt() {
         assert(bottom[4].label == (layout->hasAltGr() ? "AltGr" : "Alt"));
         withAltGr += layout->hasAltGr() ? 1 : 0;
     }
-    assert(withAltGr == 18);  // layouts 6 to 20 and 23 to 25 in the doc, Brazilian Pro included
+    assert(withAltGr == 24);  // layouts 6 to 20 and 23 to 25 in the doc (Brazilian Pro included), plus 6 added ones
     for (const char *id : {"us", "uk-pc", "uk", "ca-en", "ca-fr", "ja", "zh", "tr-f", "tr-q", "he", "dvorak", "colemak"}) {
         assert(!KeyboardLayout::byId(id).hasAltGr());
     }
-    for (const char *id : {"de", "fr", "es", "br-pro", "is", "hr"}) {
+    for (const char *id : {"de", "fr", "es", "br-pro", "is", "hr", "us-intl", "ie", "pl", "cs", "sk", "hu"}) {
         assert(KeyboardLayout::byId(id).hasAltGr());
     }
 }

@@ -23,7 +23,7 @@ constexpr std::u32string_view isoBottomShifted = U">ZXCVBNM;:_";
 constexpr std::u32string_view qwertzBottom = U"<yxcvbnm,.-";
 constexpr std::u32string_view qwertzBottomShifted = U">YXCVBNM;:_";
 
-const std::array<GlyphLayout, 29> kLayouts{{
+const std::array<GlyphLayout, 35> kLayouts{{
     // 2 British (PC): ISO, with the extra \ | key left of Z and the # ~ key before Enter.
     {"uk-pc", "British (PC)",
      {{U"`1234567890-=", U"qwertyuiop[]", U"asdfghjkl;'#", U"\\zxcvbnm,./"}},
@@ -132,6 +132,30 @@ const std::array<GlyphLayout, 29> kLayouts{{
     {"colemak", "Colemak",
      {{usBase.rows[0], U"qwfpgjluy;[]\\", U"arstdhneio'", U"zxcvbkm,./"}},
      {{usShifted.rows[0], U"QWFPGJLUY:{}|", U"ARSTDHNEIO\"", U"ZXCVBKM<>?"}}},
+
+    // Popular layouts the Typing.com dropdown does not have. All are Latin-script, so Practice works on them, and none
+    // moves a letter off the standard positions except the QWERTZ swap of Y and Z. Not live-verified like the 30
+    // above: the letter positions are the standard layouts, and the punctuation and extra keys are from memory.
+    // 31 United States International: the US grid; ' " ` ~ ^ are dead keys, and accented letters use AltGr.
+    {"us-intl", "United States International", usBase, usShifted, true},
+    // 32 Irish: the same board as British (PC); accented vowels use AltGr.
+    {"ie", "Irish",
+     {{U"`1234567890-=", U"qwertyuiop[]", U"asdfghjkl;'#", U"\\zxcvbnm,./"}},
+     {{U"¬!\"£$%^&*()_+", U"QWERTYUIOP{}", U"ASDFGHJKL:@~", U"|ZXCVBNM<>?"}}, true},
+    // 33 Polish (Programmers): the US grid; the Polish letters use AltGr.
+    {"pl", "Polish (Programmers)", usBase, usShifted, true},
+    // 34 Czech (QWERTZ): digits need Shift; the right-pinky slot is ů.
+    {"cs", "Czech (QWERTZ)",
+     {{U";+ěščřžýáíé=´", U"qwertzuiopú)", U"asdfghjklů§¨", qwertzBottom}},
+     {{U"°1234567890%ˇ", U"QWERTZUIOP/(", U"ASDFGHJKL\"!'", U">YXCVBNM?:_"}}, true},
+    // 35 Slovak (QWERTZ): digits need Shift; the right-pinky slot is ô.
+    {"sk", "Slovak (QWERTZ)",
+     {{U";+ľščťžýáíé=´", U"qwertzuiopúä", U"asdfghjklô§ň", qwertzBottom}},
+     {{U"°1234567890%ˇ", U"QWERTZUIOP/(", U"ASDFGHJKL\"!)", U">YXCVBNM?:_"}}, true},
+    // 36 Hungarian (QWERTZ): the digits sit on the number row as ö ü ó follow 9; the right-pinky slot is é.
+    {"hu", "Hungarian (QWERTZ)",
+     {{U"0123456789öüó", U"qwertzuiopőú", U"asdfghjkléáű", U"íyxcvbnm,.-"}},
+     {{U"§'\"+!%/=()ÖÜÓ", U"QWERTZUIOPŐÚ", U"ASDFGHJKLÉÁŰ", U"ÍYXCVBNM?:_"}}, true},
 }};
 
 // Layouts drawn correctly but not yet offered, because their lessons are not ready:
@@ -152,6 +176,6 @@ bool layoutLessonsReady(std::string_view id) {
     return std::find(kHeldBack.begin(), kHeldBack.end(), id) == kHeldBack.end();
 }
 
-const std::array<GlyphLayout, 29> &glyphLayouts() { return kLayouts; }
+const std::array<GlyphLayout, 35> &glyphLayouts() { return kLayouts; }
 
 }  // namespace typing::application

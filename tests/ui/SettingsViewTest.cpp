@@ -162,9 +162,9 @@ void testKeyboardLayoutSetting() {
     auto *combo = view.findChild<QComboBox *>(QStringLiteral("keyboardLayoutCombo"));
     auto *save = view.findChild<QPushButton *>(QStringLiteral("saveSettingsButton"));
     assert(combo != nullptr && save != nullptr);
-    assert(combo->count() == 24 && combo->itemData(0).toString() == QStringLiteral("us"));
+    assert(combo->count() == 30 && combo->itemData(0).toString() == QStringLiteral("us"));
     assert(combo->findData(QStringLiteral("es")) >= 0 && combo->findData(QStringLiteral("br-abnt2")) >= 0);
-    assert(combo->findData(QStringLiteral("de")) >= 0);
+    assert(combo->findData(QStringLiteral("de")) >= 0 && combo->findData(QStringLiteral("cs")) >= 0);
     assert(combo->findData(QStringLiteral("dvorak")) < 0 && combo->findData(QStringLiteral("fr")) < 0);  // lessons not ready
     assert(combo->currentData().toString() == QStringLiteral("us"));
 

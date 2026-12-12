@@ -98,8 +98,8 @@ bool isLetterGlyph(char32_t c) {
     return (c >= U'a' && c <= U'z') || (c >= U'A' && c <= U'Z') || (c >= 0xC0 && c != 0xD7 && c != 0xF7);
 }
 
-/// The capital of a lowercase letter: ASCII, Latin-1, and the few Latin Extended-A letters the layouts use.
-/// Letters without case (Hebrew) and anything else come back unchanged.
+/// The capital of a lowercase letter: ASCII, Latin-1, and Latin Extended-A (the letters of the Central and Eastern
+/// European and Turkish layouts). Letters without case (Hebrew) and anything else come back unchanged.
 char32_t capitalOf(char32_t c) {
     if (c >= U'a' && c <= U'z') {
         return c - 0x20;
@@ -107,17 +107,21 @@ char32_t capitalOf(char32_t c) {
     if (c >= 0xE0 && c <= 0xFE && c != 0xF7) {
         return c - 0x20;
     }
-    switch (c) {
-        case 0x107: return 0x106;  // ć
-        case 0x10D: return 0x10C;  // č
-        case 0x111: return 0x110;  // đ
-        case 0x11F: return 0x11E;  // ğ
-        case 0x131: return U'I';   // dotless ı
-        case 0x15F: return 0x15E;  // ş
-        case 0x161: return 0x160;  // š
-        case 0x17E: return 0x17D;  // ž
-        default: return c;
+    if (c == 0x131) {
+        return U'I';  // dotless ı
     }
+    // Latin Extended-A pairs each capital with the lowercase letter that follows it, in three runs whose lowercase
+    // letters are the odd, the even, and again the odd code points.
+    if ((c >= 0x100 && c <= 0x137) || (c >= 0x14A && c <= 0x177)) {
+        return c % 2 == 1 ? c - 1 : c;
+    }
+    if (c >= 0x139 && c <= 0x148) {
+        return c % 2 == 0 ? c - 1 : c;
+    }
+    if (c == 0x17A || c == 0x17C || c == 0x17E) {
+        return c - 1;
+    }
+    return c;
 }
 
 /// What the cap shows: the capital of a letter key (as on a printed keyboard), else the unshifted glyph. The shifted
