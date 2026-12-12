@@ -608,6 +608,11 @@ void PracticeView::applyMetricsToLabels(const domain::ScoreMetrics &metrics) {
     timeLabel_->setText(QStringLiteral("%1s").arg(QString::number(metrics.durationSeconds, 'f', 1)));
 }
 
+void PracticeView::refreshForUser() {
+    dismissAdaptiveDrill();
+    refreshHistorySummary();
+}
+
 void PracticeView::refreshHistorySummary(const QString &saveWarning) {
     if (!progressService_) {
         return;

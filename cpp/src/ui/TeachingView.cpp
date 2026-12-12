@@ -457,6 +457,10 @@ void TeachingView::buildCompletionPage() {
     connect(returnButton, &QPushButton::clicked, this, &TeachingView::returnToCourseList);
 }
 
+void TeachingView::refreshForUser() {
+    populateLessons();
+}
+
 void TeachingView::populateLessons(const std::string& selectedLessonId) {
     lessonList_->clear();
     int selectedRow = -1;

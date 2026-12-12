@@ -10,6 +10,7 @@
 #include <QCheckBox>
 #include <QFontDatabase>
 #include <QComboBox>
+#include <QLineEdit>
 #include <QKeyEvent>
 #include <QListWidget>
 #include <QLabel>
@@ -344,7 +345,14 @@ int main(int argc, char *argv[]) {
     auto *sound = settings->findChild<QCheckBox *>(QStringLiteral("soundFeedbackCheck"));
     assert(scale != nullptr && save != nullptr && settingsBack != nullptr);
     assert(visual != nullptr && sound != nullptr && settingsBack->hasFocus());
+    // The users come first (Switch is skipped while the active user is selected), then the settings.
     QTest::keyClick(settingsBack, Qt::Key_Tab);
+    assert(settings->findChild<QListWidget *>(QStringLiteral("userList"))->hasFocus());
+    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+    assert(settings->findChild<QLineEdit *>(QStringLiteral("newUserEdit"))->hasFocus());
+    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+    assert(settings->findChild<QPushButton *>(QStringLiteral("addUserButton"))->hasFocus());
+    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
     assert(scale->hasFocus());
     scale->setCurrentIndex(scale->findData(150));
     QTest::keyClick(scale, Qt::Key_Tab);

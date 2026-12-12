@@ -53,6 +53,8 @@ public:
     [[nodiscard]] LiveTypingWidget *typingWidget() const noexcept { return typingWidget_; }
 
 public slots:
+    /// The active user changed: show their history and drop a drill that was chosen from the previous user's mistakes.
+    void refreshForUser();
     void requestBack();
     void loadNextPrompt();
     void restartPrompt();
