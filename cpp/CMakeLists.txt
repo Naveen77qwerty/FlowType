@@ -19,6 +19,7 @@ target_compile_features(typing_domain PUBLIC cxx_std_20)
 add_library(typing_application STATIC
     src/application/AdaptivePracticeGenerator.cpp
     src/application/KeyboardLayout.cpp
+    src/application/KeyboardLayoutCatalog.cpp
     src/application/KeyErrorAnalyzer.cpp
     src/application/LessonRunner.cpp
     src/application/PracticeContentPool.cpp

@@ -1,5 +1,7 @@
 #include "application/KeyboardLayout.h"
 
+#include "KeyboardLayoutCatalog.h"
+
 #include <algorithm>
 #include <array>
 #include <utility>
@@ -90,26 +92,122 @@ const char* handName(Hand hand) {
     return "either";
 }
 
+std::string toUtf8(char32_t c) {
+    std::string out;
+    if (c < 0x80) {
+        out += static_cast<char>(c);
+    } else if (c < 0x800) {
+        out += static_cast<char>(0xC0 | (c >> 6));
+        out += static_cast<char>(0x80 | (c & 0x3F));
+    } else if (c < 0x10000) {
+        out += static_cast<char>(0xE0 | (c >> 12));
+        out += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
+        out += static_cast<char>(0x80 | (c & 0x3F));
+    } else {
+        out += static_cast<char>(0xF0 | (c >> 18));
+        out += static_cast<char>(0x80 | ((c >> 12) & 0x3F));
+        out += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
+        out += static_cast<char>(0x80 | (c & 0x3F));
+    }
+    return out;
+}
+
+/// Latin letters (with or without accents) and the Hebrew, Greek and other scripts above them; not punctuation or symbols.
+bool isLetterGlyph(char32_t c) {
+    return (c >= U'a' && c <= U'z') || (c >= U'A' && c <= U'Z') || (c >= 0xC0 && c != 0xD7 && c != 0xF7);
+}
+
+/// What the cap shows: the capital for a letter key (as on a printed US keyboard), else the unshifted glyph.
+std::string labelFor(char32_t base, char32_t shifted) {
+    return toUtf8(isLetterGlyph(base) && shifted != base && isLetterGlyph(shifted) ? shifted : base);
+}
+
+bool isFixedKey(const KeySpec& spec) {
+    const std::string_view id = spec.id;
+    return id == "tab" || id == "enter" || id == "space";
+}
+
+std::vector<KeyInfo> usKeys() {
+    std::vector<KeyInfo> keys;
+    keys.reserve(usSpecs.size());
+    for (const auto& spec : usSpecs) {
+        keys.push_back({spec.base, spec.shifted, spec.hand, spec.finger, spec.row, spec.id, spec.label});
+    }
+    return keys;
+}
+
+/// The keys of a layout given as glyph rows: every US position takes the glyph written for it, so a position keeps its
+/// finger on every layout. See GlyphRows for how a row of a different length adds or drops keys.
+std::vector<KeyInfo> keysFromGlyphs(const GlyphLayout& layout) {
+    std::array<std::vector<const KeySpec*>, 4> positions;
+    for (const KeySpec& spec : usSpecs) {
+        if (!isFixedKey(spec)) {
+            positions[static_cast<std::size_t>(spec.row)].push_back(&spec);
+        }
+    }
+
+    std::vector<KeyInfo> keys;
+    for (std::size_t row = 0; row < positions.size(); ++row) {
+        const std::u32string_view base = layout.base.rows[row];
+        const std::u32string_view shifted = layout.shifted.rows[row];
+        const std::size_t leading = (row == 3 && base.size() >= 11) ? 1 : 0;
+        const std::size_t trailing = ((row == 2 || row == 3) && base.size() == 12) ? 1 : 0;
+        const auto glyph = [&](std::size_t index) {
+            const char32_t b = base[index];
+            const char32_t s = index < shifted.size() && shifted[index] != 0 ? shifted[index] : b;
+            return std::pair{b, s};
+        };
+        const auto extra = [&](std::size_t index, const char* id, Hand hand, Finger finger, int rowNumber) {
+            const auto [b, s] = glyph(index);
+            keys.push_back({b, s, hand, finger, rowNumber, id, labelFor(b, s)});
+        };
+        if (leading) {
+            extra(0, "iso-left", Hand::Left, Finger::Pinky, 3);
+        }
+        const std::size_t mapped = base.size() - leading - trailing;
+        for (std::size_t i = 0; i < mapped && i < positions[row].size(); ++i) {
+            const KeySpec& spec = *positions[row][i];
+            const auto [b, s] = glyph(leading + i);
+            keys.push_back({b, s, spec.hand, spec.finger, spec.row, spec.id, labelFor(b, s)});
+        }
+        if (trailing) {
+            extra(base.size() - 1, row == 2 ? "iso-right" : "iso-slash", Hand::Right, Finger::Pinky,
+                  static_cast<int>(row));
+        }
+    }
+    for (const KeySpec& spec : usSpecs) {
+        if (isFixedKey(spec)) {
+            keys.push_back({spec.base, spec.shifted, spec.hand, spec.finger, spec.row, spec.id, spec.label});
+        }
+    }
+    return keys;
+}
+
 }  // namespace
 
 KeyboardLayout::KeyboardLayout(std::string id, std::string name, std::vector<KeyInfo> keys)
     : id_(std::move(id)), name_(std::move(name)), keys_(std::move(keys)) {}
 
-const KeyboardLayout& KeyboardLayout::usQwerty() {
-    static const KeyboardLayout layout = [] {
-        std::vector<KeyInfo> keys;
-        keys.reserve(usSpecs.size());
-        for (const auto& spec : usSpecs) {
-            keys.push_back({spec.base, spec.shifted, spec.hand, spec.finger, spec.row, spec.id, spec.label});
-        }
-        return KeyboardLayout("us", "United States Standard", std::move(keys));
-    }();
-    return layout;
-}
+const KeyboardLayout& KeyboardLayout::usQwerty() { return *all().front(); }
 
 const std::vector<const KeyboardLayout*>& KeyboardLayout::all() {
-    static const std::vector<const KeyboardLayout*> layouts{&usQwerty()};
-    return layouts;
+    static const std::vector<KeyboardLayout> storage = [] {
+        std::vector<KeyboardLayout> layouts;
+        layouts.reserve(1 + glyphLayouts().size());
+        layouts.push_back(KeyboardLayout("us", "United States Standard", usKeys()));
+        for (const GlyphLayout& layout : glyphLayouts()) {
+            layouts.push_back(KeyboardLayout(layout.id, layout.name, keysFromGlyphs(layout)));
+        }
+        return layouts;
+    }();
+    static const std::vector<const KeyboardLayout*> pointers = [] {
+        std::vector<const KeyboardLayout*> result;
+        for (const KeyboardLayout& layout : storage) {
+            result.push_back(&layout);
+        }
+        return result;
+    }();
+    return pointers;
 }
 
 const KeyboardLayout& KeyboardLayout::byId(std::string_view id) {
