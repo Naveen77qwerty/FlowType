@@ -47,6 +47,8 @@ public:
     [[nodiscard]] const application::LessonRunner &runner() const noexcept { return runner_; }
 
 public slots:
+    /// The active user changed: show their lessons and progress.
+    void refreshForUser();
     void startSelectedLesson();
     void requestReturnToCourseList();
     void returnToCourseList();

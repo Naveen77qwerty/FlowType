@@ -1,5 +1,7 @@
+#include "application/LessonRepository.h"
 #include "application/ProgressService.h"
 #include "infrastructure/JsonProgressRepository.h"
+#include "infrastructure/JsonUserDirectory.h"
 #include "ui/SettingsView.h"
 
 #include <QApplication>
@@ -8,6 +10,9 @@
 #include <QComboBox>
 #include <QDir>
 #include <QDirIterator>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
 #include <QMessageBox>
 #include <QStandardPaths>
 #include <QSignalSpy>
@@ -23,9 +28,25 @@
 using typing::application::ProgressService;
 using typing::domain::ProfilePreferences;
 using typing::infrastructure::JsonProgressRepository;
+using typing::infrastructure::JsonUserDirectory;
 using typing::ui::SettingsView;
 
 namespace {
+
+class TwoLessons final : public typing::application::LessonRepository {
+public:
+    TwoLessons() : lessons_(2) {
+        for (std::size_t i = 0; i < 2; ++i) {
+            lessons_[i].id = "lesson-" + std::to_string(i + 1);
+            lessons_[i].title = "Title " + std::to_string(i + 1);
+            lessons_[i].order = static_cast<int>(i) + 1;
+        }
+    }
+    const std::vector<typing::domain::Lesson> &lessons() const noexcept override { return lessons_; }
+
+private:
+    std::vector<typing::domain::Lesson> lessons_;
+};
 
 /// Answers the next message box with `which` as soon as it opens.
 void answerNextDialog(QMessageBox::StandardButton which) {
@@ -36,6 +57,85 @@ void answerNextDialog(QMessageBox::StandardButton which) {
     });
 }
 
+
+QString itemText(SettingsView &view, int row) {
+    return view.findChild<QListWidget *>(QStringLiteral("userList"))->item(row)->text();
+}
+
+/// Add and switch users from the settings page; each user's stats are listed and each keeps their own settings.
+void testUsers() {
+    QTemporaryDir directory;
+    assert(directory.isValid());
+    auto service = ProgressService::forUsers(std::make_shared<JsonUserDirectory>(directory.path().toStdString()));
+    ProfilePreferences big;
+    big.textScalePercent = 150;
+    assert(service->updatePreferences(big).ok);
+    SettingsView view(service, std::make_shared<TwoLessons>());
+    view.show();
+    QApplication::processEvents();
+    auto *list = view.findChild<QListWidget *>(QStringLiteral("userList"));
+    auto *nameEdit = view.findChild<QLineEdit *>(QStringLiteral("newUserEdit"));
+    auto *addButton = view.findChild<QPushButton *>(QStringLiteral("addUserButton"));
+    auto *switchButton = view.findChild<QPushButton *>(QStringLiteral("switchUserButton"));
+    auto *userStatus = view.findChild<QLabel *>(QStringLiteral("userStatus"));
+    auto *scale = view.findChild<QComboBox *>(QStringLiteral("textScaleCombo"));
+    assert(list && nameEdit && addButton && switchButton && userStatus && scale);
+
+    // Nobody has started: the one user is active, with no WPM or accuracy yet.
+    assert(list->count() == 1);
+    assert(itemText(view, 0) == QStringLiteral("Learner (active)\nWPM — · Accuracy — · Lesson: Not started"));
+    assert(!switchButton->isEnabled());
+
+    QSignalSpy changed(&view, &SettingsView::activeUserChanged);
+    nameEdit->setText(QStringLiteral("Alex"));
+    addButton->click();
+    assert(changed.count() == 1);
+    assert(list->count() == 2 && service->activeUserIndex() == 1);
+    assert(itemText(view, 1).startsWith(QStringLiteral("Alex (active)")));
+    assert(nameEdit->text().isEmpty());
+    assert(list->currentRow() == 1);
+    assert(scale->currentData().toInt() == 100);  // the form shows Alex's own settings, not the first user's 150%
+
+    // Blank and repeated names are refused with a reason, and nobody is added.
+    addButton->click();
+    assert(list->count() == 2 && !userStatus->text().isEmpty());
+    nameEdit->setText(QStringLiteral("alex"));
+    addButton->click();
+    assert(list->count() == 2 && userStatus->text().contains(QStringLiteral("already exists")));
+    assert(changed.count() == 1);
+
+    // Alex practises and finishes a lesson; the list shows it the next time the page opens.
+    typing::domain::TestResult run;
+    run.wpm = 50.0;
+    run.accuracy = 90.0;
+    assert(service->recordResult(run).ok);
+    assert(service->recordLessonCompletion("lesson-1", 95.0).ok);
+    view.hide();
+    view.show();
+    QApplication::processEvents();
+    assert(itemText(view, 1) == QStringLiteral("Alex (active)\nWPM 50.0 · Accuracy 90.0% · Lesson 2: Title 2"));
+    assert(itemText(view, 0) == QStringLiteral("Learner\nWPM — · Accuracy — · Lesson: Not started"));
+
+    // Switching back shows the first user's own settings and keeps Alex's progress.
+    list->setCurrentRow(0);
+    assert(switchButton->isEnabled());
+    switchButton->click();
+    assert(changed.count() == 2 && service->activeUserIndex() == 0);
+    assert(scale->currentData().toInt() == 150);
+    assert(itemText(view, 0).startsWith(QStringLiteral("Learner (active)")));
+    assert(service->userProfile(1).hasCompletedLesson("lesson-1"));
+
+    // Unsaved edits are not carried over to the other user: Cancel stays put, Discard switches.
+    scale->setCurrentIndex(scale->findData(125));
+    list->setCurrentRow(1);
+    answerNextDialog(QMessageBox::Cancel);
+    switchButton->click();
+    assert(service->activeUserIndex() == 0 && changed.count() == 2);
+    answerNextDialog(QMessageBox::Discard);
+    switchButton->click();
+    assert(service->activeUserIndex() == 1 && changed.count() == 3);
+    assert(service->userProfile(0).preferences().textScalePercent == 150);
+}
 
 /// Any installed font file, so the test can add a real one. Empty when the machine has none.
 QString findFontFile() {
@@ -52,6 +152,7 @@ QString findFontFile() {
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
+    testUsers();
     QTemporaryDir directory;
     assert(directory.isValid());
     auto service = std::make_shared<ProgressService>(
@@ -77,8 +178,15 @@ int main(int argc, char *argv[]) {
     assert(scale != nullptr && visual != nullptr && sound != nullptr && save != nullptr);
     assert(back != nullptr);
 
+    // Back, then the users (Switch is skipped while the active user is selected), then the settings.
     back->setFocus();
     QTest::keyClick(back, Qt::Key_Tab);
+    assert(view.findChild<QListWidget *>(QStringLiteral("userList"))->hasFocus());
+    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+    assert(view.findChild<QLineEdit *>(QStringLiteral("newUserEdit"))->hasFocus());
+    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+    assert(view.findChild<QPushButton *>(QStringLiteral("addUserButton"))->hasFocus());
+    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
     assert(scale->hasFocus());
 
     assert(scale->currentData().toInt() == 125);

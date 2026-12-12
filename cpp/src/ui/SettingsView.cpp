@@ -1,4 +1,5 @@
 #include "ui/SettingsView.h"
+#include "application/UserStats.h"
 #include "ui/FingerColors.h"
 #include "ui/FontLibrary.h"
 #include "ui/Theme.h"
@@ -16,9 +17,12 @@
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QResizeEvent>
+#include <QShowEvent>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -27,11 +31,37 @@
 
 namespace typing::ui {
 
+namespace {
+
+/// "WPM 42.1 · Accuracy 96.3% · Lesson 3: D, E, and I". WPM and accuracy are averages over saved practice attempts.
+QString userStatsText(const application::UserStats &stats) {
+    const QString none = QStringLiteral("—");
+    const QString wpm = stats.attempts > 0 ? QString::number(stats.averageWpm, 'f', 1) : none;
+    const QString accuracy = stats.attempts > 0 ? QString::number(stats.averageAccuracy, 'f', 1) + QStringLiteral("%") : none;
+    QString lesson;
+    switch (stats.lessonStanding) {
+        case application::LessonStanding::NotStarted:
+            lesson = QStringLiteral("Lesson: Not started");
+            break;
+        case application::LessonStanding::InProgress:
+            lesson = QStringLiteral("Lesson %1: %2").arg(stats.lessonOrder).arg(QString::fromStdString(stats.lessonTitle));
+            break;
+        case application::LessonStanding::Completed:
+            lesson = QStringLiteral("Lesson: Completed");
+            break;
+    }
+    return QStringLiteral("WPM %1 · Accuracy %2 · %3").arg(wpm, accuracy, lesson);
+}
+
+}  // namespace
+
 SettingsView::SettingsView(
     std::shared_ptr<application::ProgressService> progressService,
+    std::shared_ptr<const application::LessonRepository> lessonRepository,
     QWidget *parent)
     : QWidget(parent),
-      progressService_(std::move(progressService)) {
+      progressService_(std::move(progressService)),
+      lessonRepository_(std::move(lessonRepository)) {
     setObjectName(QStringLiteral("settingsView"));
     auto *layout = theme::makeCenteredColumn(this);
     auto *header = new QHBoxLayout();
@@ -52,6 +82,41 @@ SettingsView::SettingsView(
         this);
     description->setWordWrap(true);
     layout->addWidget(description);
+
+    // Each user keeps their own progress, stats and settings; the list shows how each one is getting on.
+    auto *usersBox = new QGroupBox(QStringLiteral("Users"), this);
+    usersBox->setStyleSheet(theme::groupBoxStyleSheet());
+    auto *usersLayout = new QVBoxLayout(usersBox);
+    auto *userList = new QListWidget(usersBox);
+    userList->setObjectName(QStringLiteral("userList"));
+    userList->setAccessibleName(QStringLiteral("Users"));
+    userList->setAccessibleDescription(
+        QStringLiteral("Each user keeps their own progress and settings. Press Enter to switch to the selected user."));
+    userList->setMinimumHeight(140);
+    userList->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    userList->setStyleSheet(QStringLiteral(
+        "QListWidget { background: palette(base); border: 1px solid palette(mid); border-radius: 12px; padding: 6px; }"));
+    auto *switchUserButton = new typewriter::TypewriterButton(QStringLiteral("Switch to selected user"), usersBox);
+    switchUserButton->setObjectName(QStringLiteral("switchUserButton"));
+    auto *newUserEdit = new QLineEdit(usersBox);
+    newUserEdit->setObjectName(QStringLiteral("newUserEdit"));
+    newUserEdit->setPlaceholderText(QStringLiteral("New user name"));
+    newUserEdit->setAccessibleName(QStringLiteral("New user name"));
+    newUserEdit->setMaxLength(32);
+    auto *addUserButton = new typewriter::TypewriterButton(QStringLiteral("Add user"), usersBox);
+    addUserButton->setObjectName(QStringLiteral("addUserButton"));
+    addUserButton->setAccessibleName(QStringLiteral("Add a user with the name typed in the box"));
+    auto *addUserRow = new QHBoxLayout();
+    addUserRow->addWidget(newUserEdit, 1);
+    addUserRow->addWidget(addUserButton);
+    userStatusLabel_ = new QLabel(usersBox);
+    userStatusLabel_->setObjectName(QStringLiteral("userStatus"));
+    userStatusLabel_->setWordWrap(true);
+    usersLayout->addWidget(userList);
+    usersLayout->addWidget(switchUserButton);
+    usersLayout->addLayout(addUserRow);
+    usersLayout->addWidget(userStatusLabel_);
+    layout->addWidget(usersBox);
 
     auto *form = new QFormLayout();
     form->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);  // rows differ in height (the Add font button)
@@ -150,8 +215,13 @@ SettingsView::SettingsView(
     layout->addStretch();
 
     showSavedPreferences();
+    refreshUsers();
 
-    QWidget::setTabOrder(backButton, scaleCombo);
+    QWidget::setTabOrder(backButton, userList);
+    QWidget::setTabOrder(userList, switchUserButton);
+    QWidget::setTabOrder(switchUserButton, newUserEdit);
+    QWidget::setTabOrder(newUserEdit, addUserButton);
+    QWidget::setTabOrder(addUserButton, scaleCombo);
     QWidget::setTabOrder(scaleCombo, fontCombo);
     QWidget::setTabOrder(fontCombo, addFontButton);
     QWidget::setTabOrder(addFontButton, schemeCombo);
@@ -167,7 +237,8 @@ SettingsView::SettingsView(
     QWidget::setTabOrder(soundCheck, saveButton);
 
     // Every time the page appears: the header, then the description, then the labels and buttons, then Save.
-    std::vector<typewriter::Typewritable *> accentTyping{addFontButton, resetAccentsButton, scaleLabel, fontLabel, schemeLabel};
+    std::vector<typewriter::Typewritable *> accentTyping{switchUserButton, addUserButton, addFontButton, resetAccentsButton,
+                                                         scaleLabel, fontLabel, schemeLabel};
     for (auto *accentButton : accentBox->findChildren<QPushButton *>()) {
         if (auto *typed = dynamic_cast<typewriter::Typewritable *>(accentButton)) {
             accentTyping.push_back(typed);
@@ -195,31 +266,115 @@ SettingsView::SettingsView(
             addFontFile(path);
         }
     });
+    connect(userList, &QListWidget::currentRowChanged, this, [this, switchUserButton](int row) {
+        switchUserButton->setEnabled(progressService_ && row >= 0 &&
+                                     static_cast<std::size_t>(row) != progressService_->activeUserIndex());
+    });
+    connect(userList, &QListWidget::itemActivated, this, [this, userList](QListWidgetItem *item) {
+        switchToUser(static_cast<std::size_t>(userList->row(item)));
+    });
+    connect(switchUserButton, &QPushButton::clicked, this, [this, userList]() {
+        if (userList->currentRow() >= 0) {
+            switchToUser(static_cast<std::size_t>(userList->currentRow()));
+        }
+    });
+    connect(addUserButton, &QPushButton::clicked, this, &SettingsView::addUser);
+    connect(newUserEdit, &QLineEdit::returnPressed, this, &SettingsView::addUser);
     connect(visualCheck, &QCheckBox::toggled, this, clearStatus);
     connect(soundCheck, &QCheckBox::toggled, this, clearStatus);
     connect(backButton, &QPushButton::clicked, this, &SettingsView::requestBack);
     connect(saveButton, &QPushButton::clicked, this, &SettingsView::saveSettings);
 }
 
+bool SettingsView::resolveUnsavedChanges() {
+    if (!hasUnsavedChanges()) {
+        return true;
+    }
+    const auto answer = QMessageBox::question(
+        this, QStringLiteral("Save your changes?"),
+        QStringLiteral("You changed some settings but haven't saved them."),
+        QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
+    if (answer == QMessageBox::Cancel) {
+        return false;
+    }
+    if (answer == QMessageBox::Save) {
+        return saveSettings();  // on failure the status line says why; stay so nothing is lost
+    }
+    showSavedPreferences();  // the form must show what the app is actually using
+    return true;
+}
+
 void SettingsView::requestBack() {
-    if (hasUnsavedChanges()) {
-        const auto answer = QMessageBox::question(
-            this, QStringLiteral("Save your changes?"),
-            QStringLiteral("You changed some settings but haven't saved them."),
-            QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
-        if (answer == QMessageBox::Cancel) {
-            return;
-        }
-        if (answer == QMessageBox::Save) {
-            if (!saveSettings()) {
-                return;  // the status line says why; stay so nothing is lost
-            }
-        } else {
-            showSavedPreferences();  // the form must show what the app is actually using
-        }
+    if (!resolveUnsavedChanges()) {
+        return;
     }
     saveStatusLabel_->clear();
     emit backRequested();
+}
+
+void SettingsView::showEvent(QShowEvent *event) {
+    QWidget::showEvent(event);
+    refreshUsers();  // practice or lessons since the page was last open change the numbers
+}
+
+void SettingsView::refreshUsers() {
+    auto *list = findChild<QListWidget *>(QStringLiteral("userList"));
+    list->clear();
+    if (!progressService_) {
+        return;
+    }
+    static const std::vector<domain::Lesson> noLessons;
+    const std::vector<domain::Lesson> &lessons = lessonRepository_ ? lessonRepository_->lessons() : noLessons;
+    const std::size_t active = progressService_->activeUserIndex();
+    for (std::size_t i = 0; i < progressService_->userCount(); ++i) {
+        const domain::UserProfile &profile = progressService_->userProfile(i);
+        QString text = QString::fromStdString(profile.displayName());
+        if (i == active) {
+            text += QStringLiteral(" (active)");
+        }
+        text += QLatin1Char('\n') + userStatsText(application::summarizeUser(profile, lessons));
+        list->addItem(text);
+    }
+    list->setCurrentRow(static_cast<int>(active));
+    findChild<QPushButton *>(QStringLiteral("switchUserButton"))->setEnabled(false);
+}
+
+void SettingsView::switchToUser(std::size_t index) {
+    if (!progressService_ || index == progressService_->activeUserIndex() || !resolveUnsavedChanges()) {
+        return;
+    }
+    const application::ProgressSaveResult result = progressService_->switchUser(index);
+    showSavedPreferences();  // the form shows the new user's settings
+    refreshUsers();
+    userStatusLabel_->setText(
+        result.ok ? QStringLiteral("Now using %1.").arg(QString::fromStdString(progressService_->profile().displayName()))
+                  : QStringLiteral("Switched, but the choice could not be saved: %1").arg(QString::fromStdString(result.errorMessage)));
+    saveStatusLabel_->clear();
+    emit activeUserChanged();
+}
+
+void SettingsView::addUser() {
+    auto *nameEdit = findChild<QLineEdit *>(QStringLiteral("newUserEdit"));
+    if (!progressService_) {
+        return;
+    }
+    if (!nameEdit->text().trimmed().isEmpty() && !resolveUnsavedChanges()) {
+        return;
+    }
+    const std::size_t before = progressService_->userCount();
+    const application::ProgressSaveResult result = progressService_->addUser(nameEdit->text().toStdString());
+    if (progressService_->userCount() == before) {
+        userStatusLabel_->setText(QString::fromStdString(result.errorMessage));  // nobody was added
+        return;
+    }
+    nameEdit->clear();
+    showSavedPreferences();
+    refreshUsers();
+    userStatusLabel_->setText(
+        result.ok ? QStringLiteral("Added %1. Now using them.").arg(QString::fromStdString(progressService_->profile().displayName()))
+                  : QStringLiteral("Added, but the user list could not be saved: %1").arg(QString::fromStdString(result.errorMessage)));
+    saveStatusLabel_->clear();
+    emit activeUserChanged();
 }
 
 void SettingsView::setFingerAccent(application::Finger finger, const QColor &color) {

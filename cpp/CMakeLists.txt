@@ -24,6 +24,7 @@ add_library(typing_application STATIC
     src/application/PracticeContentPool.cpp
     src/application/ProgressService.cpp
     src/application/StarRating.cpp
+    src/application/UserStats.cpp
     include/application/AdaptivePracticeGenerator.h
     include/application/ContentRepository.h
     include/application/KeyErrorAnalyzer.h
@@ -33,6 +34,8 @@ add_library(typing_application STATIC
     include/application/ProgressRepository.h
     include/application/ProgressService.h
     include/application/StarRating.h
+    include/application/UserDirectory.h
+    include/application/UserStats.h
 )
 target_include_directories(typing_application PUBLIC "${TYPING_INCLUDE_DIR}")
 target_link_libraries(typing_application PUBLIC typing_domain)
@@ -42,9 +45,11 @@ add_library(typing_infrastructure STATIC
     src/infrastructure/JsonLessonContentRepository.cpp
     src/infrastructure/JsonPracticeContentRepository.cpp
     src/infrastructure/JsonProgressRepository.cpp
+    src/infrastructure/JsonUserDirectory.cpp
     include/infrastructure/JsonLessonContentRepository.h
     include/infrastructure/JsonPracticeContentRepository.h
     include/infrastructure/JsonProgressRepository.h
+    include/infrastructure/JsonUserDirectory.h
 )
 target_include_directories(typing_infrastructure PUBLIC "${TYPING_INCLUDE_DIR}")
 target_link_libraries(typing_infrastructure

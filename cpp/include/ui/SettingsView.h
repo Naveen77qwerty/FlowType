@@ -1,6 +1,7 @@
 #pragma once
 
 #include "application/KeyboardLayout.h"
+#include "application/LessonRepository.h"
 #include "application/ProgressService.h"
 
 #include <QColor>
@@ -13,6 +14,7 @@
 #include <vector>
 
 class QLabel;
+class QShowEvent;
 
 namespace typing::ui {
 
@@ -22,6 +24,7 @@ class SettingsView final : public QWidget {
 public:
     explicit SettingsView(
         std::shared_ptr<application::ProgressService> progressService,
+        std::shared_ptr<const application::LessonRepository> lessonRepository = nullptr,
         QWidget *parent = nullptr);
 
     /// Leaves settings. Unsaved changes are saved, discarded or kept (Cancel) as the user chooses.
@@ -38,11 +41,21 @@ public:
 signals:
     void backRequested();
     void settingsSaved();
+    /// Another user is now the active one (switched to, or just added).
+    void activeUserChanged();
+
+protected:
+    void showEvent(QShowEvent *event) override;
 
 private slots:
     bool saveSettings();
 
 private:
+    /// True when it is fine to carry on: nothing was unsaved, or the user saved or discarded it. False on Cancel or a failed save.
+    [[nodiscard]] bool resolveUnsavedChanges();
+    void refreshUsers();
+    void switchToUser(std::size_t index);
+    void addUser();
     [[nodiscard]] domain::ProfilePreferences preferencesFromForm() const;
     [[nodiscard]] bool hasUnsavedChanges() const;
     void showSavedPreferences();
@@ -50,7 +63,9 @@ private:
     void refreshAccentButtons();
 
     std::shared_ptr<application::ProgressService> progressService_;
+    std::shared_ptr<const application::LessonRepository> lessonRepository_;
     QLabel *saveStatusLabel_ = nullptr;
+    QLabel *userStatusLabel_ = nullptr;
     std::vector<std::string> customFontFiles_;
     std::array<QString, 5> fingerAccents_;  // "#rrggbb" per finger (pinky..thumb), empty: the scheme's colour
 };
