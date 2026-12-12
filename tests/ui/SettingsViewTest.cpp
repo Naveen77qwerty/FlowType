@@ -150,9 +150,48 @@ QString findFontFile() {
 
 }  // namespace
 
+/// The keyboard layout is a setting: only layouts with ready lessons are offered, and it is saved like the others.
+void testKeyboardLayoutSetting() {
+    QTemporaryDir directory;
+    assert(directory.isValid());
+    const std::string path = directory.filePath(QStringLiteral("layout.json")).toStdString();
+    auto service = std::make_shared<ProgressService>(std::make_shared<JsonProgressRepository>(path));
+    SettingsView view(service);
+    view.show();
+    QApplication::processEvents();
+    auto *combo = view.findChild<QComboBox *>(QStringLiteral("keyboardLayoutCombo"));
+    auto *save = view.findChild<QPushButton *>(QStringLiteral("saveSettingsButton"));
+    assert(combo != nullptr && save != nullptr);
+    assert(combo->count() == 20 && combo->itemData(0).toString() == QStringLiteral("us"));
+    assert(combo->findData(QStringLiteral("es")) >= 0 && combo->findData(QStringLiteral("br-abnt2")) >= 0);
+    assert(combo->findData(QStringLiteral("dvorak")) < 0 && combo->findData(QStringLiteral("de")) < 0);  // lessons not ready
+    assert(combo->currentData().toString() == QStringLiteral("us"));
+
+    QSignalSpy saved(&view, &SettingsView::settingsSaved);
+    combo->setCurrentIndex(combo->findData(QStringLiteral("es")));
+    save->click();
+    assert(saved.count() == 1);
+    assert(service->profile().preferences().keyboardLayout == "es");
+    assert(JsonProgressRepository(path).load().profile.preferences().keyboardLayout == "es");
+
+    // The form starts from the saved layout, and leaving with another one chosen asks to save it.
+    SettingsView again(service);
+    assert(again.findChild<QComboBox *>(QStringLiteral("keyboardLayoutCombo"))->currentData().toString() == QStringLiteral("es"));
+    auto *againCombo = again.findChild<QComboBox *>(QStringLiteral("keyboardLayoutCombo"));
+    againCombo->setCurrentIndex(againCombo->findData(QStringLiteral("uk")));
+    QSignalSpy left(&again, &SettingsView::backRequested);
+    answerNextDialog(QMessageBox::Cancel);
+    again.requestBack();
+    assert(left.count() == 0);
+    answerNextDialog(QMessageBox::Discard);
+    again.requestBack();
+    assert(left.count() == 1 && againCombo->currentData().toString() == QStringLiteral("es"));
+}
+
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     testUsers();
+    testKeyboardLayoutSetting();
     QTemporaryDir directory;
     assert(directory.isValid());
     auto service = std::make_shared<ProgressService>(

@@ -1,3 +1,4 @@
+#include "application/KeyboardLayout.h"
 #include "application/ProgressService.h"
 #include "ui/MainWindow.h"
 #include "ui/LiveTypingWidget.h"
@@ -189,6 +190,10 @@ void testAppearanceSettingsReachTheWholeApp() {
     assert(typing::ui::fingerColor(typing::application::Finger::Middle) == QColor("#59A14F"));  // the scheme's colour
     assert(theme::fromPalette(window.palette()).target.saturation() > 0);
     QTest::qWait(1500);  // the page types itself out when it opens; look once it is complete
+    // The page scrolls: bring the finger swatches into view, as a learner looking for them would.
+    settings->findChild<QScrollArea *>(QStringLiteral("pageScrollArea"))
+        ->ensureWidgetVisible(settings->findChild<QPushButton *>(QStringLiteral("fingerAccentButton0")));
+    QApplication::processEvents();
     assert(colouredPixels(window.grab().toImage()) > 0);  // the finger swatches and accents are coloured now
 
     // And back: everything is grey again, accents included only when the learner kept them.
@@ -236,6 +241,33 @@ void testFontChoiceReachesWholeApp() {
     settings->findChild<QPushButton *>(QStringLiteral("saveSettingsButton"))->click();
     assert(title->font().family() == original);
     assert(QApplication::font().family() == original);
+}
+
+/// Saving a keyboard layout in settings reaches the keyboard and the lessons, with no restart.
+void testKeyboardLayoutReachesTheKeyboardAndLessons() {
+    using typing::application::KeyboardLayout;
+    struct Guard {
+        ~Guard() { KeyboardLayout::setCurrent(KeyboardLayout::usQwerty()); }
+    } guard;
+    MainWindow window(nullptr, std::make_shared<typing::application::ProgressService>(nullptr), 0);
+    window.show();
+    QApplication::processEvents();
+    auto *lessonList = window.findChild<QListWidget *>(QStringLiteral("lessonList"));
+    assert(lessonList != nullptr && &KeyboardLayout::current() == &KeyboardLayout::usQwerty());
+    assert(lessonList->item(12)->text().contains(QStringLiteral("W, X, and Semicolon")));
+
+    window.findChild<QPushButton *>(QStringLiteral("homeSettingsButton"))->click();
+    auto *settings = window.findChild<typing::ui::SettingsView *>();
+    auto *combo = settings->findChild<QComboBox *>(QStringLiteral("keyboardLayoutCombo"));
+    combo->setCurrentIndex(combo->findData(QStringLiteral("es")));
+    settings->findChild<QPushButton *>(QStringLiteral("saveSettingsButton"))->click();
+    assert(KeyboardLayout::current().id() == "es");
+    assert(lessonList->item(12)->text().contains(QStringLiteral("W, X, and Ñ")));  // the lessons follow at once
+
+    combo->setCurrentIndex(combo->findData(QStringLiteral("us")));
+    settings->findChild<QPushButton *>(QStringLiteral("saveSettingsButton"))->click();
+    assert(&KeyboardLayout::current() == &KeyboardLayout::usQwerty());
+    assert(lessonList->item(12)->text().contains(QStringLiteral("W, X, and Semicolon")));
 }
 
 }  // namespace
@@ -360,6 +392,8 @@ int main(int argc, char *argv[]) {
     QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
     assert(settings->findChild<QPushButton *>(QStringLiteral("addFontButton"))->hasFocus());
     QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+    assert(settings->findChild<QComboBox *>(QStringLiteral("keyboardLayoutCombo"))->hasFocus());
+    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
     assert(settings->findChild<QComboBox *>(QStringLiteral("colorSchemeCombo"))->hasFocus());
     for (int i = 0; i < 5; ++i) {
         QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
@@ -379,4 +413,5 @@ int main(int argc, char *argv[]) {
 
     testFontChoiceReachesWholeApp();
     testAppearanceSettingsReachTheWholeApp();
+    testKeyboardLayoutReachesTheKeyboardAndLessons();
 }

@@ -1,6 +1,7 @@
 #include "ui/MainWindow.h"
 #include "ui/Theme.h"
 
+#include "application/KeyboardLayout.h"
 #include "application/PracticeContentPool.h"
 #include "application/ProgressService.h"
 #include "infrastructure/JsonLessonContentRepository.h"
@@ -471,6 +472,15 @@ void MainWindow::applyPreferences() {
     QString family = QString::fromStdString(preferences.fontFamily);
     if (!family.isEmpty() && !QFontDatabase::families().contains(family)) {
         family.clear();
+    }
+    // The keyboard layout: the board and the lessons follow it. A lesson in progress is left (see refreshForLayout), so
+    // only a real change does anything; settings are only reachable from the home page, where no lesson is open.
+    const typing::application::KeyboardLayout &layout =
+        typing::application::KeyboardLayout::byId(preferences.keyboardLayout);
+    const bool layoutChanged = &layout != &typing::application::KeyboardLayout::current();
+    typing::application::KeyboardLayout::setCurrent(layout);
+    if (layoutChanged) {
+        teachingView_->refreshForLayout();
     }
     const auto widgets = findChildren<QWidget *>();
     for (QWidget *widget : widgets) {

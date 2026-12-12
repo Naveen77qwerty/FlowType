@@ -163,6 +163,23 @@ void testChapterSlotsMatchTheDoc() {
     }
 }
 
+/// Only the layouts whose lessons read correctly are offered: groups A and B of the doc.
+void testOnlyLayoutsWithReadyLessonsAreOffered() {
+    std::vector<std::string> ready;
+    for (const KeyboardLayout *layout : KeyboardLayout::all()) {
+        if (layout->lessonsReady()) {
+            ready.push_back(layout->id());
+        }
+    }
+    const std::vector<std::string> expected{"us",       "uk-pc", "uk",  "ca-en", "ca-fr", "es-latam", "es",
+                                            "it",       "pt",    "br-abnt2", "br-abnt", "br-pro", "no", "da",
+                                            "sv",       "fi",    "ja",  "zh",    "et",    "is"};
+    assert(ready == expected);  // 20 of 30, in dropdown order
+    for (const char *held : {"fr", "de", "de-ch", "fr-ch", "hr", "tr-f", "tr-q", "he", "dvorak", "colemak"}) {
+        assert(!KeyboardLayout::byId(held).lessonsReady());
+    }
+}
+
 void testSpecificLayoutFacts() {
     // QWERTZ swaps Y and Z.
     for (const char *id : {"de", "de-ch", "fr-ch", "hr"}) {
@@ -207,6 +224,7 @@ int main() {
     testCatalogLists30LayoutsInDropdownOrder();
     testEveryPositionKeepsItsFingerOnEveryLayout();
     testNoGlyphIsOnTwoKeys();
+    testOnlyLayoutsWithReadyLessonsAreOffered();
     testHomeRowsMatchTheDoc();
     testJPromptsMatchTheSite();
     testChapterSlotsMatchTheDoc();

@@ -147,6 +147,23 @@ SettingsView::SettingsView(
     schemeCombo->addItem(QStringLiteral("Monochrome"), QStringLiteral("monochrome"));
     schemeCombo->addItem(QStringLiteral("Color"), QStringLiteral("color"));
 
+    // Only layouts whose lessons are ready are offered; the others are drawn correctly but wait for their drills.
+    auto *layoutCombo = new QComboBox(this);
+    layoutCombo->setObjectName(QStringLiteral("keyboardLayoutCombo"));
+    layoutCombo->setAccessibleName(QStringLiteral("Keyboard layout"));
+    layoutCombo->setAccessibleDescription(
+        QStringLiteral("The layout your system keyboard uses. FlowType draws and teaches it but cannot change your system setting."));
+    layoutCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    layoutCombo->setMinimumContentsLength(12);
+    for (const application::KeyboardLayout *layout : application::KeyboardLayout::all()) {
+        if (layout->lessonsReady()) {
+            layoutCombo->addItem(QString::fromStdString(layout->name()), QString::fromStdString(layout->id()));
+        }
+    }
+    auto *layoutNote = new typewriter::TypewriterLabel(
+        QStringLiteral("Pick the layout your system keyboard is set to. FlowType cannot change your system setting."), this);
+    layoutNote->setWordWrap(true);
+
     // One button per finger shows the accent that finger's keys have and opens a colour chooser.
     auto *accentBox = new QGroupBox(QStringLiteral("Keyboard finger accents"), this);
     accentBox->setStyleSheet(theme::groupBoxStyleSheet());
@@ -193,8 +210,11 @@ SettingsView::SettingsView(
     auto *scaleLabel = new typewriter::TypewriterLabel(QStringLiteral("Text size:"), this);
     auto *fontLabel = new typewriter::TypewriterLabel(QStringLiteral("Font:"), this);
     auto *schemeLabel = new typewriter::TypewriterLabel(QStringLiteral("Color scheme:"), this);
+    auto *layoutLabel = new typewriter::TypewriterLabel(QStringLiteral("Keyboard layout:"), this);
     form->addRow(scaleLabel, scaleCombo);
     form->addRow(fontLabel, fontRow);
+    form->addRow(layoutLabel, layoutCombo);
+    form->addRow(layoutNote);
     form->addRow(schemeLabel, schemeCombo);
     layout->addLayout(form);
     layout->addWidget(accentBox);
@@ -224,7 +244,8 @@ SettingsView::SettingsView(
     QWidget::setTabOrder(addUserButton, scaleCombo);
     QWidget::setTabOrder(scaleCombo, fontCombo);
     QWidget::setTabOrder(fontCombo, addFontButton);
-    QWidget::setTabOrder(addFontButton, schemeCombo);
+    QWidget::setTabOrder(addFontButton, layoutCombo);
+    QWidget::setTabOrder(layoutCombo, schemeCombo);
     QWidget *previous = schemeCombo;
     for (int i = 0; i < 5; ++i) {
         auto *accentButton = accentBox->findChild<QPushButton *>(QStringLiteral("fingerAccentButton%1").arg(i));
@@ -238,7 +259,7 @@ SettingsView::SettingsView(
 
     // Every time the page appears: the header, then the description, then the labels and buttons, then Save.
     std::vector<typewriter::Typewritable *> accentTyping{switchUserButton, addUserButton, addFontButton, resetAccentsButton,
-                                                         scaleLabel, fontLabel, schemeLabel};
+                                                         scaleLabel, fontLabel, layoutLabel, layoutNote, schemeLabel};
     for (auto *accentButton : accentBox->findChildren<QPushButton *>()) {
         if (auto *typed = dynamic_cast<typewriter::Typewritable *>(accentButton)) {
             accentTyping.push_back(typed);
@@ -250,6 +271,7 @@ SettingsView::SettingsView(
     const auto clearStatus = [this]() { saveStatusLabel_->clear(); };
     connect(scaleCombo, &QComboBox::currentIndexChanged, this, clearStatus);
     connect(fontCombo, &QComboBox::currentIndexChanged, this, clearStatus);
+    connect(layoutCombo, &QComboBox::currentIndexChanged, this, clearStatus);
     connect(schemeCombo, &QComboBox::currentIndexChanged, this, [this, clearStatus]() {
         refreshAccentButtons();  // each finger shows its colour under the scheme now chosen
         clearStatus();
@@ -438,6 +460,8 @@ domain::ProfilePreferences SettingsView::preferencesFromForm() const {
     preferences.fontFamily =
         findChild<QComboBox *>(QStringLiteral("fontFamilyCombo"))->currentData().toString().toStdString();
     preferences.customFontFiles = customFontFiles_;
+    preferences.keyboardLayout =
+        findChild<QComboBox *>(QStringLiteral("keyboardLayoutCombo"))->currentData().toString().toStdString();
     preferences.colorScheme =
         findChild<QComboBox *>(QStringLiteral("colorSchemeCombo"))->currentData().toString().toStdString();
     preferences.fingerAccents.assign(fingerAccents_.size(), std::string());
@@ -457,7 +481,8 @@ bool SettingsView::hasUnsavedChanges() const {
     const domain::ProfilePreferences saved = progressService_->profile().preferences();
     const domain::ProfilePreferences form = preferencesFromForm();
     return form.textScalePercent != saved.textScalePercent || form.fontFamily != saved.fontFamily ||
-           form.customFontFiles != saved.customFontFiles || form.colorScheme != saved.colorScheme ||
+           form.customFontFiles != saved.customFontFiles || form.keyboardLayout != saved.keyboardLayout ||
+           form.colorScheme != saved.colorScheme ||
            form.fingerAccents != saved.fingerAccents ||
            form.showCharacterFeedback != saved.showCharacterFeedback || form.soundEnabled != saved.soundEnabled;
 }
@@ -474,6 +499,9 @@ void SettingsView::showSavedPreferences() {
         fonts::registerFile(QString::fromStdString(file));  // so a saved font is in the list even before the window applies it
     }
     fillFontCombo(QString::fromStdString(preferences.fontFamily));
+    auto *layoutCombo = findChild<QComboBox *>(QStringLiteral("keyboardLayoutCombo"));
+    const int layoutIndex = layoutCombo->findData(QString::fromStdString(preferences.keyboardLayout));
+    layoutCombo->setCurrentIndex(layoutIndex >= 0 ? layoutIndex : 0);
     auto *schemeCombo = findChild<QComboBox *>(QStringLiteral("colorSchemeCombo"));
     const int schemeIndex = schemeCombo->findData(QString::fromStdString(preferences.colorScheme));
     schemeCombo->setCurrentIndex(schemeIndex >= 0 ? schemeIndex : 0);

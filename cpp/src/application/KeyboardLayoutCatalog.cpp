@@ -1,5 +1,7 @@
 #include "KeyboardLayoutCatalog.h"
 
+#include <algorithm>
+
 namespace typing::application {
 namespace {
 
@@ -128,7 +130,23 @@ const std::array<GlyphLayout, 29> kLayouts{{
      {{usShifted.rows[0], U"QWFPGJLUY:{}|", U"ARSTDHNEIO\"", U"ZXCVBKM<>?"}}},
 }};
 
+// Layouts drawn correctly but not yet offered, because their lessons are not ready:
+//  - QWERTZ (de, de-ch, fr-ch, hr) swaps Y and Z, so the word and sentence drills, translated by position, turn
+//    English into non-words ("you" becomes "zou").
+//  - Dvorak, Colemak and Türkçe F move most letters, and Hebrew moves all of them: the same problem everywhere, and the
+//    word drills must be regenerated from the glyphs learned so far.
+//  - AZERTY (fr) and Türkçe Q need hand-written overrides for chapters 7 to 9 and 11 to 13 (AZERTY) and 3 and 9 (Türkçe Q).
+// See sections 10 and 11 of docs/Keyboard Layouts and Lesson Changes.md.
+constexpr std::array kHeldBack{std::string_view("fr"),     std::string_view("de"),     std::string_view("de-ch"),
+                               std::string_view("fr-ch"),  std::string_view("hr"),     std::string_view("tr-f"),
+                               std::string_view("tr-q"),   std::string_view("he"),     std::string_view("dvorak"),
+                               std::string_view("colemak")};
+
 }  // namespace
+
+bool layoutLessonsReady(std::string_view id) {
+    return std::find(kHeldBack.begin(), kHeldBack.end(), id) == kHeldBack.end();
+}
 
 const std::array<GlyphLayout, 29> &glyphLayouts() { return kLayouts; }
 

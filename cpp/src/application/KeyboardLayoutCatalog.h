@@ -25,6 +25,9 @@ struct GlyphLayout {
     bool altGr = false;
 };
 
+/// Whether the lessons make sense on this layout, which decides if the app offers it (see KeyboardLayout::lessonsReady).
+[[nodiscard]] bool layoutLessonsReady(std::string_view id);
+
 /// Every layout except US, in the order of Typing.com's keyboard dropdown (see docs/Keyboard Layouts and Lesson Changes.md).
 [[nodiscard]] const std::array<GlyphLayout, 29> &glyphLayouts();
 
