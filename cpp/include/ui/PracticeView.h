@@ -16,6 +16,7 @@
 class QComboBox;
 class QGroupBox;
 class QHideEvent;
+class QShowEvent;
 class QLabel;
 class QPushButton;
 class QResizeEvent;
@@ -25,6 +26,7 @@ namespace typing::ui {
 
 class LiveTypingWidget;
 class KeyboardWidget;
+class KeyboardPanel;
 
 /// Practice mode screen: category/difficulty selection, live scoring metrics,
 /// live typing widget, completion summary, and local progress integration.
@@ -55,6 +57,8 @@ public:
 public slots:
     /// The active user changed: show their history and drop a drill that was chosen from the previous user's mistakes.
     void refreshForUser();
+    /// The keyboard layout changed: the keyboard line names the new layout.
+    void refreshForLayout();
     void requestBack();
     void loadNextPrompt();
     void restartPrompt();
@@ -64,9 +68,12 @@ public slots:
 
 signals:
     void backRequested();
+    /// The learner asked to change the keyboard layout. A passage in progress is paused until this view is shown again.
+    void settingsRequested();
 
 protected:
     void hideEvent(QHideEvent *event) override;
+    void showEvent(QShowEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
 
 private slots:
@@ -110,7 +117,9 @@ private:
     QLabel *timeLabel_ = nullptr;
 
     LiveTypingWidget *typingWidget_ = nullptr;
+    KeyboardPanel *keyboardPanel_ = nullptr;
     KeyboardWidget *keyboardWidget_ = nullptr;
+    bool pausedForSettings_ = false;
     QLabel *keyboardGuidanceLabel_ = nullptr;
 
     QGroupBox *summaryBox_ = nullptr;

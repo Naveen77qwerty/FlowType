@@ -2,6 +2,7 @@
 
 #include <QMainWindow>
 #include <QPalette>
+#include <QPointer>
 #include <QString>
 
 #include <memory>
@@ -39,12 +40,16 @@ private:
     void applyControlStyles(const QPalette &palette);
     void showHome();
     void navigateBack();
+    /// Shows the settings page. Back from it returns to `from`, the page that opened it.
+    void openSettings(QWidget *from);
+    void closeSettings();
 
     QStackedWidget *stack_ = nullptr;
     QWidget *homePage_ = nullptr;
     typing::ui::PracticeView *practiceView_ = nullptr;
     typing::ui::TeachingView *teachingView_ = nullptr;
     typing::ui::SettingsView *settingsView_ = nullptr;
+    QPointer<QWidget> settingsReturnTo_;
     std::shared_ptr<typing::application::ProgressService> progressService_;
     QString defaultFontFamily_;
     QPalette standardPalette_;  // the system palette, before any look was applied

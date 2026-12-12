@@ -3,6 +3,7 @@
 #include "domain/ScoreCalculator.h"
 #include "ui/LiveTypingWidget.h"
 #include "application/KeyboardLayout.h"
+#include "ui/KeyboardPanel.h"
 #include "ui/KeyboardWidget.h"
 #include "ui/LessonCards.h"
 #include "ui/LessonListDelegate.h"
@@ -157,6 +158,12 @@ TeachingView::TeachingView(
 
     connect(lessonList_, &QListWidget::currentRowChanged,
             this, &TeachingView::updateSelectedLessonDetails);
+    connect(keyboardPanel_, &KeyboardPanel::settingsRequested, this, [this]() {
+        if (!typingWidget_->isPaused()) {
+            togglePause();  // time spent in settings must not count against the lesson; it waits at Resume
+        }
+        emit settingsRequested();
+    });
     connect(startButton_, &QPushButton::clicked,
             this, &TeachingView::startSelectedLesson);
     connect(continueButton_, &QPushButton::clicked,
@@ -318,7 +325,8 @@ void TeachingView::buildLessonPage() {
     // Plain Enter still starts a new line, as in any text box.
     freeResponseEdit_->setTabChangesFocus(true);
     freeResponseEdit_->installEventFilter(this);
-    keyboardWidget_ = new KeyboardWidget(lessonPage_);
+    keyboardPanel_ = new KeyboardPanel(lessonPage_);
+    keyboardWidget_ = keyboardPanel_->keyboard();
     setKeyboardWanted(false);
     keyboardGuidanceLabel_ = new QLabel(lessonPage_);
     keyboardGuidanceLabel_->setObjectName(QStringLiteral("lessonKeyboardGuidance"));
@@ -354,7 +362,7 @@ void TeachingView::buildLessonPage() {
     leftSide->addStretch(1);
     auto *center = new QVBoxLayout();
     center->addWidget(screenContentStack_, 1);
-    center->addWidget(keyboardWidget_);
+    center->addWidget(keyboardPanel_);
     auto *rightSide = new QVBoxLayout();
     rightSide->addWidget(timerLabel_);
     rightSide->addWidget(timerBar_);
@@ -475,7 +483,25 @@ void TeachingView::refreshForLayout() {
         returnToCourseList();  // the lesson on screen was written for the previous layout
     }
     lessons_->setLayout(application::KeyboardLayout::current());
+    keyboardPanel_->refreshLayout();
     populateLessons(selectedLessonId());
+}
+
+void TeachingView::restoreFocus() {
+    QWidget *page = pages_->currentWidget();
+    if (page == coursePage_) {
+        lessonList_->setFocus(Qt::OtherFocusReason);
+    } else if (page == lessonPage_) {
+        // A lesson paused for the keyboard settings waits at Resume; otherwise carry on where the screen needs you.
+        QWidget *target = typingWidget_->isPaused() ? static_cast<QWidget *>(pauseButton_)
+                          : continueButton_->isEnabled() ? static_cast<QWidget *>(continueButton_)
+                                                         : static_cast<QWidget *>(typingWidget_);
+        target->setFocus(Qt::OtherFocusReason);
+    } else if (nextLessonButton_ && nextLessonButton_->isVisible() && nextLessonButton_->isEnabled()) {
+        nextLessonButton_->setFocus(Qt::OtherFocusReason);  // the completion page
+    } else if (auto *back = page->findChild<QPushButton *>(QStringLiteral("returnToLessonsButton"))) {
+        back->setFocus(Qt::OtherFocusReason);
+    }
 }
 
 void TeachingView::populateLessons(const std::string& selectedLessonId) {
@@ -1020,12 +1046,12 @@ void TeachingView::setTimerShown(bool shown) {
 void TeachingView::setKeyboardWanted(bool wanted) {
     keyboardWanted_ = wanted;
     // The view owns keyboard visibility: show it only when there is room for readable keys.
-    keyboardWidget_->setVisible(wanted && height() >= theme::metrics::keyboardMinViewHeight);
+    keyboardPanel_->setVisible(wanted && height() >= theme::metrics::keyboardMinViewHeight);
 }
 
 void TeachingView::resizeEvent(QResizeEvent *event) {
     QWidget::resizeEvent(event);
-    keyboardWidget_->setVisible(keyboardWanted_ && height() >= theme::metrics::keyboardMinViewHeight);
+    keyboardPanel_->setVisible(keyboardWanted_ && height() >= theme::metrics::keyboardMinViewHeight);
 }
 
 bool TeachingView::eventFilter(QObject *watched, QEvent *event) {

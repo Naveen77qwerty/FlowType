@@ -18,6 +18,7 @@
 #include <QListWidget>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -472,6 +473,38 @@ void testLessonsFollowTheKeyboardLayout() {
     assert(QString::fromStdString(view.runner().currentScreen()->instruction).contains(QStringLiteral("small bumps of F and J")));
 }
 
+/// The keyboard settings link pauses the lesson being typed and asks for settings; the lesson waits at Resume.
+void testKeyboardSettingsLinkPausesTheLesson() {
+    const std::string path = std::string(TYPING_RESOURCES_DIR) + "/lessons/foundation.json";
+    auto repository = std::make_shared<JsonLessonContentRepository>(path);
+    TeachingView view(repository, std::make_shared<typing::application::ProgressService>(nullptr));
+    view.show();
+    view.activateWindow();
+    (void)QTest::qWaitForWindowActive(&view);
+    auto *continueButton = view.findChild<QPushButton *>(QStringLiteral("lessonContinueButton"));
+    auto *pauseButton = view.findChild<QPushButton *>(QStringLiteral("lessonPauseButton"));
+    auto *typingWidget = view.findChild<LiveTypingWidget *>(QStringLiteral("lessonTypingWidget"));
+    auto *link = view.findChild<QPushButton *>(QStringLiteral("keyboardSettingsLink"));
+    assert(link != nullptr);
+    QSignalSpy asked(&view, &TeachingView::settingsRequested);
+
+    view.startSelectedLesson();
+    completeScreen(view, continueButton);  // welcome
+    completeScreen(view, continueButton);  // find the J key
+    assert(view.runner().currentScreen()->kind == typing::domain::LessonScreenKind::Typing);
+    sendCharacter(typingWidget, QLatin1Char('j'));
+    link->click();
+    assert(asked.count() == 1);
+    assert(typingWidget->isPaused() && pauseButton->text() == QStringLiteral("Resume"));
+    view.restoreFocus();
+    assert(pauseButton->hasFocus());  // back from settings, the lesson waits at Resume
+
+    // On the course list the same call goes to the list of lessons.
+    view.returnToCourseList();
+    view.restoreFocus();
+    assert(view.findChild<QListWidget *>(QStringLiteral("lessonList"))->hasFocus());
+}
+
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     testFirstLessonPauseRetryFinishAndReturn();
@@ -481,5 +514,6 @@ int main(int argc, char *argv[]) {
     testCompletedTickIsGreenUnlessSelected();
     testLessonInstructionsTypeThemselvesOut();
     testLessonsFollowTheKeyboardLayout();
+    testKeyboardSettingsLinkPausesTheLesson();
     return 0;
 }

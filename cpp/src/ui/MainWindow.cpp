@@ -285,11 +285,9 @@ MainWindow::MainWindow(
             lessonList->setFocus(Qt::OtherFocusReason);
         }
     });
-    connect(settingsButton, &QPushButton::clicked, this, [this]() {
-        stack_->setCurrentWidget(settingsView_);
-        settingsView_->findChild<QPushButton *>(QStringLiteral("settingsBackButton"))
-            ->setFocus(Qt::OtherFocusReason);
-    });
+    connect(settingsButton, &QPushButton::clicked, this, [this]() { openSettings(homePage_); });
+    connect(practiceView_, &typing::ui::PracticeView::settingsRequested, this, [this]() { openSettings(practiceView_); });
+    connect(teachingView_, &typing::ui::TeachingView::settingsRequested, this, [this]() { openSettings(teachingView_); });
     connect(practiceView_, &typing::ui::PracticeView::backRequested, this, [this]() {
         stack_->setCurrentWidget(homePage_);
         findChild<QPushButton *>(QStringLiteral("homePracticeButton"))->setFocus(Qt::OtherFocusReason);
@@ -298,10 +296,7 @@ MainWindow::MainWindow(
         stack_->setCurrentWidget(homePage_);
         findChild<QPushButton *>(QStringLiteral("homeTeachingButton"))->setFocus(Qt::OtherFocusReason);
     });
-    connect(settingsView_, &typing::ui::SettingsView::backRequested, this, [this]() {
-        stack_->setCurrentWidget(homePage_);
-        findChild<QPushButton *>(QStringLiteral("homeSettingsButton"))->setFocus(Qt::OtherFocusReason);
-    });
+    connect(settingsView_, &typing::ui::SettingsView::backRequested, this, &MainWindow::closeSettings);
     connect(settingsView_, &typing::ui::SettingsView::settingsSaved,
             this, &MainWindow::applyPreferences);
     connect(settingsView_, &typing::ui::SettingsView::activeUserChanged, this, [this]() {
@@ -440,6 +435,25 @@ MainWindow::MainWindow(
     connect(escapeShortcut, &QShortcut::activated, this, &MainWindow::navigateBack);
 }
 
+void MainWindow::openSettings(QWidget *from) {
+    settingsReturnTo_ = from;
+    stack_->setCurrentWidget(settingsView_);
+    settingsView_->findChild<QPushButton *>(QStringLiteral("settingsBackButton"))->setFocus(Qt::OtherFocusReason);
+}
+
+void MainWindow::closeSettings() {
+    QWidget *target = settingsReturnTo_ ? settingsReturnTo_.data() : homePage_;
+    settingsReturnTo_.clear();
+    stack_->setCurrentWidget(target);
+    if (target == practiceView_) {
+        practiceView_->focusTypingArea();
+    } else if (target == teachingView_) {
+        teachingView_->restoreFocus();
+    } else {
+        findChild<QPushButton *>(QStringLiteral("homeSettingsButton"))->setFocus(Qt::OtherFocusReason);
+    }
+}
+
 void MainWindow::showHome() {
     stack_->setCurrentWidget(homePage_);
     if (auto *button = findChild<QPushButton *>(QStringLiteral("homePracticeButton"))) {
@@ -481,6 +495,7 @@ void MainWindow::applyPreferences() {
     typing::application::KeyboardLayout::setCurrent(layout);
     if (layoutChanged) {
         teachingView_->refreshForLayout();
+        practiceView_->refreshForLayout();
     }
     const auto widgets = findChildren<QWidget *>();
     for (QWidget *widget : widgets) {

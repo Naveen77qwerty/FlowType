@@ -6,7 +6,9 @@ add_executable(live_typing_widget_tests
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/TypingViews.cpp
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/TypingViews.h
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/LiveTypingWidget.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/KeyboardPanel.cpp
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/KeyboardWidget.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/KeyboardPanel.h
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/KeyboardWidget.h
 )
 
@@ -36,7 +38,9 @@ add_executable(practice_view_tests
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/LiveTypingWidget.h
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/PracticeView.cpp
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/PracticeView.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/KeyboardPanel.cpp
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/KeyboardWidget.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/KeyboardPanel.h
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/KeyboardWidget.h
 )
 
@@ -70,7 +74,9 @@ add_executable(teaching_view_tests
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/LessonListDelegate.cpp
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/LessonListDelegate.h
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/TeachingView.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/KeyboardPanel.cpp
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/KeyboardWidget.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/KeyboardPanel.h
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/KeyboardWidget.h
 )
 
@@ -143,7 +149,9 @@ add_executable(main_window_accessibility_tests
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/SettingsView.h
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/SplashView.cpp
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/SplashView.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/KeyboardPanel.cpp
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/KeyboardWidget.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/KeyboardPanel.h
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/KeyboardWidget.h
 )
 
@@ -172,7 +180,7 @@ set_tests_properties(main_window_accessibility_tests PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
 
-foreach(name typing_views_tests:TypingViewsTest theme_tests:ThemeTest keyboard_widget_tests:KeyboardWidgetTest lesson_cards_tests:LessonCardsTest monochrome_render_tests:MonochromeRenderTest)
+foreach(name typing_views_tests:TypingViewsTest theme_tests:ThemeTest keyboard_widget_tests:KeyboardWidgetTest keyboard_panel_tests:KeyboardPanelTest lesson_cards_tests:LessonCardsTest monochrome_render_tests:MonochromeRenderTest)
     string(REPLACE ":" ";" parts "${name}")
     list(GET parts 0 target)
     list(GET parts 1 source)
@@ -182,7 +190,9 @@ foreach(name typing_views_tests:TypingViewsTest theme_tests:ThemeTest keyboard_w
         ${CMAKE_SOURCE_DIR}/cpp/include/ui/LiveTypingWidget.h
         ${CMAKE_SOURCE_DIR}/cpp/src/ui/TypingViews.cpp
         ${CMAKE_SOURCE_DIR}/cpp/include/ui/TypingViews.h
+        ${CMAKE_SOURCE_DIR}/cpp/src/ui/KeyboardPanel.cpp
         ${CMAKE_SOURCE_DIR}/cpp/src/ui/KeyboardWidget.cpp
+        ${CMAKE_SOURCE_DIR}/cpp/include/ui/KeyboardPanel.h
         ${CMAKE_SOURCE_DIR}/cpp/include/ui/KeyboardWidget.h
         ${CMAKE_SOURCE_DIR}/cpp/src/ui/LessonCards.cpp
         ${CMAKE_SOURCE_DIR}/cpp/include/ui/LessonCards.h
@@ -213,7 +223,9 @@ add_executable(home_navigation_tests
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/SettingsView.h
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/SplashView.cpp
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/SplashView.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/KeyboardPanel.cpp
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/KeyboardWidget.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/KeyboardPanel.h
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/KeyboardWidget.h
 )
 
@@ -262,7 +274,9 @@ add_executable(course_walk_tests
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/SettingsView.h
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/SplashView.cpp
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/SplashView.h
+    ${CMAKE_SOURCE_DIR}/cpp/src/ui/KeyboardPanel.cpp
     ${CMAKE_SOURCE_DIR}/cpp/src/ui/KeyboardWidget.cpp
+    ${CMAKE_SOURCE_DIR}/cpp/include/ui/KeyboardPanel.h
     ${CMAKE_SOURCE_DIR}/cpp/include/ui/KeyboardWidget.h
 )
 

@@ -24,6 +24,7 @@ namespace typing::ui {
 
 class LiveTypingWidget;
 class KeyboardWidget;
+class KeyboardPanel;
 class InstructionCard;
 class StarsWidget;
 class ResultCard;
@@ -52,6 +53,8 @@ public slots:
     void refreshForUser();
     /// The keyboard layout changed: show the lessons with the glyphs of the new layout. A lesson in progress is left.
     void refreshForLayout();
+    /// Puts keyboard focus on what the page in view is for. For the window to call when it comes back to this view.
+    void restoreFocus();
     void startSelectedLesson();
     void requestReturnToCourseList();
     void returnToCourseList();
@@ -60,6 +63,8 @@ public slots:
 
 signals:
     void backRequested();
+    /// The learner asked to change the keyboard layout. A lesson being typed is paused first.
+    void settingsRequested();
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -113,6 +118,7 @@ private:
     ResultCard *resultCard_ = nullptr;
     QLabel *instructionPanelLabel_ = nullptr;  ///< the card's sentence; receives the key in key-finding screens
     LiveTypingWidget *typingWidget_ = nullptr;
+    KeyboardPanel *keyboardPanel_ = nullptr;
     KeyboardWidget *keyboardWidget_ = nullptr;
     QLabel *keyboardGuidanceLabel_ = nullptr;
     QLabel *timerLabel_ = nullptr;

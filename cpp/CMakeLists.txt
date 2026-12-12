@@ -67,6 +67,7 @@ target_compile_features(typing_infrastructure PUBLIC cxx_std_20)
 qt_add_executable(flowtype
     src/app/main.cpp
     src/ui/LiveTypingWidget.cpp
+    src/ui/KeyboardPanel.cpp
     src/ui/KeyboardWidget.cpp
     src/ui/LessonCards.cpp
     src/ui/LessonListDelegate.cpp
@@ -77,6 +78,7 @@ qt_add_executable(flowtype
     src/ui/TeachingView.cpp
     src/ui/TypingViews.cpp
     include/ui/LiveTypingWidget.h
+    include/ui/KeyboardPanel.h
     include/ui/KeyboardWidget.h
     include/ui/LessonCards.h
     include/ui/FingerColors.h
