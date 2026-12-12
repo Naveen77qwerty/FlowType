@@ -11,6 +11,7 @@
 #include <QProgressBar>
 
 #include <cassert>
+#include <cmath>
 
 using namespace typing;
 using application::Finger;
@@ -177,6 +178,7 @@ void testLaneCentersFollowTheKeyboard() {
     assert(ui::KeyboardWidget::laneCenter(U'?') == ui::KeyboardWidget::laneCenter(U'/'));
     const double space = ui::KeyboardWidget::laneCenter(U' ');
     assert(space > 0.3 && space < 0.7);  // the spacebar is mid-board
+    assert(std::abs(space - 0.5) < 1e-9);  // the bottom row has no Menu key, so the spacebar is exactly centred
     assert(ui::KeyboardWidget::laneCenter(U'é') < 0);  // not on the board
     // F and J sit symmetrically about the middle of a real keyboard's home row.
     assert(f < 0.5 && j > 0.5);
