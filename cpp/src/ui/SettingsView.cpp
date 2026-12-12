@@ -155,10 +155,8 @@ SettingsView::SettingsView(
         QStringLiteral("The layout your system keyboard uses. FlowType draws and teaches it but cannot change your system setting."));
     layoutCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     layoutCombo->setMinimumContentsLength(12);
-    for (const application::KeyboardLayout *layout : application::KeyboardLayout::all()) {
-        if (layout->lessonsReady()) {
-            layoutCombo->addItem(QString::fromStdString(layout->name()), QString::fromStdString(layout->id()));
-        }
+    for (const application::KeyboardLayout *layout : application::KeyboardLayout::offered()) {
+        layoutCombo->addItem(QString::fromStdString(layout->name()), QString::fromStdString(layout->id()));
     }
     auto *layoutNote = new typewriter::TypewriterLabel(
         QStringLiteral("Pick the layout your system keyboard is set to. FlowType cannot change your system setting."), this);
@@ -324,6 +322,11 @@ bool SettingsView::resolveUnsavedChanges() {
     }
     showSavedPreferences();  // the form must show what the app is actually using
     return true;
+}
+
+void SettingsView::reloadSavedPreferences() {
+    showSavedPreferences();
+    saveStatusLabel_->clear();
 }
 
 void SettingsView::requestBack() {

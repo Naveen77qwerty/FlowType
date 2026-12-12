@@ -42,6 +42,8 @@ private:
     void navigateBack();
     /// Shows the settings page. Back from it returns to `from`, the page that opened it.
     void openSettings(QWidget *from);
+    /// Applies a layout picked in the keyboard's quick settings: saved with the other settings, in force at once.
+    void chooseKeyboardLayout(const QString &layoutId);
     void closeSettings();
 
     QStackedWidget *stack_ = nullptr;

@@ -287,6 +287,8 @@ MainWindow::MainWindow(
     });
     connect(settingsButton, &QPushButton::clicked, this, [this]() { openSettings(homePage_); });
     connect(practiceView_, &typing::ui::PracticeView::settingsRequested, this, [this]() { openSettings(practiceView_); });
+    connect(practiceView_, &typing::ui::PracticeView::layoutChosen, this, &MainWindow::chooseKeyboardLayout);
+    connect(teachingView_, &typing::ui::TeachingView::layoutChosen, this, &MainWindow::chooseKeyboardLayout);
     connect(teachingView_, &typing::ui::TeachingView::settingsRequested, this, [this]() { openSettings(teachingView_); });
     connect(practiceView_, &typing::ui::PracticeView::backRequested, this, [this]() {
         stack_->setCurrentWidget(homePage_);
@@ -439,6 +441,22 @@ void MainWindow::openSettings(QWidget *from) {
     settingsReturnTo_ = from;
     stack_->setCurrentWidget(settingsView_);
     settingsView_->findChild<QPushButton *>(QStringLiteral("settingsBackButton"))->setFocus(Qt::OtherFocusReason);
+}
+
+void MainWindow::chooseKeyboardLayout(const QString &layoutId) {
+    if (!progressService_ || progressService_->profile().preferences().keyboardLayout == layoutId.toStdString()) {
+        return;
+    }
+    typing::domain::ProfilePreferences preferences = progressService_->profile().preferences();
+    preferences.keyboardLayout = layoutId.toStdString();
+    const auto saved = progressService_->updatePreferences(preferences);
+    settingsView_->reloadSavedPreferences();  // the settings page must show what is now saved
+    applyPreferences();
+    if (!saved.ok) {  // the layout is in use for this session; say that it was not kept
+        homeStatusLabel_->setText(QStringLiteral("Warning: the keyboard layout was not saved: %1")
+                                      .arg(QString::fromStdString(saved.errorMessage)));
+        homeStatusLabel_->setVisible(true);
+    }
 }
 
 void MainWindow::closeSettings() {

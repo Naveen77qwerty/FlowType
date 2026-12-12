@@ -140,11 +140,13 @@ void HandsWidget::paintEvent(QPaintEvent *) {
     const auto tokens = theme::fromPalette(palette());
 
     // Four fingers and a thumb per hand, laid out in a 100 x 100 box per hand, mirrored for the right hand.
+    // `home` is the id of the home-row position the finger rests on; the tip shows what the layout in use prints there.
     struct Digit { Finger finger; double x, w, length; const char *home; };
-    const Digit left[] = {{Finger::Pinky, 4, 15, 40, "A"}, {Finger::Ring, 21, 16, 55, "S"},
-                          {Finger::Middle, 39, 16, 62, "D"}, {Finger::Index, 57, 16, 55, "F"}};
-    const Digit right[] = {{Finger::Index, 27, 16, 55, "J"}, {Finger::Middle, 45, 16, 62, "K"},
-                           {Finger::Ring, 63, 16, 55, "L"}, {Finger::Pinky, 81, 15, 40, ";"}};
+    const Digit left[] = {{Finger::Pinky, 4, 15, 40, "a"}, {Finger::Ring, 21, 16, 55, "s"},
+                          {Finger::Middle, 39, 16, 62, "d"}, {Finger::Index, 57, 16, 55, "f"}};
+    const Digit right[] = {{Finger::Index, 27, 16, 55, "j"}, {Finger::Middle, 45, 16, 62, "k"},
+                           {Finger::Ring, 63, 16, 55, "l"}, {Finger::Pinky, 81, 15, 40, "semicolon"}};
+    const application::KeyboardLayout &layout = application::KeyboardLayout::current();
 
     // Two hands plus the gap between them (half a hand) must fit the width, or the left hand is cut off.
     const double handWidth = std::min(width() / 2.5 - 4, height() * 1.25);
@@ -178,8 +180,9 @@ void HandsWidget::paintEvent(QPaintEvent *) {
             f.setPixelSize(std::max(8, static_cast<int>(10 * scale)));
             f.setBold(true);
             p.setFont(f);
+            const application::KeyInfo *homeKey = layout.findById(d.home);
             p.drawText(QRectF(rect.left(), rect.top() + 3 * scale, rect.width(), 14 * scale), Qt::AlignCenter,
-                       QString::fromLatin1(d.home));
+                       homeKey ? QString::fromStdString(homeKey->label) : QString());
             if (lit) {
                 QPolygonF arrow;
                 const double cx = rect.center().x();

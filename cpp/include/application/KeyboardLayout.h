@@ -24,6 +24,8 @@ public:
     [[nodiscard]] static const KeyboardLayout& usQwerty();
     /// Every layout the app knows, US first.
     [[nodiscard]] static const std::vector<const KeyboardLayout*>& all();
+    /// The layouts the app offers: those whose lessons are ready (see lessonsReady()), US first.
+    [[nodiscard]] static const std::vector<const KeyboardLayout*>& offered();
     /// The layout with this id; an unknown id gives US.
     [[nodiscard]] static const KeyboardLayout& byId(std::string_view id);
     /// The layout the app is drawing and teaching right now: US until another is chosen.

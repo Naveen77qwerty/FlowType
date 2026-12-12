@@ -392,6 +392,7 @@
         {
           "id": "14-words-1",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Words from the keys you know. Type them from the nearest to the farthest.",
           "text": "free fried deer reef fed ride red rude feed fire",
           "presentation": "fallingWords"
@@ -399,6 +400,7 @@
         {
           "id": "15-lines-1",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Two short lines of words. Keep an even rhythm.",
           "text": "kid did fed feed ride rude rid free red fire",
           "presentation": "tiles"
@@ -413,6 +415,7 @@
         {
           "id": "17-lines-2",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Three lines of words. Type steadily and fix mistakes with Backspace.",
           "text": "kid rude reef rid did ride fed fried fire free deer red",
           "presentation": "tiles"
@@ -540,6 +543,7 @@
         {
           "id": "14-words-1",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Words from the keys you know. Type them from the nearest to the farthest.",
           "text": "inn nine june grind judge rug end under dine drink",
           "presentation": "fallingWords"
@@ -547,6 +551,7 @@
         {
           "id": "15-lines-1",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Two short lines of words. Keep an even rhythm.",
           "text": "creek run neck nine edge rug egg duck fine inn",
           "presentation": "tiles"
@@ -561,6 +566,7 @@
         {
           "id": "17-lines-2",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Three lines of words. Type steadily and fix mistakes with Backspace.",
           "text": "knee dig green fine run duck inn dice urge cried egg juice",
           "presentation": "tiles"
@@ -626,6 +632,7 @@
         {
           "id": "05-words-1",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Three and four letter words.",
           "text": "grid rice find jug need rid fed fur ruff cure nice end",
           "presentation": "fallingWords"
@@ -633,6 +640,7 @@
         {
           "id": "06-lines-1",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Two lines of words.",
           "text": "need dune cure cried end run find egg did fine deer ruff",
           "presentation": "tiles"
@@ -640,6 +648,7 @@
         {
           "id": "07-lines-2",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Two more lines. Fix mistakes with Backspace.",
           "text": "drink dinner rice feed rung grind diner knife edge knee deck deer",
           "presentation": "tiles"
@@ -647,6 +656,7 @@
         {
           "id": "08-words-2",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Longer words. Take your time.",
           "text": "creek free drink june fire cure knee kick rung need",
           "presentation": "fallingWords"
@@ -654,6 +664,7 @@
         {
           "id": "09-lines-3",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Three lines of words. Keep an even rhythm.",
           "text": "under friend nice jug deer rude rug knife fire junk judge duck kid juice ride",
           "presentation": "tiles"
@@ -716,6 +727,7 @@
         {
           "id": "02-personal",
           "kind": "personalizedPractice",
+          "naturalText": true,
           "instruction": "Type the passage at an even pace. Accuracy matters more than speed.",
           "text": "knife nice find kid kind creek kick guide ride dune end fur king rung friend cried green dice egg knee jug juice diner ridge finger fence dine rug iju free rude grid ruff duck uder ufeju neck fed judge run fire dinner june deer dig grind red junk ring deck kuki did nine under fine reef inn jig drink fun rid urge edge fried need feed rice cure eduru ice",
           "timeLimitSeconds": 120
@@ -846,6 +858,7 @@
         {
           "id": "14-words-1",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Words from the keys you know. Type them from the nearest to the farthest.",
           "text": "fill lift cute slice left use sell dust cliff sun",
           "presentation": "fallingWords"
@@ -853,6 +866,7 @@
         {
           "id": "15-lines-1",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Two short lines of words. Keep an even rhythm.",
           "text": "less kite lens steel fill left guess like dress knit",
           "presentation": "tiles"
@@ -867,6 +881,7 @@
         {
           "id": "17-lines-2",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Three lines of words. Type steadily and fix mistakes with Backspace.",
           "text": "send line true sick sit sudden tiger jungle slice feel enter kiss",
           "presentation": "tiles"
@@ -1000,6 +1015,7 @@
         {
           "id": "14-words-1",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Words from the keys you know. Type them from the nearest to the farthest.",
           "text": "oak base none fall east table roof act ago sail",
           "presentation": "fallingWords"
@@ -1007,6 +1023,7 @@
         {
           "id": "15-lines-1",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Two short lines of words. Keep an even rhythm.",
           "text": "fork bean goal bake coin gold jacket can toast and",
           "presentation": "tiles"
@@ -1021,6 +1038,7 @@
         {
           "id": "17-lines-2",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Three lines of words. Type steadily and fix mistakes with Backspace.",
           "text": "note age loud dock cross boot eat road learn all bring cot",
           "presentation": "tiles"
@@ -1157,6 +1175,7 @@
         {
           "id": "14-words-1",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Words from the keys you know. Type them from the nearest to the farthest.",
           "text": "shut image melon hunt glove made ham thing man ever",
           "presentation": "fallingWords"
@@ -1164,6 +1183,7 @@
         {
           "id": "15-lines-1",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Two short lines of words. Keep an even rhythm.",
           "text": "hood earth frame mother hall smoke time catch have violin",
           "presentation": "tiles"
@@ -1178,6 +1198,7 @@
         {
           "id": "17-lines-2",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Three lines of words. Type steadily and fix mistakes with Backspace.",
           "text": "herb feather dash chill over nothing thin save stream his her same",
           "presentation": "tiles"
@@ -1289,18 +1310,21 @@
         {
           "id": "10-words-1",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Words that end with a comma or a period.",
           "text": "large, start. cream, robin. just, sun. table, must."
         },
         {
           "id": "11-words-2",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Words that end with a comma or a period.",
           "text": "grill, miss. brush, game. safe, joke."
         },
         {
           "id": "12-lines-1",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Two lines of words and punctuation. Pause briefly at each comma.",
           "text": "save, its. gas. dance, gain, rung. canvas. sudden, ruff, less. seat. shout, read, right. thread. test,",
           "presentation": "tiles"
@@ -1315,6 +1339,7 @@
         {
           "id": "14-lines-2",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Longer words with punctuation. Type steadily.",
           "text": "sort, season. gentle, seven. fight. feed, north, heat. river, seem. cousin. bank, talk, flat. force, have. blast. knife,",
           "presentation": "tiles"
@@ -1384,6 +1409,7 @@
         {
           "id": "04-words-1",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Short words.",
           "text": "tone bell tool milk knob cure soil gas land but long hand",
           "presentation": "fallingWords"
@@ -1391,12 +1417,14 @@
         {
           "id": "05-words-2",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Words that end with punctuation.",
           "text": "arm, igloo. olive, lift. math, land. dance, fiber. under, unit. seed, river."
         },
         {
           "id": "06-lines-1",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Two lines of words.",
           "text": "friend mean half sunset hand tone deer true such main stable same over under horse chest tail gold school list",
           "presentation": "tiles"
@@ -1404,6 +1432,7 @@
         {
           "id": "07-words-3",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Longer words. Take your time.",
           "text": "smoke eagle frame large marble together train handle guide harbor shelf village",
           "presentation": "fallingWords"
@@ -1411,6 +1440,7 @@
         {
           "id": "08-lines-2",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Words and punctuation together.",
           "text": "inch door rude, none. harbor jet bell, kind. skin call have, above. knob cable hang, rest. salad add",
           "presentation": "tiles"
@@ -1484,6 +1514,7 @@
         {
           "id": "02-personal",
           "kind": "personalizedPractice",
+          "naturalText": true,
           "instruction": "Type the passage at an even pace. Accuracy matters more than speed.",
           "text": "the old man took a long stroll on the hill. he held a note in his hand, but he did not need it. the lake shone in the sun, and a goat stood on a rock. a girl said hello, then she and the old man ate hot rice and ham near the stone bridge. later, the boat left the dock, and the bell rang, and the old man and the girl sat on the stone and ate lunch, and the long hour felt calm and good.",
           "timeLimitSeconds": 120
@@ -1625,12 +1656,14 @@
         {
           "id": "14-words-1",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Words from the keys you know. A semicolon follows some of them.",
           "text": "show; view few; down while; knew flow; crown"
         },
         {
           "id": "15-words-2",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Words with the semicolon.",
           "text": "wagon; towel new; wish wake; what",
           "presentation": "fallingWords"
@@ -1638,6 +1671,7 @@
         {
           "id": "16-lines-1",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Longer words with W and X.",
           "text": "walnut wait while; walk meadow tower; swing dwell wild; exit taxi wire;",
           "presentation": "tiles"
@@ -1652,6 +1686,7 @@
         {
           "id": "18-lines-2",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "A longer list. Keep your rhythm steady.",
           "text": "while swim want white tomorrow; water dwell winter dawn where; view throw grew word wall; wife willow whistle",
           "presentation": "tiles"
@@ -1803,6 +1838,7 @@
         {
           "id": "15-words-1",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Words with Q, Y and P. Q is always followed by U in English words.",
           "text": "panel jelly only yet away heavy you path maple spot spend study",
           "presentation": "fallingWords"
@@ -1810,6 +1846,7 @@
         {
           "id": "16-words-2",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Words with Q, Y and P. Q is always followed by U in English words.",
           "text": "damp pick crisp spend pull open plan carpet baby quack lamp monkey",
           "presentation": "fallingWords"
@@ -1817,6 +1854,7 @@
         {
           "id": "17-lines-1",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Two lines with punctuation.",
           "text": "every, tiny. stamp; baby lamp, pole. day; parade empty, puddle. cup; step easy, deep. sprout; cycle",
           "presentation": "tiles"
@@ -1824,6 +1862,7 @@
         {
           "id": "18-lines-2",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "A longer list. Keep your eyes on the screen.",
           "text": "lily open yell ready surprise plant quote they speak part panel pepper play expert carpet upon",
           "presentation": "tiles"
@@ -1935,6 +1974,7 @@
         {
           "id": "09-lines-1",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Words with Z. Press Enter where you see the return symbol.",
           "text": "pizza zoom puzzle\nzipper size zest\nzinc lizard freeze\nquiz zero bronze\n",
           "presentation": "tiles"
@@ -1942,6 +1982,7 @@
         {
           "id": "10-lines-2",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Short words. End each line with Enter.",
           "text": "za zeta zero zip zoo\nzone zoom zinc\n",
           "presentation": "tiles"
@@ -1949,6 +1990,7 @@
         {
           "id": "11-sentences",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "A short sentence per line. Press Enter after each one.",
           "text": "hey, look at that.\nyou are a steady typist.\nyou can type almost anything now.\nkeep going; you earned a break.\n"
         }
@@ -2030,6 +2072,7 @@
         {
           "id": "05-words-a",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Words that begin with A, B, D, F, G, S.",
           "text": "frost any did should shadow shot form give season born",
           "presentation": "fallingWords"
@@ -2037,6 +2080,7 @@
         {
           "id": "06-words-c",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Words that begin with C, D, H, J, K.",
           "text": "crown desk had keep dad crumb coach key count diner",
           "presentation": "fallingWords"
@@ -2044,6 +2088,7 @@
         {
           "id": "07-words-l",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Words that begin with L, M, N, O, P, Q.",
           "text": "lay lens plan penny meadow laugh milk parade queen pen",
           "presentation": "fallingWords"
@@ -2051,6 +2096,7 @@
         {
           "id": "08-words-r",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Words that begin with R, S, T, U, V, W.",
           "text": "soap three shine wing say season why smoke whale wood",
           "presentation": "fallingWords"
@@ -2058,6 +2104,7 @@
         {
           "id": "09-words-x",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Words that begin with A, E, I, O, U, X, Y, Z.",
           "text": "often always once only end above eye zipper are oven",
           "presentation": "fallingWords"
@@ -2065,24 +2112,28 @@
         {
           "id": "10-sentences-1",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Two sentences. Press Enter after the first.",
           "text": "we shall walk to the market to pick up some bread, fresh eggs, and a jar of honey.\nthe lake is calm this morning, and a heron stands still near the reeds; the air is cool."
         },
         {
           "id": "11-sentences-2",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Two more sentences with an Enter between them.",
           "text": "many more quiet days will come, so keep your fingers light and your pace steady.\na young fox crossed the yard, paused by the fence, then slipped away into the tall grass.\n"
         },
         {
           "id": "12-sentences-3",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "Two sentences. Press Enter after each one.",
           "text": "the child thought about the rainy day ahead and packed a book, a cup, and a warm scarf.\nkeep on trying to type without looking; every small step makes the next one easier.\n"
         },
         {
           "id": "13-paragraph",
           "kind": "typing",
+          "naturalText": true,
           "instruction": "A short paragraph. Keep your fingers light.",
           "text": "this is the first full unit you have finished, and the keys should feel more familiar now. keep up the good work through every lesson; you will be glad you did. slow and accurate practice builds real speed."
         },
@@ -2154,6 +2205,7 @@
         {
           "id": "02-personal",
           "kind": "personalizedPractice",
+          "naturalText": true,
           "instruction": "Type the passage at an even pace. Accuracy matters more than speed.",
           "text": "jenna lives near a quiet river, and each morning she walks along the bank with her dog. the water is cold, the grass is wet, and the birds are loud; it is her favorite hour. today she found a small blue box under a bridge, tied with a green string. inside was a note, a key, and a map of the old town. she laughed, then followed the map past the market, the bakery, and the clock tower, until she reached a tiny garden behind a gate. the key fit the lock, of course, and the garden was hers to enjoy.",
           "timeLimitSeconds": 120
@@ -2218,6 +2270,7 @@
         {
           "id": "02-timed-test",
           "kind": "timedTest",
+          "naturalText": true,
           "instruction": "Type as much of the passage as you can in one minute.",
           "text": "a good garden starts with soil that drains well, not soil that stays wet for days.\nsome seeds need sun on their first day, while others prefer a cool and shaded spot.\neach plant in the row will grow at its own pace, even when the seeds are the same.\nif you plan to grow herbs, think about how much light your windowsill really gets, then pick plants that match.\nit often takes a few seasons of trial and error to learn what a small plot of land can do.\npatience, water, and a little daily attention are usually what turns a bare patch into a garden.\n",
           "timeLimitSeconds": 60

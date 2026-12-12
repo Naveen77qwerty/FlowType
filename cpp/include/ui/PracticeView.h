@@ -68,8 +68,11 @@ public slots:
 
 signals:
     void backRequested();
-    /// The learner asked to change the keyboard layout. A passage in progress is paused until this view is shown again.
+    /// The learner chose "All settings..." in the keyboard's quick settings. A passage in progress is paused until
+    /// this view is shown again.
     void settingsRequested();
+    /// The learner picked a keyboard layout in the keyboard's quick settings. The passage carries on.
+    void layoutChosen(const QString &layoutId);
 
 protected:
     void hideEvent(QHideEvent *event) override;

@@ -69,6 +69,7 @@
         "instruction": {"$ref": "#/$defs/nonEmptyString"},
         "text": {"type": "string"},
         "presentation": {"enum": ["text", "tiles", "fallingLetters", "fallingWords"]},
+        "naturalText": {"type": "boolean", "description": "The text is ordinary language, not a key drill. On another keyboard layout its words are kept where the learner can type them."},
         "targetKey": {"$ref": "#/$defs/nonEmptyString"},
         "targetShifted": {"type": "boolean", "description": "With targetKey: find the key's Shift character, for example ! on the 1 key."},
         "minimumWords": {"type": "integer", "minimum": 1},

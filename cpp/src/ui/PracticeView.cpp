@@ -243,6 +243,7 @@ PracticeView::PracticeView(
                                                 : QStringLiteral("Show personalized practice"));
     });
 
+    connect(keyboardPanel_, &KeyboardPanel::layoutChosen, this, &PracticeView::layoutChosen);
     connect(keyboardPanel_, &KeyboardPanel::settingsRequested, this, [this]() {
         // Time spent in settings must not count against the passage.
         const bool wasPaused = typingWidget_->isPaused();

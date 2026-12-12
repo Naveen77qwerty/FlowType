@@ -5,6 +5,7 @@
 #include <cassert>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 using typing::application::LessonRepository;
@@ -17,6 +18,17 @@ using typing::domain::LessonScreenKind;
 using typing::domain::UserProfile;
 
 namespace {
+
+/// A repository whose lessons can be swapped for others, as when the keyboard layout changes.
+class SwappableRepository final : public LessonRepository {
+public:
+    explicit SwappableRepository(std::vector<Lesson> lessons) : lessons_(std::move(lessons)) {}
+    void swap(std::vector<Lesson> lessons) { lessons_ = std::move(lessons); }
+    [[nodiscard]] const std::vector<Lesson>& lessons() const noexcept override { return lessons_; }
+
+private:
+    std::vector<Lesson> lessons_;
+};
 
 class MemoryLessonRepository final : public LessonRepository {
 public:
@@ -174,7 +186,38 @@ void testSequentialUnlocksReviewsAndRetakes() {
 
 }  // namespace
 
+/// When the lessons are rebuilt (another keyboard layout), the runner follows the lesson by id and keeps its place.
+void testRebindingKeepsTheScreenAndTheScoresSoFar() {
+    const std::vector<Lesson> lessons = MemoryLessonRepository().lessons();
+    auto repository = std::make_shared<SwappableRepository>(lessons);
+    LessonRunner runner(repository);
+    assert(runner.startLesson("home-row"));
+    assert(runner.completeCurrentScreen() == ScreenTransition::Advanced);  // intro
+    assert(runner.currentScreenIndex() == 1);
+
+    std::vector<Lesson> rebuilt = lessons;
+    for (Lesson& lesson : rebuilt) {
+        lesson.title += " (rebuilt)";
+        for (LessonScreen& screen : lesson.screens) {
+            screen.text = screen.text.empty() ? screen.text : "hhhh";
+        }
+    }
+    repository->swap(rebuilt);  // the pointer the runner holds is dead now
+    runner.rebindLesson("home-row");
+    assert(runner.currentLesson() != nullptr && runner.currentLesson()->title == "Home Row (rebuilt)");
+    assert(runner.currentScreenIndex() == 1 && runner.currentScreen()->text == "hhhh");
+
+    assert(runner.completeCurrentScreen(90.0) == ScreenTransition::Advanced);  // the drill, on the rebuilt lesson
+    assert(runner.completedTypingScreens() == 1 && runner.lessonAccuracy() == 90.0);
+
+    // A lesson that is no longer there sends the runner back to the course list.
+    repository->swap({});
+    runner.rebindLesson("home-row");
+    assert(runner.currentLesson() == nullptr && runner.currentScreenIndex() == 0 && runner.completedTypingScreens() == 0);
+}
+
 int main() {
+    testRebindingKeepsTheScreenAndTheScoresSoFar();
     testSelectAndAdvanceLessonScreens();
     testAccuracyFailureKeepsCurrentScreenForRetry();
     testReturningToCourseListClearsSessionState();

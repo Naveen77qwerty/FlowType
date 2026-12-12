@@ -77,8 +77,9 @@ void testUsAndLaterCoursesComeBackAsWritten() {
     }
 }
 
-/// The rule of the plan: whatever the layout, a lesson types the keys at the positions it teaches, and nothing else.
-void testEveryLayoutTeachesTheSamePositions() {
+/// The rule of the plan: whatever the layout, a lesson types only the keys at the positions it has taught. Drills type
+/// the same positions as the US text; natural text keeps its words, so only the taught-keys rule is left for it.
+void testEveryLayoutTeachesOnlyTaughtPositions() {
     const auto repo = loadLessons();
     const auto &written = repo->lessons();
     const KeyboardLayout &us = KeyboardLayout::usQwerty();
@@ -91,18 +92,26 @@ void testEveryLayoutTeachesTheSamePositions() {
             if (before.unitId != "learn-the-keys-1") {
                 continue;
             }
+            std::set<std::string> taught(before.targetKeys.begin(), before.targetKeys.end());
+            taught.insert(before.previouslyLearnedKeys.begin(), before.previouslyLearnedKeys.end());
+            taught.insert("space");
             for (std::size_t s = 0; s < before.screens.size(); ++s) {
                 const auto original = fromUtf8(before.screens[s].text);
                 const auto translated = fromUtf8(after.screens[s].text);
-                assert(original.size() == translated.size());
-                for (std::size_t c = 0; c < original.size(); ++c) {
-                    // The same position, so the same finger; on this layout the glyph is one of its keys.
-                    if (us.keyId(original[c]) != layout->keyId(translated[c])) {
+                if (!before.screens[s].naturalText) {
+                    assert(original.size() == translated.size());
+                }
+                for (std::size_t c = 0; c < translated.size(); ++c) {
+                    if (!before.screens[s].naturalText && us.keyId(original[c]) != layout->keyId(translated[c])) {
                         std::fprintf(stderr, "%s %s/%s char %zu: position changed\n", layout->id().c_str(), before.id.c_str(),
                                      before.screens[s].id.c_str(), c);
                         assert(false);
                     }
-                    assert(layout->find(translated[c]) != nullptr);
+                    if (layout->find(translated[c]) == nullptr || taught.count(layout->keyId(translated[c])) == 0) {
+                        std::fprintf(stderr, "%s %s/%s char %zu: U+%04X is not on a taught key\n", layout->id().c_str(),
+                                     before.id.c_str(), before.screens[s].id.c_str(), c, static_cast<unsigned>(translated[c]));
+                        assert(false);
+                    }
                 }
             }
         }
@@ -133,6 +142,9 @@ void testTheSemicolonKeyIsNamedByWhatSitsThere() {
     const auto spanish = localizeLessons(repo->lessons(), KeyboardLayout::byId("es"));
     assert(lessonById(spanish, "lk1-13-w-x-semicolon").title == "W, X, and Ñ");
     assert(lessonById(spanish, "lk1-16-wrap-up").fingerGuidance.find("J K L Ñ") != std::string::npos);
+    // Italian puts ò on that key (ç is only its shifted side): the lesson names the letter, in capitals.
+    const auto italian = localizeLessons(repo->lessons(), KeyboardLayout::byId("it"));
+    assert(lessonById(italian, "lk1-13-w-x-semicolon").title == "W, X, and Ò");
     // The comma and period positions match US, so their lessons read the same.
     assert(sameText(lessonById(repo->lessons(), "lk1-10-period-comma"), lessonById(spanish, "lk1-10-period-comma")));
 }
@@ -167,6 +179,69 @@ void testTheArticleAIsNotAKey() {
     assert(screenById(first, "16-mixed-2").instruction.rfind("A last pass.", 0) == 0);
 }
 
+/// Words and sentences stay English where the learner can type them: on QWERTZ a word with a Y waits until the key
+/// that types Y has been taught, instead of turning into "zou".
+void testNaturalTextKeepsItsWordsWhereTheyCanBeTyped() {
+    const auto repo = loadLessons();
+    const auto &written = repo->lessons();
+    const auto german = localizeLessons(written, KeyboardLayout::byId("de"));
+
+    // Chapter 14 teaches the key that types Z on QWERTZ, not yet the one that types Y: no Y in its word lists, and the
+    // words that can stay do stay.
+    const Lesson &chapter14 = lessonById(german, "lk1-14-q-y-p");
+    const Lesson &writtenChapter14 = lessonById(written, "lk1-14-q-y-p");
+    bool sawNaturalScreen = false;
+    for (std::size_t s = 0; s < chapter14.screens.size(); ++s) {
+        if (!chapter14.screens[s].naturalText) {
+            continue;
+        }
+        sawNaturalScreen = true;
+        assert(chapter14.screens[s].text.find('y') == std::string::npos);
+    }
+    assert(sawNaturalScreen);
+    assert(screenById(chapter14, "15-words-1").text.find("panel") == 0);  // "panel" has no Y: kept as written
+    assert(screenById(writtenChapter14, "15-words-1").text.find("jelly") != std::string::npos);  // the US text has Y words
+
+    // The drills of the same chapter still teach the key by position: Y is where QWERTZ prints Z.
+    assert(screenById(chapter14, "07-first-y").text.find('z') != std::string::npos);
+
+    // Once the keys are taught every word is as written. (The semicolon key is the one difference: it types ö.)
+    for (const char *id : {"lk1-16-wrap-up", "lk1-18-assessment-1"}) {
+        const Lesson &after = lessonById(german, id);
+        const Lesson &before = lessonById(written, id);
+        for (std::size_t s = 0; s < before.screens.size(); ++s) {
+            if (before.screens[s].naturalText) {
+                std::string expected;
+                for (const char c : before.screens[s].text) {
+                    expected += c == ';' ? std::string("ö") : std::string(1, c);
+                }
+                assert(after.screens[s].text == expected);
+            }
+        }
+    }
+
+    // A layout whose letters are on the US positions never changes a word: only the semicolon key's glyph differs.
+    const auto spanish = localizeLessons(written, KeyboardLayout::byId("es"));
+    for (std::size_t i = 0; i < written.size(); ++i) {
+        for (std::size_t s = 0; s < written[i].screens.size(); ++s) {
+            if (written[i].unitId != "learn-the-keys-1" || !written[i].screens[s].naturalText) {
+                continue;
+            }
+            std::string expected;
+            for (const char c : written[i].screens[s].text) {
+                expected += c == ';' ? std::string("ñ") : std::string(1, c);
+            }
+            assert(spanish[i].screens[s].text == expected);
+        }
+    }
+
+    // Dvorak moves nearly every letter, yet an early chapter reads as English words (typable with the keys taught so
+    // far) rather than as gibberish, and a late one is as written.
+    const auto dvorak = localizeLessons(written, KeyboardLayout::byId("dvorak"));
+    assert(screenById(lessonById(dvorak, "lk1-13-w-x-semicolon"), "14-words-1").text.find("view") != std::string::npos);
+    assert(screenById(lessonById(dvorak, "lk1-16-wrap-up"), "05-words-a").text == screenById(lessonById(written, "lk1-16-wrap-up"), "05-words-a").text);
+}
+
 void testLayoutLessonRepositorySwitchesLayout() {
     const auto base = loadLessons();
     LayoutLessonRepository repo(base, KeyboardLayout::byId("dvorak"));
@@ -190,11 +265,12 @@ void testKeyNames() {
 
 int main() {
     testUsAndLaterCoursesComeBackAsWritten();
-    testEveryLayoutTeachesTheSamePositions();
+    testEveryLayoutTeachesOnlyTaughtPositions();
     testDvorakTeachesTheHomeKeysUnderTheIndexFingers();
     testQwertzSwapsYAndZInTheirChapters();
     testTheSemicolonKeyIsNamedByWhatSitsThere();
     testTheArticleAIsNotAKey();
+    testNaturalTextKeepsItsWordsWhereTheyCanBeTyped();
     testLayoutLessonRepositorySwitchesLayout();
     testKeyNames();
     return 0;

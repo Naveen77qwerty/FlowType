@@ -8,6 +8,9 @@
 #include "ui/TeachingView.h"
 
 #include <QApplication>
+#include <QTimer>
+#include <QMenu>
+#include <QAction>
 #include <QCheckBox>
 #include <QFontDatabase>
 #include <QComboBox>
@@ -270,6 +273,76 @@ void testKeyboardLayoutReachesTheKeyboardAndLessons() {
     assert(lessonList->item(12)->text().contains(QStringLiteral("W, X, and Semicolon")));
 }
 
+/// Picks a layout from the quick settings menu above the keyboard of `view`.
+void pickFromQuickSettings(QWidget *view, const char *layoutId) {
+    for (QAction *entry : view->findChild<QMenu *>(QStringLiteral("keyboardQuickMenu"))->actions()) {
+        if (entry->data().toString() == QLatin1String(layoutId)) {
+            entry->trigger();
+            return;
+        }
+    }
+    assert(false && "layout not in the quick settings menu");
+}
+
+/// The quick settings above the keyboard change the layout where the learner is, with no trip to the settings page.
+void testQuickSettingsChangeTheLayoutWithoutLeavingThePage() {
+    using typing::application::KeyboardLayout;
+    struct Guard {
+        ~Guard() { KeyboardLayout::setCurrent(KeyboardLayout::usQwerty()); }
+    } guard;
+    auto service = std::make_shared<typing::application::ProgressService>(nullptr);
+    MainWindow window(nullptr, service, 0);
+    window.show();
+    window.activateWindow();
+    (void)QTest::qWaitForWindowActive(&window);
+    auto *practice = window.findChild<typing::ui::PracticeView *>();
+    auto *teaching = window.findChild<typing::ui::TeachingView *>();
+    auto *settings = window.findChild<typing::ui::SettingsView *>();
+    auto *lessonList = window.findChild<QListWidget *>(QStringLiteral("lessonList"));
+
+    // In Practice: the keyboard, its label and the saved setting change; the learner stays on the page.
+    window.findChild<QPushButton *>(QStringLiteral("homePracticeButton"))->click();
+    pickFromQuickSettings(practice, "es");
+    assert(practice->isVisible() && !settings->isVisible());
+    assert(KeyboardLayout::current().id() == "es" && service->profile().preferences().keyboardLayout == "es");
+    assert(practice->findChild<QLabel *>(QStringLiteral("keyboardLayoutName"))->text().contains(QStringLiteral("Español")));
+    assert(teaching->findChild<QLabel *>(QStringLiteral("keyboardLayoutName"))->text().contains(QStringLiteral("Español")));
+    assert(lessonList->item(12)->text().contains(QStringLiteral("W, X, and Ñ")));  // the lessons follow too
+
+    // The settings page shows the new choice, and leaving it does not ask to save anything.
+    QTest::keyClick(&window, Qt::Key_Escape);
+    window.findChild<QPushButton *>(QStringLiteral("homeSettingsButton"))->click();
+    assert(settings->findChild<QComboBox *>(QStringLiteral("keyboardLayoutCombo"))->currentData().toString() == QStringLiteral("es"));
+    QTimer::singleShot(200, []() { assert(QApplication::activeModalWidget() == nullptr); });  // a "Save your changes?" box would fail this
+    settings->requestBack();
+    QTest::qWait(300);
+
+    // In a lesson: the learner stays in it, on the same screen. Nothing is asked and no other page opens.
+    window.findChild<QPushButton *>(QStringLiteral("homeTeachingButton"))->click();
+    QTest::keyClick(lessonList, Qt::Key_Return);
+    assert(teaching->isLessonPageVisible());
+    QTimer::singleShot(150, []() { assert(QApplication::activeModalWidget() == nullptr); });
+    pickFromQuickSettings(teaching, "uk");
+    QTest::qWait(250);
+    assert(KeyboardLayout::current().id() == "uk" && teaching->isVisible() && teaching->isLessonPageVisible());
+    assert(teaching->runner().currentLesson() != nullptr && teaching->runner().currentScreenIndex() == 0);
+    assert(lessonList->item(12)->text().contains(QStringLiteral("W, X, and Semicolon")));
+    assert(service->profile().preferences().keyboardLayout == "uk");
+
+    // The lesson on screen takes the new glyphs at once. (A layout that is not offered yet, set the way the settings
+    // page sets it, shows the change on the first screen: Dvorak has H and U where US has J and F.)
+    typing::domain::ProfilePreferences preferences = service->profile().preferences();
+    preferences.keyboardLayout = "dvorak";
+    assert(service->updatePreferences(preferences).ok);
+    settings->settingsSaved();
+    assert(teaching->isLessonPageVisible() && teaching->runner().currentScreenIndex() == 0);
+    assert(teaching->screenInstructionText().contains(QStringLiteral("H, U, and Space")));
+    preferences.keyboardLayout = "us";
+    assert(service->updatePreferences(preferences).ok);
+    settings->settingsSaved();
+    assert(teaching->isLessonPageVisible() && teaching->screenInstructionText().contains(QStringLiteral("J, F, and Space")));
+}
+
 /// The keyboard settings link opens settings from Practice and from a lesson, and Back returns to where it was opened.
 void testKeyboardSettingsLinkReturnsToWhereItWasOpened() {
     using typing::application::KeyboardLayout;
@@ -287,7 +360,7 @@ void testKeyboardSettingsLinkReturnsToWhereItWasOpened() {
     // From Practice. (Pausing a passage with keystrokes in it is covered by PracticeViewTest.)
     window.findChild<QPushButton *>(QStringLiteral("homePracticeButton"))->click();
     assert(practice->isVisible());
-    practice->findChild<QPushButton *>(QStringLiteral("keyboardSettingsLink"))->click();
+    practice->findChild<QAction *>(QStringLiteral("keyboardAllSettingsAction"))->trigger();
     assert(settings->isVisible() && !practice->isVisible() && practice->typingWidget()->isPaused());
     QTest::keyClick(&window, Qt::Key_Escape);  // Back
     assert(practice->isVisible() && !settings->isVisible() && !practice->typingWidget()->isPaused());
@@ -298,18 +371,18 @@ void testKeyboardSettingsLinkReturnsToWhereItWasOpened() {
     window.findChild<QPushButton *>(QStringLiteral("homeTeachingButton"))->click();
     QTest::keyClick(window.findChild<QListWidget *>(QStringLiteral("lessonList")), Qt::Key_Return);
     assert(teaching->isLessonPageVisible());
-    teaching->findChild<QPushButton *>(QStringLiteral("keyboardSettingsLink"))->click();
+    teaching->findChild<QAction *>(QStringLiteral("keyboardAllSettingsAction"))->trigger();
     assert(settings->isVisible());
     QTest::keyClick(&window, Qt::Key_Escape);
     assert(teaching->isVisible() && teaching->isLessonPageVisible());
 
-    // Changing the layout there leaves the lesson, which was written for the old layout: Back shows the course list.
-    teaching->findChild<QPushButton *>(QStringLiteral("keyboardSettingsLink"))->click();
+    // Changing the layout on the settings page: Back returns to the same lesson, already showing the new layout.
+    teaching->findChild<QAction *>(QStringLiteral("keyboardAllSettingsAction"))->trigger();
     auto *combo = settings->findChild<QComboBox *>(QStringLiteral("keyboardLayoutCombo"));
     combo->setCurrentIndex(combo->findData(QStringLiteral("es")));
     settings->findChild<QPushButton *>(QStringLiteral("saveSettingsButton"))->click();
     QTest::keyClick(&window, Qt::Key_Escape);
-    assert(teaching->isVisible() && teaching->isCoursePageVisible());
+    assert(teaching->isVisible() && teaching->isLessonPageVisible() && teaching->runner().currentLesson() != nullptr);
     assert(practice->findChild<QLabel *>(QStringLiteral("keyboardLayoutName"))->text().contains(QStringLiteral("Español")));
     assert(teaching->findChild<QLabel *>(QStringLiteral("keyboardLayoutName"))->text().contains(QStringLiteral("Español")));
 }
@@ -459,4 +532,5 @@ int main(int argc, char *argv[]) {
     testAppearanceSettingsReachTheWholeApp();
     testKeyboardLayoutReachesTheKeyboardAndLessons();
     testKeyboardSettingsLinkReturnsToWhereItWasOpened();
+    testQuickSettingsChangeTheLayoutWithoutLeavingThePage();
 }

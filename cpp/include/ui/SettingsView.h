@@ -27,6 +27,9 @@ public:
         std::shared_ptr<const application::LessonRepository> lessonRepository = nullptr,
         QWidget *parent = nullptr);
 
+    /// Shows the saved settings again, for when something else (the keyboard's quick settings) changed them.
+    void reloadSavedPreferences();
+
     /// Leaves settings. Unsaved changes are saved, discarded or kept (Cancel) as the user chooses.
     void requestBack();
 

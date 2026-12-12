@@ -17,10 +17,14 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QPlainTextEdit>
+#include <QAction>
+#include <QMenu>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
 
 #include <cassert>
 #include <memory>
@@ -46,6 +50,15 @@ void sendCharacter(QWidget *target, QChar character) {
     }
     QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier, text);
     QApplication::sendEvent(target, &event);
+}
+
+/// Answers the next message box with `which` as soon as it opens.
+void answerNextDialog(QMessageBox::StandardButton which) {
+    QTimer::singleShot(0, [which]() {
+        auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+        assert(box != nullptr);
+        box->button(which)->click();
+    });
 }
 
 /// Presses the key a key-finding screen asks for, as a learner would.
@@ -440,7 +453,8 @@ struct LayoutGuard {
     ~LayoutGuard() { typing::application::KeyboardLayout::setCurrent(typing::application::KeyboardLayout::usQwerty()); }
 };
 
-/// The lessons teach the same positions with the glyphs of the layout in use, and follow when it changes.
+/// The lessons teach the same positions with the glyphs of the layout in use, and follow when it changes, right where
+/// the learner is: same lesson, same screen, nothing to confirm and no other page.
 void testLessonsFollowTheKeyboardLayout() {
     using typing::application::KeyboardLayout;
     LayoutGuard guard;
@@ -461,16 +475,35 @@ void testLessonsFollowTheKeyboardLayout() {
     assert(view.runner().currentScreen()->targetKey == "j");  // still the position
     assert(QString::fromStdString(view.runner().currentScreen()->instruction).contains(QStringLiteral("press the H key")));
     completeScreen(view, continueButton);  // press the H key
-    completeScreen(view, continueButton);  // the first drill
-    assert(view.runner().currentScreenIndex() == 3);
+    assert(view.runner().currentScreenIndex() == 2);
+    assert(typingWidget->attempt()->promptUtf8() == "hhhhhhhh");
+    for (int i = 0; i < 3; ++i) {
+        sendCharacter(typingWidget, QLatin1Char('h'));  // part-way through the first drill
+    }
+    assert(typingWidget->attempt()->typedLength() == 3);
 
-    // Back on US the same lesson reads as written, and the lesson in progress was left for the course list.
+    // Back on US, in the middle of that screen: the lesson stays, on the same screen, and the screen starts again
+    // with the new text. Nothing asks, and no other page opens.
     KeyboardLayout::setCurrent(KeyboardLayout::usQwerty());
     view.refreshForLayout();
-    assert(view.isCoursePageVisible() && view.runner().currentLesson() == nullptr);
+    assert(view.isLessonPageVisible() && !view.isCoursePageVisible());
+    assert(view.runner().currentLesson() != nullptr && view.runner().currentLesson()->id == "lk1-01-j-f-space");
+    assert(view.runner().currentScreenIndex() == 2);
+    assert(typingWidget->attempt()->promptUtf8() == "jjjjjjjj" && typingWidget->attempt()->typedLength() == 0);
+    assert(QString::fromStdString(view.runner().currentLesson()->title) == QStringLiteral("J, F, and Space"));
     assert(lessonList->item(0)->text().contains(QStringLiteral("J, F, and Space")));
-    view.startSelectedLesson();
-    assert(QString::fromStdString(view.runner().currentScreen()->instruction).contains(QStringLiteral("small bumps of F and J")));
+    completeScreen(view, continueButton);  // the new drill plays through
+    assert(view.runner().currentScreenIndex() == 3 && view.runner().currentScreen()->targetKey == "f");
+    assert(QString::fromStdString(view.runner().currentScreen()->instruction).contains(QStringLiteral("press the F key")));
+
+    // A finished lesson has nothing to keep: its page gives way to the course list.
+    KeyboardLayout::setCurrent(KeyboardLayout::byId("dvorak"));
+    view.refreshForLayout();
+    assert(view.isLessonPageVisible());
+    assert(QString::fromStdString(view.runner().currentScreen()->instruction).contains(QStringLiteral("press the U key")));
+    view.returnToCourseList();
+    view.refreshForLayout();
+    assert(view.isCoursePageVisible() && view.runner().currentLesson() == nullptr);
 }
 
 /// The keyboard settings link pauses the lesson being typed and asks for settings; the lesson waits at Resume.
@@ -484,8 +517,8 @@ void testKeyboardSettingsLinkPausesTheLesson() {
     auto *continueButton = view.findChild<QPushButton *>(QStringLiteral("lessonContinueButton"));
     auto *pauseButton = view.findChild<QPushButton *>(QStringLiteral("lessonPauseButton"));
     auto *typingWidget = view.findChild<LiveTypingWidget *>(QStringLiteral("lessonTypingWidget"));
-    auto *link = view.findChild<QPushButton *>(QStringLiteral("keyboardSettingsLink"));
-    assert(link != nullptr);
+    auto *allSettings = view.findChild<QAction *>(QStringLiteral("keyboardAllSettingsAction"));
+    assert(allSettings != nullptr);
     QSignalSpy asked(&view, &TeachingView::settingsRequested);
 
     view.startSelectedLesson();
@@ -493,7 +526,7 @@ void testKeyboardSettingsLinkPausesTheLesson() {
     completeScreen(view, continueButton);  // find the J key
     assert(view.runner().currentScreen()->kind == typing::domain::LessonScreenKind::Typing);
     sendCharacter(typingWidget, QLatin1Char('j'));
-    link->click();
+    allSettings->trigger();  // "All settings..." in the keyboard's quick settings
     assert(asked.count() == 1);
     assert(typingWidget->isPaused() && pauseButton->text() == QStringLiteral("Resume"));
     view.restoreFocus();
@@ -503,6 +536,35 @@ void testKeyboardSettingsLinkPausesTheLesson() {
     view.returnToCourseList();
     view.restoreFocus();
     assert(view.findChild<QListWidget *>(QStringLiteral("lessonList"))->hasFocus());
+}
+
+/// Picking a layout in the quick settings is announced at once. The view asks nothing: the window applies the layout
+/// and the lesson changes in place (see testLessonsFollowTheKeyboardLayout).
+void testQuickSettingsLayoutChoiceIsAnnouncedWithoutAsking() {
+    const std::string path = std::string(TYPING_RESOURCES_DIR) + "/lessons/foundation.json";
+    auto repository = std::make_shared<JsonLessonContentRepository>(path);
+    TeachingView view(repository, std::make_shared<typing::application::ProgressService>(nullptr));
+    view.show();
+    auto *continueButton = view.findChild<QPushButton *>(QStringLiteral("lessonContinueButton"));
+    auto *typingWidget = view.findChild<LiveTypingWidget *>(QStringLiteral("lessonTypingWidget"));
+    QAction *spanish = nullptr;
+    for (QAction *entry : view.findChild<QMenu *>(QStringLiteral("keyboardQuickMenu"))->actions()) {
+        if (entry->data().toString() == QStringLiteral("es")) {
+            spanish = entry;
+        }
+    }
+    assert(spanish != nullptr);
+    QSignalSpy chosen(&view, &TeachingView::layoutChosen);
+
+    view.startSelectedLesson();
+    completeScreen(view, continueButton);  // welcome
+    completeScreen(view, continueButton);  // find the J key
+    sendCharacter(typingWidget, QLatin1Char('j'));  // a drill under way
+    QTimer::singleShot(100, []() { assert(QApplication::activeModalWidget() == nullptr); });  // no "leave this lesson?" box
+    spanish->trigger();
+    QTest::qWait(200);
+    assert(chosen.count() == 1 && chosen.at(0).at(0).toString() == QStringLiteral("es"));
+    assert(view.isLessonPageVisible() && typingWidget->attempt()->typedLength() == 1);  // the view itself changed nothing
 }
 
 int main(int argc, char *argv[]) {
@@ -515,5 +577,6 @@ int main(int argc, char *argv[]) {
     testLessonInstructionsTypeThemselvesOut();
     testLessonsFollowTheKeyboardLayout();
     testKeyboardSettingsLinkPausesTheLesson();
+    testQuickSettingsLayoutChoiceIsAnnouncedWithoutAsking();
     return 0;
 }

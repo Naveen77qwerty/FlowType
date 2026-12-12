@@ -228,7 +228,8 @@ void testKeyboardLayoutFallsBackToUs() {
         file.close();
         return JsonProgressRepository(path.toStdString()).load().profile.preferences().keyboardLayout;
     };
-    assert(layoutOf(R"({"schemaVersion":3,"preferences":{"keyboardLayout":"de-ch"}})") == "us");     // not offered yet
+    assert(layoutOf(R"({"schemaVersion":3,"preferences":{"keyboardLayout":"dvorak"}})") == "us");    // not offered yet
+    assert(layoutOf(R"({"schemaVersion":3,"preferences":{"keyboardLayout":"de-ch"}})") == "de-ch");
     assert(layoutOf(R"({"schemaVersion":3,"preferences":{"keyboardLayout":"klingon"}})") == "us");   // unknown
     assert(layoutOf(R"({"schemaVersion":3,"preferences":{"keyboardLayout":7}})") == "us");           // wrong type
     assert(layoutOf(R"({"schemaVersion":3,"preferences":{}})") == "us");                              // saved before the setting

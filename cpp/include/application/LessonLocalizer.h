@@ -18,6 +18,8 @@ namespace typing::application {
 /// same positions are taught with the glyphs that sit there: every typed character and every key name in the text of
 /// the position-based course (Learn the Keys 1) is replaced by the glyph at the same position on `layout`.
 /// Ids, finger guidance by position and lesson structure are untouched, so progress carries across layouts.
+/// Screens marked naturalText (ordinary words and sentences, not key drills) keep their words where the learner can
+/// type them with the keys taught so far, so English does not turn into "zou" on a layout that swaps Y and Z.
 /// Other courses, and the US layout, come back as written.
 [[nodiscard]] std::vector<domain::Lesson> localizeLessons(const std::vector<domain::Lesson>& lessons,
                                                           const KeyboardLayout& layout);

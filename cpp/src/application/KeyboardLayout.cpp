@@ -98,9 +98,35 @@ bool isLetterGlyph(char32_t c) {
     return (c >= U'a' && c <= U'z') || (c >= U'A' && c <= U'Z') || (c >= 0xC0 && c != 0xD7 && c != 0xF7);
 }
 
-/// What the cap shows: the capital for a letter key (as on a printed US keyboard), else the unshifted glyph.
+/// The capital of a lowercase letter: ASCII, Latin-1, and the few Latin Extended-A letters the layouts use.
+/// Letters without case (Hebrew) and anything else come back unchanged.
+char32_t capitalOf(char32_t c) {
+    if (c >= U'a' && c <= U'z') {
+        return c - 0x20;
+    }
+    if (c >= 0xE0 && c <= 0xFE && c != 0xF7) {
+        return c - 0x20;
+    }
+    switch (c) {
+        case 0x107: return 0x106;  // ć
+        case 0x10D: return 0x10C;  // č
+        case 0x111: return 0x110;  // đ
+        case 0x11F: return 0x11E;  // ğ
+        case 0x131: return U'I';   // dotless ı
+        case 0x15F: return 0x15E;  // ş
+        case 0x161: return 0x160;  // š
+        case 0x17E: return 0x17D;  // ž
+        default: return c;
+    }
+}
+
+/// What the cap shows: the capital of a letter key (as on a printed keyboard), else the unshifted glyph. The shifted
+/// glyph is not always the capital: on the Italian ò key it is ç, and Turkish has two different I keys.
 std::string labelFor(char32_t base, char32_t shifted) {
-    return toUtf8(isLetterGlyph(base) && shifted != base && isLetterGlyph(shifted) ? shifted : base);
+    if (!isLetterGlyph(base)) {
+        return toUtf8(base);
+    }
+    return toUtf8(base == U'i' && shifted == 0x130 ? shifted : capitalOf(base));  // Turkish dotted i has İ
 }
 
 bool isFixedKey(const KeySpec& spec) {
@@ -191,6 +217,19 @@ const std::vector<const KeyboardLayout*>& KeyboardLayout::all() {
         return result;
     }();
     return pointers;
+}
+
+const std::vector<const KeyboardLayout*>& KeyboardLayout::offered() {
+    static const std::vector<const KeyboardLayout*> layouts = [] {
+        std::vector<const KeyboardLayout*> result;
+        for (const KeyboardLayout* layout : all()) {
+            if (layout->lessonsReady()) {
+                result.push_back(layout);
+            }
+        }
+        return result;
+    }();
+    return layouts;
 }
 
 const KeyboardLayout& KeyboardLayout::byId(std::string_view id) {

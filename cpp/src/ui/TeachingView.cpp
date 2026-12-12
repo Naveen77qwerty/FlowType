@@ -158,6 +158,7 @@ TeachingView::TeachingView(
 
     connect(lessonList_, &QListWidget::currentRowChanged,
             this, &TeachingView::updateSelectedLessonDetails);
+    connect(keyboardPanel_, &KeyboardPanel::layoutChosen, this, &TeachingView::layoutChosen);
     connect(keyboardPanel_, &KeyboardPanel::settingsRequested, this, [this]() {
         if (!typingWidget_->isPaused()) {
             togglePause();  // time spent in settings must not count against the lesson; it waits at Resume
@@ -479,12 +480,24 @@ void TeachingView::refreshForUser() {
 }
 
 void TeachingView::refreshForLayout() {
-    if (runner_.currentLesson()) {
-        returnToCourseList();  // the lesson on screen was written for the previous layout
+    // A lesson being worked through stays where it is: same lesson, same screen, now with the new layout's glyphs.
+    // Only the screen's own typing starts again, since its text changed. A finished lesson has nothing to keep.
+    std::string lessonId = runner_.currentLesson() ? runner_.currentLesson()->id : std::string();
+    const bool inLesson = !lessonId.empty() && pages_->currentWidget() == lessonPage_ && !runner_.isFinished();
+    if (!lessonId.empty() && !inLesson) {
+        returnToCourseList();
+        lessonId.clear();
     }
-    lessons_->setLayout(application::KeyboardLayout::current());
+    lessons_->setLayout(application::KeyboardLayout::current());  // rebuilds the lessons the runner points into
+    if (inLesson) {
+        runner_.rebindLesson(lessonId);
+    }
     keyboardPanel_->refreshLayout();
     populateLessons(selectedLessonId());
+    if (inLesson && runner_.currentLesson()) {
+        renderCurrentScreen();
+        setFeedback(QStringLiteral("Keyboard layout changed: this screen has started again with the new layout."));
+    }
 }
 
 void TeachingView::restoreFocus() {

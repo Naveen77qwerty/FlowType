@@ -51,7 +51,8 @@ public:
 public slots:
     /// The active user changed: show their lessons and progress.
     void refreshForUser();
-    /// The keyboard layout changed: show the lessons with the glyphs of the new layout. A lesson in progress is left.
+    /// The keyboard layout changed: show the lessons with the glyphs of the new layout, right where the learner is. A
+    /// lesson in progress stays on its screen, which starts again with the new text.
     void refreshForLayout();
     /// Puts keyboard focus on what the page in view is for. For the window to call when it comes back to this view.
     void restoreFocus();
@@ -63,8 +64,11 @@ public slots:
 
 signals:
     void backRequested();
-    /// The learner asked to change the keyboard layout. A lesson being typed is paused first.
+    /// The learner chose "All settings..." in the keyboard's quick settings. A lesson being typed is paused first.
     void settingsRequested();
+    /// The learner picked a keyboard layout in the keyboard's quick settings. The window applies it, and the lesson on
+    /// screen changes in place (see refreshForLayout).
+    void layoutChosen(const QString &layoutId);
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;

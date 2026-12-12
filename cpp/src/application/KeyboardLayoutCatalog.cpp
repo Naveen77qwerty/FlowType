@@ -5,10 +5,14 @@
 namespace typing::application {
 namespace {
 
-// Glyph source: the standard layouts as normally built, checked against the key lists Typing.com shows (see the doc).
-// The letter rows of AZERTY, Dvorak, Colemak, Hebrew and Türkçe F are the site's own page text. Punctuation positions
-// are the least certain part. Canadienne, Swiss Français, Icelandic and Türkçe F are from memory of the standard
-// layout and should be compared with the drawn keyboard before anyone relies on them.
+// Glyph source. The 30 letter-block positions of every layout (Q..P, A..;, Z../) are the live capture in Appendix A of
+// docs/Keyboard Layouts and Lesson Changes.md; KeyboardLayoutCatalogTest keeps them equal to it. Türkçe F and AZERTY
+// follow the site's drawing, read from the raw page text in A.5 (where the doc says the pairing of shifted and base
+// labels is its own reading): AZERTY here is the Belgian-style board the site draws, with ! on the 8 key and = at the
+// slash position. Shifted glyphs, the ISO extra keys and the rows the doc does not list are from the standard layouts;
+// the site draws only the shift and base labels. Español (America Latina) prints Ç at the slash position and Hebrew
+// prints / there, as the live capture says, although a real Latin American keyboard has - and a real Hebrew one has a
+// full stop on those keys.
 
 constexpr GlyphRows usBase{{U"`1234567890-=", U"qwertyuiop[]\\", U"asdfghjkl;'", U"zxcvbnm,./"}};
 constexpr GlyphRows usShifted{{U"~!@#$%^&*()_+", U"QWERTYUIOP{}|", U"ASDFGHJKL:\"", U"ZXCVBNM<>?"}};
@@ -36,16 +40,16 @@ const std::array<GlyphLayout, 29> kLayouts{{
      {{U"Ù!\"/$%?&*()_+", U"QWERTYUIOP¨ÇÀ", U"ASDFGHJKL:È", U"ZXCVBNM'\"É"}}},
     // 6 Español (America Latina)
     {"es-latam", "Español (America Latina)",
-     {{U"|1234567890'¿", U"qwertyuiop´+", U"asdfghjklñ{}", isoBottom}},
-     {{U"°!\"#$%&/()=?¡", U"QWERTYUIOP¨*", U"ASDFGHJKLÑ[]", isoBottomShifted}}, true},
+     {{U"|1234567890'¿", U"qwertyuiop´+", U"asdfghjklñ{}", U"<zxcvbnm,.ç"}},
+     {{U"°!\"#$%&/()=?¡", U"QWERTYUIOP¨*", U"ASDFGHJKLÑ[]", U">ZXCVBNM;:Ç"}}, true},
     // 7 Español (ISO)
     {"es", "Español (ISO)",
      {{U"º1234567890'¡", U"qwertyuiop`+", U"asdfghjklñ´ç", isoBottom}},
      {{U"ª!\"·$%&/()=?¿", U"QWERTYUIOP^*", U"ASDFGHJKLÑ¨Ç", isoBottomShifted}}, true},
     // 8 Français (AZERTY): digits need Shift; comma, semicolon, colon and ! are on the bottom row.
     {"fr", "Français (AZERTY)",
-     {{U"²&é\"'(-è_çà)=", U"azertyuiop^$", U"qsdfghjklmù*", U"<wxcvbn,;:!"}},
-     {{U"²1234567890°+", U"AZERTYUIOP¨£", U"QSDFGHJKLM%µ", U">WXCVBN?./§"}}, true},
+     {{U"²&é\"'(§è!çà)-", U"azertyuiop^$", U"qsdfghjklmù`", U"<wxcvbn,;:="}},
+     {{U"²1234567890°_", U"AZERTYUIOP¨*", U"QSDFGHJKLM%£", U">WXCVBN?./+"}}, true},
     // 9 Italiano
     {"it", "Italiano",
      {{U"\\1234567890'ì", U"qwertyuiopè+", U"asdfghjklòàù", isoBottom}},
@@ -110,15 +114,15 @@ const std::array<GlyphLayout, 29> kLayouts{{
      {{U"¨!\"#$%&/()=Ö_", U"QWERTYUIOPÐ?", U"ASDFGHJKLÆ´*", U">ZXCVBNM;:Þ"}}, true},
     // 26 Türkçe F
     {"tr-f", "Türkçe F",
-     {{U"+1234567890/-", U"fgğıodrnhpqw", U"uieaütkmlyşx", U"<jövcçzsb.,"}},
-     {{U"*!\"^$%&'()=?_", U"FGĞIODRNHPQW", U"UİEAÜTKMLYŞX", U">JÖVCÇZSB:;"}}},
+     {{U"§1234567890xq", U"fgğıodrnhp;>", U"uieaütkmlyş=", U"wjövcçzsb.,"}},
+     {{U"±!*\"'(/)-%:XQ", U"FGĞIODRNHP$<", U"UİEAÜTKMLYŞ+", U"WJÖVCÇZSB?-"}}},
     // 27 Türkçe Q: dotted and dotless I.
     {"tr-q", "Türkçe Q",
      {{U"\"1234567890*-", U"qwertyuıopğü", U"asdfghjklşi,", U"<zxcvbnmöç."}},
      {{U"é!'^+%&/()=?_", U"QWERTYUIOPĞÜ", U"ASDFGHJKLŞİ;", U">ZXCVBNMÖÇ:"}}},
     // 28 Hebrew: the glyphs a Hebrew system layout types. Letters have no case, so shifted keeps the letter.
     {"he", "Hebrew",
-     {{U";1234567890-=", U"/'קראטוןםפ][\\", U"שדגכעיחלךף,", U"זסבהנמצתץ."}},
+     {{U";1234567890-=", U"/'קראטוןםפ][\\", U"שדגכעיחלךף,", U"זסבהנמצתץ/"}},
      {{U"~!@#$%^&*)(_+", U"/'קראטוןםפ}{|", U"שדגכעיחלך:\"", U"זסבהנמצ><?"}}},
     // 29 Dvorak
     {"dvorak", "Dvorak",
@@ -131,16 +135,16 @@ const std::array<GlyphLayout, 29> kLayouts{{
 }};
 
 // Layouts drawn correctly but not yet offered, because their lessons are not ready:
-//  - QWERTZ (de, de-ch, fr-ch, hr) swaps Y and Z, so the word and sentence drills, translated by position, turn
-//    English into non-words ("you" becomes "zou").
-//  - Dvorak, Colemak and Türkçe F move most letters, and Hebrew moves all of them: the same problem everywhere, and the
-//    word drills must be regenerated from the glyphs learned so far.
-//  - AZERTY (fr) and Türkçe Q need hand-written overrides for chapters 7 to 9 and 11 to 13 (AZERTY) and 3 and 9 (Türkçe Q).
+//  - Dvorak, Colemak, Türkçe F and Türkçe Q put letters on the keys that US has for punctuation (and the other way
+//    round), so the commas and full stops of the sentence drills, typed by position, turn into letters. Their word
+//    drills also need a word list that is built from the glyphs learned so far.
+//  - Hebrew moves every letter, and needs right-to-left typing and drills.
+//  - AZERTY (fr) needs hand-written overrides for chapters 7 to 9 and 11 to 13 (the comma and period are on other keys).
+// Layouts that only swap a few letters (QWERTZ) are offered: words in the drills keep their spelling, and a word whose
+// letters are not all on taught keys yet is swapped for one that is (see LessonLocalizer).
 // See sections 10 and 11 of docs/Keyboard Layouts and Lesson Changes.md.
-constexpr std::array kHeldBack{std::string_view("fr"),     std::string_view("de"),     std::string_view("de-ch"),
-                               std::string_view("fr-ch"),  std::string_view("hr"),     std::string_view("tr-f"),
-                               std::string_view("tr-q"),   std::string_view("he"),     std::string_view("dvorak"),
-                               std::string_view("colemak")};
+constexpr std::array kHeldBack{std::string_view("fr"),     std::string_view("tr-f"), std::string_view("tr-q"),
+                               std::string_view("he"),     std::string_view("dvorak"), std::string_view("colemak")};
 
 }  // namespace
 

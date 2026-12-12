@@ -1,3 +1,4 @@
+#include "application/KeyboardLayout.h"
 #include "ui/KeyboardWidget.h"
 #include "ui/LessonCards.h"
 
@@ -52,6 +53,25 @@ void testHandsHighlight() {
     assert(hands.accessibleDescription().contains(QStringLiteral("thumb")));
     hands.clearHighlight();
     assert(!hands.hasHighlight());
+}
+
+// The home-row letters on the fingers are what the layout in use prints there, not always the US ones.
+void testHandsLabelFingersWithTheLayoutInUse() {
+    using application::KeyboardLayout;
+    struct Guard {
+        ~Guard() { KeyboardLayout::setCurrent(KeyboardLayout::usQwerty()); }
+    } guard;
+    HandsWidget hands;
+    hands.resize(480, 160);
+    const QImage us = hands.grab().toImage();
+    assert(hands.grab().toImage() == us);  // drawing is deterministic
+    KeyboardLayout::setCurrent(KeyboardLayout::byId("it"));  // ò on the right pinky's home key
+    const QImage italian = hands.grab().toImage();
+    assert(italian != us);
+    KeyboardLayout::setCurrent(KeyboardLayout::byId("uk"));  // the home row is the same as US
+    assert(hands.grab().toImage() == us);
+    KeyboardLayout::setCurrent(KeyboardLayout::byId("dvorak"));
+    assert(hands.grab().toImage() != us && hands.grab().toImage() != italian);
 }
 
 void testInstructionCardModes() {
@@ -189,6 +209,7 @@ void testLaneCentersFollowTheKeyboard() {
 int main(int argc, char **argv) {
     QApplication app(argc, argv);
     testHandsHighlight();
+    testHandsLabelFingersWithTheLayoutInUse();
     testInstructionCardModes();
     testInstructionsTypeThemselvesOut();
     testResultCard();
