@@ -1,4 +1,6 @@
 #include "application/KeyboardLayout.h"
+#include "application/Utf8.h"
+#include "domain/UserProfile.h"
 
 #include <cassert>
 #include <cstdio>
@@ -29,13 +31,14 @@ char32_t glyphAt(const KeyboardLayout &layout, std::string_view id) {
     return key ? key->base : 0;
 }
 
-void testCatalogLists30LayoutsInDropdownOrder() {
+void testCatalogListsTheDropdownLayoutsThenTheAddedOnes() {
     const auto &all = KeyboardLayout::all();
-    assert(all.size() == 30);
+    assert(all.size() == 36);  // the 30 of the Typing.com dropdown, then 6 popular layouts it lacks
     const std::vector<std::string> expectedIds{
         "us", "uk-pc", "uk", "ca-en", "ca-fr", "es-latam", "es", "fr", "it", "pt",
         "br-abnt2", "br-abnt", "br-pro", "no", "da", "sv", "fi", "de", "de-ch", "fr-ch",
-        "ja", "zh", "hr", "et", "is", "tr-f", "tr-q", "he", "dvorak", "colemak"};
+        "ja", "zh", "hr", "et", "is", "tr-f", "tr-q", "he", "dvorak", "colemak",
+        "us-intl", "ie", "pl", "cs", "sk", "hu"};
     std::set<std::string> seen;
     for (std::size_t i = 0; i < all.size(); ++i) {
         assert(all[i]->id() == expectedIds[i]);
@@ -83,7 +86,9 @@ void testNoGlyphIsOnTwoKeys() {
                 continue;
             }
             assert(key.base != 0);
-            if (!bases.insert(key.base).second) {
+            // The one exception is Hebrew: the live capture prints / on the Q key and, as on US, on the slash key.
+            const bool knownDuplicate = layout->id() == "he" && key.base == U'/';
+            if (!bases.insert(key.base).second && !knownDuplicate) {
                 fprintf(stderr, "%s: base glyph U+%04X is on two keys (second: %s)\n", layout->id().c_str(),
                         static_cast<unsigned>(key.base), key.id.c_str());
                 assert(false);
@@ -163,6 +168,125 @@ void testChapterSlotsMatchTheDoc() {
     }
 }
 
+/// Appendix A of the layouts doc: what the live site printed at the 30 letter-block positions of every layout (Japanese
+/// is left out: the site prints kana beside the Latin keys, and the typed glyphs are Latin). Positions in this order:
+/// Q W E R T Y U I O P  A S D F G H J K L ;  Z X C V B N M , . /   The glyph is its cap label, so letters are capitals
+/// (the Turkish dotless and dotted i are I and İ). The catalog must stay equal to the live capture.
+void testCatalogMatchesTheLiveCaptureInAppendixA() {
+    struct Captured {
+        const char *layout;
+        const char32_t *glyphs;
+    };
+    const Captured captured[] = {
+        {"us", U"QWERTYUIOPASDFGHJKL;ZXCVBNM,./"},
+        {"uk-pc", U"QWERTYUIOPASDFGHJKL;ZXCVBNM,./"},
+        {"uk", U"QWERTYUIOPASDFGHJKL;ZXCVBNM,./"},
+        {"ca-en", U"QWERTYUIOPASDFGHJKL;ZXCVBNM,./"},
+        {"ca-fr", U"QWERTYUIOPASDFGHJKL;ZXCVBNM,.É"},
+        {"es-latam", U"QWERTYUIOPASDFGHJKLÑZXCVBNM,.Ç"},
+        {"es", U"QWERTYUIOPASDFGHJKLÑZXCVBNM,.-"},
+        {"fr", U"AZERTYUIOPQSDFGHJKLMWXCVBN,;:="},
+        {"it", U"QWERTYUIOPASDFGHJKLÒZXCVBNM,.-"},
+        {"pt", U"QWERTYUIOPASDFGHJKLÇZXCVBNM,.-"},
+        {"br-abnt2", U"QWERTYUIOPASDFGHJKLÇZXCVBNM,.;"},
+        {"br-abnt", U"QWERTYUIOPASDFGHJKLÇZXCVBNM,.;"},
+        {"br-pro", U"QWERTYUIOPASDFGHJKL;ZXCVBNM,./"},
+        {"no", U"QWERTYUIOPASDFGHJKLØZXCVBNM,.-"},
+        {"da", U"QWERTYUIOPASDFGHJKLÆZXCVBNM,.-"},
+        {"sv", U"QWERTYUIOPASDFGHJKLÖZXCVBNM,.-"},
+        {"fi", U"QWERTYUIOPASDFGHJKLÖZXCVBNM,.-"},
+        {"de", U"QWERTZUIOPASDFGHJKLÖYXCVBNM,.-"},
+        {"de-ch", U"QWERTZUIOPASDFGHJKLÖYXCVBNM,.-"},
+        {"fr-ch", U"QWERTZUIOPASDFGHJKLÉYXCVBNM,.-"},
+        {"zh", U"QWERTYUIOPASDFGHJKL;ZXCVBNM,./"},
+        {"hr", U"QWERTZUIOPASDFGHJKLČYXCVBNM,.-"},
+        {"et", U"QWERTYUIOPASDFGHJKLÖZXCVBNM,.-"},
+        {"is", U"QWERTYUIOPASDFGHJKLÆZXCVBNM,.Þ"},
+        {"tr-f", U"FGĞIODRNHPUİEAÜTKMLYJÖVCÇZSB.,"},
+        {"tr-q", U"QWERTYUIOPASDFGHJKLŞZXCVBNMÖÇ."},
+        {"he", U"/'קראטוןםפשדגכעיחלךףזסבהנמצתץ/"},
+        {"dvorak", U"',.PYFGCRLAOEUIDHTNS;QJKXBMWVZ"},
+        {"colemak", U"QWFPGJLUY;ARSTDHNEIOZXCVBKM,./"},
+    };
+    const char *positions[] = {"q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "a", "s", "d", "f", "g", "h", "j", "k", "l", "semicolon",
+                               "z", "x", "c", "v", "b", "n", "m", "comma", "period", "slash"};
+    assert(sizeof(captured) / sizeof(captured[0]) == 29);
+    for (const Captured &layoutCapture : captured) {
+        const KeyboardLayout &layout = KeyboardLayout::byId(layoutCapture.layout);
+        assert(layout.id() == layoutCapture.layout);
+        for (std::size_t i = 0; i < 30; ++i) {
+            const KeyInfo *key = layout.findById(positions[i]);
+            std::string expected;
+            expected = typing::application::toUtf8(layoutCapture.glyphs[i]);
+            if (key == nullptr || key->label != expected) {
+                fprintf(stderr, "%s: position %s prints %s, the live capture says %s\n", layoutCapture.layout, positions[i],
+                        key ? key->label.c_str() : "(nothing)", expected.c_str());
+                assert(false);
+            }
+        }
+    }
+}
+
+/// US QWERTY is the default everywhere: first in every list, and what anything unknown falls back to.
+void testUsQwertyIsTheDefault() {
+    assert(KeyboardLayout::all().front() == &KeyboardLayout::usQwerty() && KeyboardLayout::usQwerty().id() == "us");
+    assert(KeyboardLayout::offered().front() == &KeyboardLayout::usQwerty());
+    assert(&KeyboardLayout::byId("") == &KeyboardLayout::usQwerty());
+    assert(&KeyboardLayout::byId("no-such-layout") == &KeyboardLayout::usQwerty());
+    assert(&KeyboardLayout::current() == &KeyboardLayout::usQwerty());  // before anything is chosen
+    assert(typing::domain::ProfilePreferences{}.keyboardLayout == "us");
+    assert(typing::domain::UserProfile{}.preferences().keyboardLayout == "us");  // a new user starts on US
+}
+
+/// The popular layouts added beyond the Typing.com dropdown.
+void testAddedLayouts() {
+    const KeyboardLayout &us = KeyboardLayout::usQwerty();
+    // US International, Irish and Polish (Programmers) print what their parents print at the letter positions.
+    for (const char *id : {"us-intl", "pl"}) {
+        const KeyboardLayout &layout = KeyboardLayout::byId(id);
+        assert(layout.keys().size() == us.keys().size() && layout.hasAltGr());
+        for (std::size_t i = 0; i < us.keys().size(); ++i) {
+            assert(layout.keys()[i].base == us.keys()[i].base && layout.keys()[i].shifted == us.keys()[i].shifted);
+        }
+    }
+    const KeyboardLayout &irish = KeyboardLayout::byId("ie");
+    const KeyboardLayout &british = KeyboardLayout::byId("uk-pc");
+    assert(irish.keys().size() == british.keys().size() && irish.hasAltGr());
+    for (std::size_t i = 0; i < irish.keys().size(); ++i) {
+        assert(irish.keys()[i].base == british.keys()[i].base && irish.keys()[i].shifted == british.keys()[i].shifted);
+    }
+    // Czech, Slovak and Hungarian are QWERTZ boards, with a letter on the right-pinky slot.
+    for (const char *id : {"cs", "sk", "hu"}) {
+        const KeyboardLayout &layout = KeyboardLayout::byId(id);
+        assert(layout.keyId(U'z') == "y" && layout.keyId(U'y') == "z");
+        assert(layout.keyId(U',') == "comma" && layout.keyId(U'.') == "period");  // the punctuation the lessons use is where US has it
+        assert(layout.hasAltGr() && layout.lessonsReady());
+    }
+    assert(KeyboardLayout::byId("cs").keyId(U'ů') == "semicolon");
+    assert(KeyboardLayout::byId("sk").keyId(U'ô') == "semicolon");
+    assert(KeyboardLayout::byId("hu").keyId(U'é') == "semicolon");
+    assert(KeyboardLayout::byId("cs").needsShift(U'1') && !KeyboardLayout::byId("cs").needsShift(U'ě'));  // digits need Shift
+    assert(KeyboardLayout::byId("hu").keyId(U'í') == "iso-left");
+}
+
+/// Only the layouts whose lessons read correctly are offered: groups A, B and C of the doc.
+void testOnlyLayoutsWithReadyLessonsAreOffered() {
+    std::vector<std::string> ready;
+    for (const KeyboardLayout *layout : KeyboardLayout::all()) {
+        if (layout->lessonsReady()) {
+            ready.push_back(layout->id());
+        }
+    }
+    const std::vector<std::string> expected{"us",   "uk-pc",   "uk",      "ca-en", "ca-fr", "es-latam", "es",
+                                            "it",   "pt",      "br-abnt2", "br-abnt", "br-pro", "no", "da",
+                                            "sv",   "fi",      "de",      "de-ch", "fr-ch", "ja",      "zh",
+                                            "hr",   "et",      "is",      "us-intl", "ie", "pl", "cs", "sk", "hu"};
+    assert(ready == expected);  // 30 of 36: the dropdown's, in its order, then the added ones
+    for (const char *held : {"fr", "tr-f", "tr-q", "he", "dvorak", "colemak"}) {
+        assert(!KeyboardLayout::byId(held).lessonsReady());
+    }
+}
+
 void testSpecificLayoutFacts() {
     // QWERTZ swaps Y and Z.
     for (const char *id : {"de", "de-ch", "fr-ch", "hr"}) {
@@ -199,14 +323,37 @@ void testSpecificLayoutFacts() {
     assert(KeyboardLayout::byId("dvorak").find(U'p')->label == "P");
     assert(KeyboardLayout::byId("dvorak").find(U'\'')->label == "'");
     assert(KeyboardLayout::byId("tr-q").find(U'ı')->label == "I");
+    assert(KeyboardLayout::byId("tr-q").find(U'i')->label == "İ");  // the dotted i has its own capital
+
+    // The shifted glyph is not always the capital: the label is the capital of the letter itself.
+    assert(KeyboardLayout::byId("it").keyId(U'ò') == "semicolon" && KeyboardLayout::byId("it").find(U'ò')->label == "Ò");
+    assert(KeyboardLayout::byId("it").find(U'à')->label == "À" && KeyboardLayout::byId("it").find(U'ù')->label == "Ù");
+    assert(KeyboardLayout::byId("it").find(U'è')->label == "È");  // è with é on its shifted side
+    assert(KeyboardLayout::byId("de-ch").find(U'ü')->label == "Ü" && KeyboardLayout::byId("de-ch").find(U'ö')->label == "Ö");
+    assert(KeyboardLayout::byId("hr").find(U'č')->label == "Č" && KeyboardLayout::byId("hr").find(U'đ')->label == "Đ");
+    assert(KeyboardLayout::byId("he").find(U'ש')->label == "ש");  // no case: the letter itself
+    // Every a-z letter key of every layout is labelled with a capital, never a lower-case letter (the Turkish dotted i
+    // has its own capital, İ).
+    for (const KeyboardLayout *layout : KeyboardLayout::all()) {
+        for (const KeyInfo &key : layout->keys()) {
+            if (key.base >= U'a' && key.base <= U'z') {
+                const bool capital = key.label.size() == 1 && key.label[0] >= 'A' && key.label[0] <= 'Z';
+                assert(capital || (key.base == U'i' && key.label == "İ"));
+            }
+        }
+    }
 }
 
 }  // namespace
 
 int main() {
-    testCatalogLists30LayoutsInDropdownOrder();
+    testCatalogListsTheDropdownLayoutsThenTheAddedOnes();
+    testUsQwertyIsTheDefault();
+    testAddedLayouts();
     testEveryPositionKeepsItsFingerOnEveryLayout();
     testNoGlyphIsOnTwoKeys();
+    testCatalogMatchesTheLiveCaptureInAppendixA();
+    testOnlyLayoutsWithReadyLessonsAreOffered();
     testHomeRowsMatchTheDoc();
     testJPromptsMatchTheSite();
     testChapterSlotsMatchTheDoc();

@@ -34,6 +34,10 @@ public:
         std::string_view lessonId,
         const domain::UserProfile& profile) const noexcept;
     void returnToCourseList() noexcept;
+    /// Points the runner at the lesson with this id again after the repository rebuilt its lessons (for another
+    /// keyboard layout): the screen the learner is on, and the scores of the screens before it, are kept. If the lesson
+    /// is gone the runner returns to the course list.
+    void rebindLesson(std::string_view lessonId) noexcept;
     [[nodiscard]] ScreenTransition completeCurrentScreen(double accuracyPercent = 100.0) noexcept;
 
     /// The single pass/fail rule for accuracy-gated typing screens in a lesson.

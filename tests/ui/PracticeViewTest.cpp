@@ -6,7 +6,10 @@
 
 #include <QApplication>
 #include <QKeyEvent>
+#include <QAction>
+#include <QMenu>
 #include <QPushButton>
+#include <QSignalSpy>
 
 #include <cassert>
 #include <memory>
@@ -160,8 +163,66 @@ void testAdaptiveRecommendationCanBeDismissedOrStartedAndSaved() {
 
 }  // namespace
 
+/// The keyboard settings link asks the window for settings and pauses the passage, so time in settings is not
+/// counted; coming back to the view carries on.
+void testKeyboardSettingsLinkPausesThePassageUntilShownAgain() {
+    auto pool = std::make_shared<PracticeContentPool>(
+        std::vector<PracticePrompt>{{"p1", "everyday", PracticeDifficulty::Easy, "abcd"}}, 1ULL);
+    PracticeView view(pool);
+    view.show();
+    auto *typing = view.typingWidget();
+    QKeyEvent key(QEvent::KeyPress, Qt::Key_A, Qt::NoModifier, QStringLiteral("a"));
+    QApplication::sendEvent(typing, &key);
+    assert(typing->attempt()->state() == typing::domain::AttemptState::InProgress);
+
+    auto *allSettings = view.findChild<QAction *>(QStringLiteral("keyboardAllSettingsAction"));
+    assert(allSettings != nullptr);
+    QSignalSpy asked(&view, &PracticeView::settingsRequested);
+    allSettings->trigger();  // "All settings..." in the keyboard's quick settings
+    assert(asked.count() == 1);
+    assert(typing->isPaused() && typing->attempt()->state() == typing::domain::AttemptState::Paused);
+
+    view.hide();
+    view.show();  // back from settings
+    assert(!typing->isPaused() && typing->attempt()->state() == typing::domain::AttemptState::InProgress);
+
+    // Before the first keystroke the passage is held too (no typing behind the settings page), and freed on return.
+    PracticeView idle(pool);
+    idle.show();
+    QSignalSpy askedIdle(&idle, &PracticeView::settingsRequested);
+    idle.findChild<QAction *>(QStringLiteral("keyboardAllSettingsAction"))->trigger();
+    assert(askedIdle.count() == 1 && idle.typingWidget()->isPaused());
+    idle.hide();
+    idle.show();
+    assert(!idle.typingWidget()->isPaused());
+}
+
+/// Picking a layout in the quick settings is passed on, and the passage carries on: nothing is paused or reset.
+void testQuickSettingsLayoutChoiceKeepsThePassage() {
+    auto pool = std::make_shared<PracticeContentPool>(
+        std::vector<PracticePrompt>{{"p1", "everyday", PracticeDifficulty::Easy, "abcd"}}, 1ULL);
+    PracticeView view(pool);
+    view.show();
+    auto *typing = view.typingWidget();
+    QKeyEvent key(QEvent::KeyPress, Qt::Key_A, Qt::NoModifier, QStringLiteral("a"));
+    QApplication::sendEvent(typing, &key);
+    QSignalSpy chosen(&view, &PracticeView::layoutChosen);
+    QAction *spanish = nullptr;
+    for (QAction *entry : view.findChild<QMenu *>(QStringLiteral("keyboardQuickMenu"))->actions()) {
+        if (entry->data().toString() == QStringLiteral("es")) {
+            spanish = entry;
+        }
+    }
+    assert(spanish != nullptr);
+    spanish->trigger();
+    assert(chosen.count() == 1 && chosen.at(0).at(0).toString() == QStringLiteral("es"));
+    assert(!typing->isPaused() && typing->attempt()->state() == typing::domain::AttemptState::InProgress);
+}
+
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
+    testKeyboardSettingsLinkPausesThePassageUntilShownAgain();
+    testQuickSettingsLayoutChoiceKeepsThePassage();
     testMetricsCompletionRetryAndNewPrompt();
     testAdaptiveRecommendationCanBeDismissedOrStartedAndSaved();
     return 0;

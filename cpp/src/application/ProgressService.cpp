@@ -24,7 +24,7 @@ bool sameName(const std::string& a, const std::string& b) {
 }  // namespace
 
 ProgressService::ProgressService(std::shared_ptr<ProgressRepository> repository) {
-    Learner learner{{}, std::move(repository), {}};
+    Learner learner{{}, std::move(repository), domain::UserProfile{}};
     if (learner.repository) {
         ProgressLoadResult loaded = learner.repository->load();
         learner.profile = std::move(loaded.profile);
@@ -45,7 +45,7 @@ void ProgressService::useDirectory(std::shared_ptr<UserDirectory> directory) {
     learners_.clear();
     lastWarning_ = roster.warning;
     for (const std::string& id : roster.ids) {
-        Learner learner{id, directory_->repositoryFor(id), {}};
+        Learner learner{id, directory_->repositoryFor(id), domain::UserProfile{}};
         ProgressLoadResult loaded = learner.repository->load();
         learner.profile = std::move(loaded.profile);
         if (!loaded.warningMessage.empty()) {

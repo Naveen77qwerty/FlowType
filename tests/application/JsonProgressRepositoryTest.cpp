@@ -38,6 +38,7 @@ void testRoundTripAndClear() {
     prefs.preferredCategory = "nature";
     prefs.preferredDifficulty = "easy";
     prefs.fontFamily = "Atkinson Hyperlegible";
+    prefs.keyboardLayout = "es";
     prefs.colorScheme = "color";
     prefs.fingerAccents = {"#112233", "", "#abcdef", "", "#000000"};
     prefs.customFontFiles = {"/home/learner/fonts/Atkinson.ttf", "/home/learner/fonts/Other.otf"};
@@ -70,6 +71,7 @@ void testRoundTripAndClear() {
     assert(reloaded.profile.preferences().preferredCategory == "nature");
     assert(reloaded.profile.preferences().preferredDifficulty == "easy");
     assert(reloaded.profile.preferences().fontFamily == "Atkinson Hyperlegible");
+    assert(reloaded.profile.preferences().keyboardLayout == "es");
     assert(reloaded.profile.preferences().colorScheme == "color");
     assert(reloaded.profile.preferences().fingerAccents ==
            (std::vector<std::string>{"#112233", "", "#abcdef", "", "#000000"}));
@@ -213,6 +215,27 @@ void testUnknownSchemeAndBadAccentsFallBackToDefaults() {
            (std::vector<std::string>{"", "", "#a1b2c3", "", ""}));  // only well-formed #RRGGBB values survive, lower-cased
 }
 
+/// A saved layout this version does not know, or does not offer yet, is not applied; profiles saved before the
+/// setting existed use US.
+void testKeyboardLayoutFallsBackToUs() {
+    QTemporaryDir tempDir;
+    assert(tempDir.isValid());
+    const auto layoutOf = [&](const char *json) {
+        const QString path = tempDir.filePath(QStringLiteral("layout.json"));
+        QFile file(path);
+        assert(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        file.write(json);
+        file.close();
+        return JsonProgressRepository(path.toStdString()).load().profile.preferences().keyboardLayout;
+    };
+    assert(layoutOf(R"({"schemaVersion":3,"preferences":{"keyboardLayout":"dvorak"}})") == "us");    // not offered yet
+    assert(layoutOf(R"({"schemaVersion":3,"preferences":{"keyboardLayout":"de-ch"}})") == "de-ch");
+    assert(layoutOf(R"({"schemaVersion":3,"preferences":{"keyboardLayout":"klingon"}})") == "us");   // unknown
+    assert(layoutOf(R"({"schemaVersion":3,"preferences":{"keyboardLayout":7}})") == "us");           // wrong type
+    assert(layoutOf(R"({"schemaVersion":3,"preferences":{}})") == "us");                              // saved before the setting
+    assert(layoutOf(R"({"schemaVersion":3,"preferences":{"keyboardLayout":"uk"}})") == "uk");
+}
+
 void testSchemaVersionTwoMigratesWithoutPerKeySummaries() {
     QTemporaryDir tempDir;
     assert(tempDir.isValid());
@@ -270,6 +293,7 @@ int main() {
     testSchemaVersionOneMigratesWithEmptyCourseProgress();
     testSchemaVersionTwoMigratesWithoutPerKeySummaries();
     testUnknownSchemeAndBadAccentsFallBackToDefaults();
+    testKeyboardLayoutFallsBackToUs();
     testSaveFailurePreservesSession();
     return 0;
 }

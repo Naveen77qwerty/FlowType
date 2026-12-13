@@ -3,6 +3,7 @@
 #include "domain/ScoreCalculator.h"
 #include "ui/LiveTypingWidget.h"
 #include "application/KeyboardLayout.h"
+#include "ui/KeyboardPanel.h"
 #include "ui/KeyboardWidget.h"
 #include "ui/LessonCards.h"
 #include "ui/LessonListDelegate.h"
@@ -39,17 +40,24 @@ const domain::UserProfile& emptyProfile() {
     return profile;
 }
 
-/// A key as the learner reads it: letters and digits as printed on the cap, named keys in title case, and
-/// punctuation by name with its symbol, so "quote" reads "apostrophe (')" rather than "QUOTE".
+/// A key as the learner reads it: named keys in title case, and every other key by what the current layout prints
+/// there: letters and digits as on the cap, punctuation by name with its symbol, so the quote key reads
+/// "apostrophe (')" on US and "´" on a layout with an accent key there.
 QString lessonKeyLabel(const std::string &key) {
     static const std::map<std::string, QString> names = {
-        {"space", QStringLiteral("Space")},          {"enter", QStringLiteral("Enter")},
-        {"tab", QStringLiteral("Tab")},              {"shift", QStringLiteral("Shift")},
-        {"comma", QStringLiteral("comma (,)")},      {"period", QStringLiteral("period (.)")},
-        {"quote", QStringLiteral("apostrophe (')")}, {"semicolon", QStringLiteral("semicolon (;)")},
-        {"slash", QStringLiteral("slash (/)")}};
+        {"space", QStringLiteral("Space")}, {"enter", QStringLiteral("Enter")},
+        {"tab", QStringLiteral("Tab")},     {"shift", QStringLiteral("Shift")}};
     const auto named = names.find(key);
-    return named != names.end() ? named->second : QString::fromStdString(key).toUpper();
+    if (named != names.end()) {
+        return named->second;
+    }
+    const application::KeyInfo *info = application::KeyboardLayout::current().findById(key);
+    if (!info) {
+        return QString::fromStdString(key).toUpper();
+    }
+    const QString name = QString::fromStdString(application::keyName(*info));
+    const QString glyph = QString::fromUcs4(&info->base, 1);
+    return name == glyph || QChar::isLetterOrNumber(info->base) ? name : QStringLiteral("%1 (%2)").arg(name, glyph);
 }
 
 QString lessonKeysLabel(const std::vector<std::string> &keys) {
@@ -131,7 +139,9 @@ TeachingView::TeachingView(
     std::shared_ptr<application::ProgressService> progressService,
     QWidget *parent)
     : QWidget(parent),
-      runner_(std::move(lessonRepository)),
+      lessons_(std::make_shared<application::LayoutLessonRepository>(std::move(lessonRepository),
+                                                                      application::KeyboardLayout::current())),
+      runner_(lessons_),
       progressService_(std::move(progressService)) {
     auto *rootLayout = theme::makeCenteredColumn(this, theme::metrics::wideColumnWidth);
     pages_ = new QStackedWidget(this);
@@ -148,6 +158,13 @@ TeachingView::TeachingView(
 
     connect(lessonList_, &QListWidget::currentRowChanged,
             this, &TeachingView::updateSelectedLessonDetails);
+    connect(keyboardPanel_, &KeyboardPanel::layoutChosen, this, &TeachingView::layoutChosen);
+    connect(keyboardPanel_, &KeyboardPanel::settingsRequested, this, [this]() {
+        if (!typingWidget_->isPaused()) {
+            togglePause();  // time spent in settings must not count against the lesson; it waits at Resume
+        }
+        emit settingsRequested();
+    });
     connect(startButton_, &QPushButton::clicked,
             this, &TeachingView::startSelectedLesson);
     connect(continueButton_, &QPushButton::clicked,
@@ -309,7 +326,8 @@ void TeachingView::buildLessonPage() {
     // Plain Enter still starts a new line, as in any text box.
     freeResponseEdit_->setTabChangesFocus(true);
     freeResponseEdit_->installEventFilter(this);
-    keyboardWidget_ = new KeyboardWidget(lessonPage_);
+    keyboardPanel_ = new KeyboardPanel(lessonPage_);
+    keyboardWidget_ = keyboardPanel_->keyboard();
     setKeyboardWanted(false);
     keyboardGuidanceLabel_ = new QLabel(lessonPage_);
     keyboardGuidanceLabel_->setObjectName(QStringLiteral("lessonKeyboardGuidance"));
@@ -345,7 +363,7 @@ void TeachingView::buildLessonPage() {
     leftSide->addStretch(1);
     auto *center = new QVBoxLayout();
     center->addWidget(screenContentStack_, 1);
-    center->addWidget(keyboardWidget_);
+    center->addWidget(keyboardPanel_);
     auto *rightSide = new QVBoxLayout();
     rightSide->addWidget(timerLabel_);
     rightSide->addWidget(timerBar_);
@@ -459,6 +477,44 @@ void TeachingView::buildCompletionPage() {
 
 void TeachingView::refreshForUser() {
     populateLessons();
+}
+
+void TeachingView::refreshForLayout() {
+    // A lesson being worked through stays where it is: same lesson, same screen, now with the new layout's glyphs.
+    // Only the screen's own typing starts again, since its text changed. A finished lesson has nothing to keep.
+    std::string lessonId = runner_.currentLesson() ? runner_.currentLesson()->id : std::string();
+    const bool inLesson = !lessonId.empty() && pages_->currentWidget() == lessonPage_ && !runner_.isFinished();
+    if (!lessonId.empty() && !inLesson) {
+        returnToCourseList();
+        lessonId.clear();
+    }
+    lessons_->setLayout(application::KeyboardLayout::current());  // rebuilds the lessons the runner points into
+    if (inLesson) {
+        runner_.rebindLesson(lessonId);
+    }
+    keyboardPanel_->refreshLayout();
+    populateLessons(selectedLessonId());
+    if (inLesson && runner_.currentLesson()) {
+        renderCurrentScreen();
+        setFeedback(QStringLiteral("Keyboard layout changed: this screen has started again with the new layout."));
+    }
+}
+
+void TeachingView::restoreFocus() {
+    QWidget *page = pages_->currentWidget();
+    if (page == coursePage_) {
+        lessonList_->setFocus(Qt::OtherFocusReason);
+    } else if (page == lessonPage_) {
+        // A lesson paused for the keyboard settings waits at Resume; otherwise carry on where the screen needs you.
+        QWidget *target = typingWidget_->isPaused() ? static_cast<QWidget *>(pauseButton_)
+                          : continueButton_->isEnabled() ? static_cast<QWidget *>(continueButton_)
+                                                         : static_cast<QWidget *>(typingWidget_);
+        target->setFocus(Qt::OtherFocusReason);
+    } else if (nextLessonButton_ && nextLessonButton_->isVisible() && nextLessonButton_->isEnabled()) {
+        nextLessonButton_->setFocus(Qt::OtherFocusReason);  // the completion page
+    } else if (auto *back = page->findChild<QPushButton *>(QStringLiteral("returnToLessonsButton"))) {
+        back->setFocus(Qt::OtherFocusReason);
+    }
 }
 
 void TeachingView::populateLessons(const std::string& selectedLessonId) {
@@ -1003,12 +1059,12 @@ void TeachingView::setTimerShown(bool shown) {
 void TeachingView::setKeyboardWanted(bool wanted) {
     keyboardWanted_ = wanted;
     // The view owns keyboard visibility: show it only when there is room for readable keys.
-    keyboardWidget_->setVisible(wanted && height() >= theme::metrics::keyboardMinViewHeight);
+    keyboardPanel_->setVisible(wanted && height() >= theme::metrics::keyboardMinViewHeight);
 }
 
 void TeachingView::resizeEvent(QResizeEvent *event) {
     QWidget::resizeEvent(event);
-    keyboardWidget_->setVisible(keyboardWanted_ && height() >= theme::metrics::keyboardMinViewHeight);
+    keyboardPanel_->setVisible(keyboardWanted_ && height() >= theme::metrics::keyboardMinViewHeight);
 }
 
 bool TeachingView::eventFilter(QObject *watched, QEvent *event) {

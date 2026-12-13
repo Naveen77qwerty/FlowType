@@ -212,6 +212,18 @@ std::vector<domain::LessonScreen> parseScreens(
             screen.presentation = parsePresentation(presentation.toString().toStdString(), screenLabel);
         }
 
+        const QJsonValue naturalText = object.value(QStringLiteral("naturalText"));
+        if (!naturalText.isUndefined()) {
+            if (screen.kind != domain::LessonScreenKind::Typing && screen.kind != domain::LessonScreenKind::TimedTest &&
+                screen.kind != domain::LessonScreenKind::PersonalizedPractice) {
+                throw std::runtime_error(screenLabel + " field 'naturalText' is only valid for screens with typed text");
+            }
+            if (!naturalText.isBool()) {
+                throw std::runtime_error(screenLabel + " field 'naturalText' must be true or false");
+            }
+            screen.naturalText = naturalText.toBool();
+        }
+
         const QJsonValue targetKey = object.value(QStringLiteral("targetKey"));
         if (!targetKey.isUndefined()) {
             if (screen.kind != domain::LessonScreenKind::Instruction) {

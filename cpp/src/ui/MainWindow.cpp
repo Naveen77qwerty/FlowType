@@ -1,6 +1,7 @@
 #include "ui/MainWindow.h"
 #include "ui/Theme.h"
 
+#include "application/KeyboardLayout.h"
 #include "application/PracticeContentPool.h"
 #include "application/ProgressService.h"
 #include "infrastructure/JsonLessonContentRepository.h"
@@ -284,11 +285,11 @@ MainWindow::MainWindow(
             lessonList->setFocus(Qt::OtherFocusReason);
         }
     });
-    connect(settingsButton, &QPushButton::clicked, this, [this]() {
-        stack_->setCurrentWidget(settingsView_);
-        settingsView_->findChild<QPushButton *>(QStringLiteral("settingsBackButton"))
-            ->setFocus(Qt::OtherFocusReason);
-    });
+    connect(settingsButton, &QPushButton::clicked, this, [this]() { openSettings(homePage_); });
+    connect(practiceView_, &typing::ui::PracticeView::settingsRequested, this, [this]() { openSettings(practiceView_); });
+    connect(practiceView_, &typing::ui::PracticeView::layoutChosen, this, &MainWindow::chooseKeyboardLayout);
+    connect(teachingView_, &typing::ui::TeachingView::layoutChosen, this, &MainWindow::chooseKeyboardLayout);
+    connect(teachingView_, &typing::ui::TeachingView::settingsRequested, this, [this]() { openSettings(teachingView_); });
     connect(practiceView_, &typing::ui::PracticeView::backRequested, this, [this]() {
         stack_->setCurrentWidget(homePage_);
         findChild<QPushButton *>(QStringLiteral("homePracticeButton"))->setFocus(Qt::OtherFocusReason);
@@ -297,10 +298,7 @@ MainWindow::MainWindow(
         stack_->setCurrentWidget(homePage_);
         findChild<QPushButton *>(QStringLiteral("homeTeachingButton"))->setFocus(Qt::OtherFocusReason);
     });
-    connect(settingsView_, &typing::ui::SettingsView::backRequested, this, [this]() {
-        stack_->setCurrentWidget(homePage_);
-        findChild<QPushButton *>(QStringLiteral("homeSettingsButton"))->setFocus(Qt::OtherFocusReason);
-    });
+    connect(settingsView_, &typing::ui::SettingsView::backRequested, this, &MainWindow::closeSettings);
     connect(settingsView_, &typing::ui::SettingsView::settingsSaved,
             this, &MainWindow::applyPreferences);
     connect(settingsView_, &typing::ui::SettingsView::activeUserChanged, this, [this]() {
@@ -439,6 +437,41 @@ MainWindow::MainWindow(
     connect(escapeShortcut, &QShortcut::activated, this, &MainWindow::navigateBack);
 }
 
+void MainWindow::openSettings(QWidget *from) {
+    settingsReturnTo_ = from;
+    stack_->setCurrentWidget(settingsView_);
+    settingsView_->findChild<QPushButton *>(QStringLiteral("settingsBackButton"))->setFocus(Qt::OtherFocusReason);
+}
+
+void MainWindow::chooseKeyboardLayout(const QString &layoutId) {
+    if (!progressService_ || progressService_->profile().preferences().keyboardLayout == layoutId.toStdString()) {
+        return;
+    }
+    typing::domain::ProfilePreferences preferences = progressService_->profile().preferences();
+    preferences.keyboardLayout = layoutId.toStdString();
+    const auto saved = progressService_->updatePreferences(preferences);
+    settingsView_->reloadSavedPreferences();  // the settings page must show what is now saved
+    applyPreferences();
+    if (!saved.ok) {  // the layout is in use for this session; say that it was not kept
+        homeStatusLabel_->setText(QStringLiteral("Warning: the keyboard layout was not saved: %1")
+                                      .arg(QString::fromStdString(saved.errorMessage)));
+        homeStatusLabel_->setVisible(true);
+    }
+}
+
+void MainWindow::closeSettings() {
+    QWidget *target = settingsReturnTo_ ? settingsReturnTo_.data() : homePage_;
+    settingsReturnTo_.clear();
+    stack_->setCurrentWidget(target);
+    if (target == practiceView_) {
+        practiceView_->focusTypingArea();
+    } else if (target == teachingView_) {
+        teachingView_->restoreFocus();
+    } else {
+        findChild<QPushButton *>(QStringLiteral("homeSettingsButton"))->setFocus(Qt::OtherFocusReason);
+    }
+}
+
 void MainWindow::showHome() {
     stack_->setCurrentWidget(homePage_);
     if (auto *button = findChild<QPushButton *>(QStringLiteral("homePracticeButton"))) {
@@ -471,6 +504,16 @@ void MainWindow::applyPreferences() {
     QString family = QString::fromStdString(preferences.fontFamily);
     if (!family.isEmpty() && !QFontDatabase::families().contains(family)) {
         family.clear();
+    }
+    // The keyboard layout: the board and the lessons follow it. A lesson in progress is left (see refreshForLayout), so
+    // only a real change does anything; settings are only reachable from the home page, where no lesson is open.
+    const typing::application::KeyboardLayout &layout =
+        typing::application::KeyboardLayout::byId(preferences.keyboardLayout);
+    const bool layoutChanged = &layout != &typing::application::KeyboardLayout::current();
+    typing::application::KeyboardLayout::setCurrent(layout);
+    if (layoutChanged) {
+        teachingView_->refreshForLayout();
+        practiceView_->refreshForLayout();
     }
     const auto widgets = findChildren<QWidget *>();
     for (QWidget *widget : widgets) {

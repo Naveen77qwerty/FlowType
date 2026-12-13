@@ -1,5 +1,6 @@
 #include "application/KeyboardLayout.h"
 
+#include "application/Utf8.h"
 #include "KeyboardLayoutCatalog.h"
 
 #include <algorithm>
@@ -92,34 +93,44 @@ const char* handName(Hand hand) {
     return "either";
 }
 
-std::string toUtf8(char32_t c) {
-    std::string out;
-    if (c < 0x80) {
-        out += static_cast<char>(c);
-    } else if (c < 0x800) {
-        out += static_cast<char>(0xC0 | (c >> 6));
-        out += static_cast<char>(0x80 | (c & 0x3F));
-    } else if (c < 0x10000) {
-        out += static_cast<char>(0xE0 | (c >> 12));
-        out += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
-        out += static_cast<char>(0x80 | (c & 0x3F));
-    } else {
-        out += static_cast<char>(0xF0 | (c >> 18));
-        out += static_cast<char>(0x80 | ((c >> 12) & 0x3F));
-        out += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
-        out += static_cast<char>(0x80 | (c & 0x3F));
-    }
-    return out;
-}
-
 /// Latin letters (with or without accents) and the Hebrew, Greek and other scripts above them; not punctuation or symbols.
 bool isLetterGlyph(char32_t c) {
     return (c >= U'a' && c <= U'z') || (c >= U'A' && c <= U'Z') || (c >= 0xC0 && c != 0xD7 && c != 0xF7);
 }
 
-/// What the cap shows: the capital for a letter key (as on a printed US keyboard), else the unshifted glyph.
+/// The capital of a lowercase letter: ASCII, Latin-1, and Latin Extended-A (the letters of the Central and Eastern
+/// European and Turkish layouts). Letters without case (Hebrew) and anything else come back unchanged.
+char32_t capitalOf(char32_t c) {
+    if (c >= U'a' && c <= U'z') {
+        return c - 0x20;
+    }
+    if (c >= 0xE0 && c <= 0xFE && c != 0xF7) {
+        return c - 0x20;
+    }
+    if (c == 0x131) {
+        return U'I';  // dotless ı
+    }
+    // Latin Extended-A pairs each capital with the lowercase letter that follows it, in three runs whose lowercase
+    // letters are the odd, the even, and again the odd code points.
+    if ((c >= 0x100 && c <= 0x137) || (c >= 0x14A && c <= 0x177)) {
+        return c % 2 == 1 ? c - 1 : c;
+    }
+    if (c >= 0x139 && c <= 0x148) {
+        return c % 2 == 0 ? c - 1 : c;
+    }
+    if (c == 0x17A || c == 0x17C || c == 0x17E) {
+        return c - 1;
+    }
+    return c;
+}
+
+/// What the cap shows: the capital of a letter key (as on a printed keyboard), else the unshifted glyph. The shifted
+/// glyph is not always the capital: on the Italian ò key it is ç, and Turkish has two different I keys.
 std::string labelFor(char32_t base, char32_t shifted) {
-    return toUtf8(isLetterGlyph(base) && shifted != base && isLetterGlyph(shifted) ? shifted : base);
+    if (!isLetterGlyph(base)) {
+        return toUtf8(base);
+    }
+    return toUtf8(base == U'i' && shifted == 0x130 ? shifted : capitalOf(base));  // Turkish dotted i has İ
 }
 
 bool isFixedKey(const KeySpec& spec) {
@@ -185,8 +196,9 @@ std::vector<KeyInfo> keysFromGlyphs(const GlyphLayout& layout) {
 
 }  // namespace
 
-KeyboardLayout::KeyboardLayout(std::string id, std::string name, std::vector<KeyInfo> keys)
-    : id_(std::move(id)), name_(std::move(name)), keys_(std::move(keys)) {}
+KeyboardLayout::KeyboardLayout(std::string id, std::string name, std::vector<KeyInfo> keys, bool altGr,
+                               bool lessonsReady)
+    : id_(std::move(id)), name_(std::move(name)), altGr_(altGr), lessonsReady_(lessonsReady), keys_(std::move(keys)) {}
 
 const KeyboardLayout& KeyboardLayout::usQwerty() { return *all().front(); }
 
@@ -196,7 +208,8 @@ const std::vector<const KeyboardLayout*>& KeyboardLayout::all() {
         layouts.reserve(1 + glyphLayouts().size());
         layouts.push_back(KeyboardLayout("us", "United States Standard", usKeys()));
         for (const GlyphLayout& layout : glyphLayouts()) {
-            layouts.push_back(KeyboardLayout(layout.id, layout.name, keysFromGlyphs(layout)));
+            layouts.push_back(KeyboardLayout(layout.id, layout.name, keysFromGlyphs(layout), layout.altGr,
+                                         layoutLessonsReady(layout.id)));
         }
         return layouts;
     }();
@@ -208,6 +221,19 @@ const std::vector<const KeyboardLayout*>& KeyboardLayout::all() {
         return result;
     }();
     return pointers;
+}
+
+const std::vector<const KeyboardLayout*>& KeyboardLayout::offered() {
+    static const std::vector<const KeyboardLayout*> layouts = [] {
+        std::vector<const KeyboardLayout*> result;
+        for (const KeyboardLayout* layout : all()) {
+            if (layout->lessonsReady()) {
+                result.push_back(layout);
+            }
+        }
+        return result;
+    }();
+    return layouts;
 }
 
 const KeyboardLayout& KeyboardLayout::byId(std::string_view id) {
@@ -234,6 +260,11 @@ const KeyInfo* KeyboardLayout::find(char32_t typed) const noexcept {
     const auto found = std::find_if(keys_.begin(), keys_.end(), [typed](const KeyInfo& key) {
         return key.base == typed || key.shifted == typed;
     });
+    return found == keys_.end() ? nullptr : &*found;
+}
+
+const KeyInfo* KeyboardLayout::findById(std::string_view id) const noexcept {
+    const auto found = std::find_if(keys_.begin(), keys_.end(), [id](const KeyInfo& key) { return key.id == id; });
     return found == keys_.end() ? nullptr : &*found;
 }
 
