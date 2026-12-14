@@ -56,7 +56,9 @@ PracticeView::PracticeView(
       lessonRepository_(std::move(lessonRepository)),
       adaptiveGenerator_(std::make_unique<application::AdaptivePracticeGenerator>(
           contentRepository_)) {
-    auto *rootLayout = theme::makeCenteredColumn(this);
+    // Three columns, like the lesson screen: the stats on the left, the passage and keyboard in the middle, and
+    // the filters, drills, summary and history on the right.
+    auto *rootLayout = theme::makeCenteredColumn(this, theme::metrics::wideColumnWidth);
 
     auto *topBar = new QHBoxLayout();
     topBar->setSpacing(theme::metrics::headerSpacing);
@@ -77,7 +79,7 @@ PracticeView::PracticeView(
     progressLine->setRange(0, 100);
     progressLine->setStyleSheet(theme::progressLineStyleSheet());
 
-    auto *filterBar = new QHBoxLayout();
+    auto *filterBar = new QVBoxLayout();
     auto *categoryLabel = new typewriter::TypewriterLabel(QStringLiteral("Category:"), this);
     filterBar->addWidget(categoryLabel);
     categoryCombo_ = new QComboBox(this);
@@ -90,7 +92,6 @@ PracticeView::PracticeView(
     }
     filterBar->addWidget(categoryCombo_);
 
-    filterBar->addSpacing(12);
     auto *difficultyLabel = new typewriter::TypewriterLabel(QStringLiteral("Difficulty:"), this);
     filterBar->addWidget(difficultyLabel);
     difficultyCombo_ = new QComboBox(this);
@@ -103,8 +104,6 @@ PracticeView::PracticeView(
     adaptiveToggleButton_ = new typewriter::TypewriterButton(QStringLiteral("Show personalized practice"), this);
     adaptiveToggleButton_->setCheckable(true);
 
-    filterBar->addStretch();
-
     restartButton_ = new typewriter::TypewriterButton(QStringLiteral("Restart"), this);
     newPromptButton_ = new typewriter::TypewriterButton(QStringLiteral("New prompt"), this);
     topBar->addWidget(restartButton_);
@@ -112,14 +111,14 @@ PracticeView::PracticeView(
 
     promptMetaLabel_ = new QLabel(this);
     promptMetaLabel_->setWordWrap(true);
-    auto *promptInfoBar = new QHBoxLayout();
-    promptInfoBar->addWidget(promptMetaLabel_, 1);
+    auto *promptInfoBar = new QVBoxLayout();
+    promptInfoBar->addWidget(promptMetaLabel_);
     promptInfoBar->addWidget(adaptiveToggleButton_);
 
     adaptiveDrillBox_ = new QGroupBox(QStringLiteral("Personalized practice"), this);
     adaptiveDrillBox_->setStyleSheet(theme::compactGroupBoxStyleSheet());
     adaptiveDrillBox_->setVisible(false);
-    auto *adaptiveLayout = new QHBoxLayout(adaptiveDrillBox_);
+    auto *adaptiveLayout = new QVBoxLayout(adaptiveDrillBox_);
     adaptiveDrillLabel_ = new QLabel(
         QStringLiteral("Use saved typing results to find a short focused drill."), adaptiveDrillBox_);
     adaptiveDrillLabel_->setObjectName(QStringLiteral("adaptiveDrillLabel"));
@@ -133,12 +132,12 @@ PracticeView::PracticeView(
     adaptiveDismissButton_->setObjectName(QStringLiteral("adaptiveDismissButton"));
     adaptiveStartButton_->setVisible(false);
     adaptiveDismissButton_->setVisible(false);
-    adaptiveLayout->addWidget(adaptiveDrillLabel_, 1);
+    adaptiveLayout->addWidget(adaptiveDrillLabel_);
     adaptiveLayout->addWidget(adaptiveRecommendButton_);
     adaptiveLayout->addWidget(adaptiveStartButton_);
     adaptiveLayout->addWidget(adaptiveDismissButton_);
 
-    auto *metricsBar = new QHBoxLayout();
+    auto *metricsBar = new QVBoxLayout();
     metricsBar->setSpacing(10);
     wpmLabel_ = new QLabel(this);
     accuracyLabel_ = new QLabel(this);
@@ -164,7 +163,7 @@ PracticeView::PracticeView(
         theme::setTextRole(label, theme::TextRole::Subheading);
         cardLayout->addWidget(caption);
         cardLayout->addWidget(label);
-        metricsBar->addWidget(card, 1);
+        metricsBar->addWidget(card);
     };
     addMetricCard(wpmLabel_, QStringLiteral("Speed"));
     addMetricCard(accuracyLabel_, QStringLiteral("Accuracy"));
@@ -199,29 +198,44 @@ PracticeView::PracticeView(
     summaryLayout->addLayout(summaryButtons);
     summaryBox_->setVisible(false);
 
-    auto *historyBar = new QHBoxLayout();
+    auto *historyBar = new QVBoxLayout();
     historyLabel_ = new QLabel(this);
     historyLabel_->setWordWrap(true);
     clearHistoryButton_ = new typewriter::TypewriterButton(QStringLiteral("Clear history"), this);
     clearHistoryButton_->setVisible(progressService_ != nullptr);
     historyLabel_->setVisible(progressService_ != nullptr);
-    historyBar->addWidget(historyLabel_, 1);
+    historyBar->addWidget(historyLabel_);
     historyBar->addWidget(clearHistoryButton_);
 
     metricsTimer_ = new QTimer(this);
     metricsTimer_->setInterval(100);
 
+    auto *leftSide = new QVBoxLayout();
+    leftSide->addLayout(metricsBar);
+    leftSide->addStretch(1);
+
+    auto *center = new QVBoxLayout();
+    center->addWidget(typingWidget_, 1);
+    center->addWidget(keyboardPanel_, 0, Qt::AlignHCenter);
+    center->addWidget(keyboardGuidanceLabel_);
+
+    auto *rightSide = new QVBoxLayout();
+    rightSide->addLayout(filterBar);
+    rightSide->addLayout(promptInfoBar);
+    rightSide->addWidget(adaptiveDrillBox_);
+    rightSide->addWidget(summaryBox_);
+    rightSide->addLayout(historyBar);
+    rightSide->addStretch(1);
+
+    auto *body = new QHBoxLayout();
+    body->setSpacing(theme::metrics::spacing * 2);
+    body->addLayout(leftSide, 3);
+    body->addLayout(center, 10);
+    body->addLayout(rightSide, 3);
+
     rootLayout->addLayout(topBar);
     rootLayout->addWidget(progressLine);
-    rootLayout->addLayout(filterBar);
-    rootLayout->addLayout(promptInfoBar);
-    rootLayout->addWidget(adaptiveDrillBox_);
-    rootLayout->addLayout(metricsBar);
-    rootLayout->addWidget(typingWidget_, 1);
-    rootLayout->addWidget(keyboardPanel_);
-    rootLayout->addWidget(keyboardGuidanceLabel_);
-    rootLayout->addWidget(summaryBox_);
-    rootLayout->addLayout(historyBar);
+    rootLayout->addLayout(body, 1);
 
     connect(backButton_, &QPushButton::clicked, this, &PracticeView::requestBack);
     connect(newPromptButton_, &QPushButton::clicked, this, &PracticeView::loadNextPrompt);
@@ -475,6 +489,11 @@ void PracticeView::startAdaptiveDrill() {
     if (!pendingAdaptiveDrill_) {
         return;
     }
+    // Replacing the passage throws away typing in progress, so ask first, as Restart and New prompt do. Cancelling
+    // leaves the drill offered.
+    if (!confirmDiscardCurrentAttempt(QStringLiteral("start the drill"))) {
+        return;
+    }
     const application::AdaptiveDrill drill = *pendingAdaptiveDrill_;
     pendingAdaptiveDrill_.reset();
     currentPromptId_ = drill.personalized
@@ -515,7 +534,8 @@ void PracticeView::restartPrompt() {
 
 void PracticeView::resizeEvent(QResizeEvent *event) {
     QWidget::resizeEvent(event);
-    keyboardPanel_->setVisible(height() >= theme::metrics::practiceKeyboardMinViewHeight);
+    keyboardPanel_->setVisible(height() >= theme::metrics::practiceKeyboardMinViewHeight &&
+                               width() >= theme::metrics::keyboardMinViewWidth);
 }
 
 void PracticeView::hideEvent(QHideEvent *event) {

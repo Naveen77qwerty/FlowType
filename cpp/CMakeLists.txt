@@ -94,10 +94,19 @@ qt_add_executable(flowtype
 
 target_include_directories(flowtype PRIVATE "${TYPING_INCLUDE_DIR}")
 
-target_compile_definitions(flowtype
-    PRIVATE
-        TYPING_RESOURCES_DIR="${CMAKE_SOURCE_DIR}/resources"
+# The program finds its lessons and passages relative to itself (see ResourceLocator.h), never at a path baked in from
+# this checkout. The build copies them next to the program on every build, so editing a content file and rebuilding is
+# enough, and the build tree runs exactly as an installed copy does.
+if(APPLE)
+    set(FLOWTYPE_BUILD_RESOURCES "$<TARGET_BUNDLE_CONTENT_DIR:flowtype>/Resources/resources")
+else()
+    set(FLOWTYPE_BUILD_RESOURCES "$<TARGET_FILE_DIR:flowtype>/resources")
+endif()
+add_custom_target(flowtype_resources ALL
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/resources" "${FLOWTYPE_BUILD_RESOURCES}"
+    COMMENT "Copying lessons and practice passages next to FlowType"
 )
+add_dependencies(flowtype flowtype_resources)
 
 target_link_libraries(flowtype PRIVATE typing_domain typing_application typing_infrastructure Qt6::Widgets Qt6::Svg)
 
@@ -107,4 +116,22 @@ set_target_properties(flowtype PROPERTIES
     MACOSX_BUNDLE TRUE
     MACOSX_BUNDLE_BUNDLE_NAME "FlowType"
     MACOSX_BUNDLE_GUI_IDENTIFIER "org.flowtype.app"
+    MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+    MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
 )
+
+# Install layout: macOS gets FlowType.app with the content inside it; Windows and Linux get bin/ for the program and
+# share/flowtype/resources for the content. On Windows and macOS Qt's own deploy step then copies in the Qt libraries
+# and plugins the program needs. Linux uses the system's Qt, so its package lists Qt 6 as a requirement.
+include(GNUInstallDirs)
+if(APPLE)
+    install(TARGETS flowtype BUNDLE DESTINATION .)
+    install(DIRECTORY "${CMAKE_SOURCE_DIR}/resources/" DESTINATION FlowType.app/Contents/Resources/resources)
+else()
+    install(TARGETS flowtype RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(DIRECTORY "${CMAKE_SOURCE_DIR}/resources/" DESTINATION ${CMAKE_INSTALL_DATADIR}/flowtype/resources)
+endif()
+if(WIN32 OR APPLE)
+    qt_generate_deploy_app_script(TARGET flowtype OUTPUT_SCRIPT flowtype_deploy_script NO_UNSUPPORTED_PLATFORM_ERROR)
+    install(SCRIPT ${flowtype_deploy_script})
+endif()

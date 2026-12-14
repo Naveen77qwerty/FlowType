@@ -175,3 +175,15 @@ target_link_libraries(star_rating_tests
 )
 
 add_test(NAME star_rating_tests COMMAND star_rating_tests)
+
+add_executable(resource_locator_tests
+    ResourceLocatorTest.cpp
+)
+
+target_link_libraries(resource_locator_tests
+    PRIVATE
+        typing_infrastructure
+        Qt6::Core
+)
+
+add_test(NAME resource_locator_tests COMMAND resource_locator_tests)

@@ -1,0 +1,74 @@
+name: Build and test
+
+# Builds FlowType on Linux, Windows and macOS, runs every automated check, and checks that an installed copy contains
+# the program and its lesson content. It does not publish anything and makes no release.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux,   os: ubuntu-24.04 }
+          - { name: Windows, os: windows-2022 }
+          - { name: macOS,   os: macos-14 }
+    env:
+      # The checks draw their windows off screen, so no display is needed on any system.
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt 6
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.8.*
+          cache: true
+
+      - name: Install Linux build libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev libxkbcommon-dev libegl1
+
+      # The checks use assert(), which a Release build compiles away, so they run on a Debug build.
+      - name: Configure (Debug)
+        run: cmake -S . -B build-debug -DCMAKE_BUILD_TYPE=Debug
+
+      - name: Build (Debug)
+        run: cmake --build build-debug --config Debug --parallel 2
+
+      - name: Run the checks
+        run: ctest --test-dir build-debug -C Debug --output-on-failure --parallel 2
+
+      - name: Configure (Release)
+        run: cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build (Release)
+        run: cmake --build build-release --config Release --parallel 2
+
+      - name: Install into a staging folder
+        run: cmake --install build-release --config Release --prefix "${{ runner.temp }}/stage"
+
+      - name: Check the installed copy holds the program and its content
+        shell: bash
+        run: |
+          stage="${{ runner.temp }}/stage"
+          find "$stage" -maxdepth 4 | sort | head -60
+          case "$RUNNER_OS" in
+            macOS)   program="$stage/FlowType.app/Contents/MacOS/FlowType"
+                     content="$stage/FlowType.app/Contents/Resources/resources/lessons/foundation.json" ;;
+            Windows) program="$stage/bin/FlowType.exe"
+                     content="$stage/share/flowtype/resources/lessons/foundation.json" ;;
+            *)       program="$stage/bin/FlowType"
+                     content="$stage/share/flowtype/resources/lessons/foundation.json" ;;
+          esac
+          test -f "$program"
+          test -f "$content"
+          test -f "$(dirname "$content")/../practice/prompts.json"
+
+      - name: Package (not published)
+        run: cpack --config build-release/CPackConfig.cmake -C Release -B packages

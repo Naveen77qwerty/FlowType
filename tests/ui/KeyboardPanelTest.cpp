@@ -1,6 +1,7 @@
 #include "application/KeyboardLayout.h"
 #include "ui/KeyboardPanel.h"
 #include "ui/KeyboardWidget.h"
+#include "ui/Theme.h"
 
 #include <QAction>
 #include <QApplication>
@@ -8,6 +9,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QSignalSpy>
+#include <QVBoxLayout>
 
 #include <cassert>
 #include <string>
@@ -34,7 +36,7 @@ QAction *entryFor(KeyboardPanel &panel, const char *layoutId) {
 void testPanelNamesTheLayoutAndOffersQuickSettings() {
     LayoutGuard guard;
     KeyboardPanel panel;
-    panel.resize(760, panel.heightForWidth(760));
+    panel.resize(panel.sizeHint());
     panel.show();
     auto *name = panel.findChild<QLabel *>(QStringLiteral("keyboardLayoutName"));
     auto *quick = panel.findChild<QPushButton *>(QStringLiteral("keyboardQuickSettings"));
@@ -81,14 +83,24 @@ void testPanelNamesTheLayoutAndOffersQuickSettings() {
     assert(entryFor(panel, "es")->isChecked() && !entryFor(panel, "us")->isChecked());
 }
 
-/// The keyboard keeps its shape inside the panel: the panel is the keyboard plus one line, at any width.
-void testPanelHeightFollowsWidth() {
-    KeyboardPanel panel;
-    assert(panel.hasHeightForWidth());
-    for (const int width : {450, 760, 1200}) {
-        const int keyboard = panel.keyboard()->heightForWidth(width);
-        const int total = panel.heightForWidth(width);
-        assert(total > keyboard && total < keyboard + 80);
+/// The keyboard is one size wherever it is shown: it is not stretched to fill a wide column or squeezed into a narrow one.
+void testKeyboardIsTheSameSizeInAnyContainer() {
+    namespace metrics = typing::ui::theme::metrics;
+    QSize seen;
+    for (const int containerWidth : {900, 1200, 1800}) {
+        QWidget host;
+        auto *layout = new QVBoxLayout(&host);
+        auto *panel = new KeyboardPanel(&host);
+        layout->addWidget(panel, 0, Qt::AlignHCenter);
+        host.resize(containerWidth, 700);
+        host.show();
+        QApplication::processEvents();
+        const QSize size = panel->keyboard()->size();
+        assert(size.width() == metrics::keyboardWidth);
+        assert(size.height() == panel->keyboard()->heightForWidth(metrics::keyboardWidth));
+        assert(panel->width() == metrics::keyboardWidth);
+        assert(seen.isEmpty() || seen == size);
+        seen = size;
     }
 }
 
@@ -97,6 +109,6 @@ void testPanelHeightFollowsWidth() {
 int main(int argc, char **argv) {
     QApplication app(argc, argv);
     testPanelNamesTheLayoutAndOffersQuickSettings();
-    testPanelHeightFollowsWidth();
+    testKeyboardIsTheSameSizeInAnyContainer();
     return 0;
 }

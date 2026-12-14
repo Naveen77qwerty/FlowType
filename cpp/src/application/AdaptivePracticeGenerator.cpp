@@ -20,11 +20,34 @@ std::string normalizeKey(std::string key) {
     return key;
 }
 
+/// The text a key types. Lessons name keys by id ("comma", "enter"), while saved results hold the typed character
+/// itself (",", "\n"); both must find the same characters in a passage. "shift" types nothing, so it finds nothing.
+std::string keyToken(const std::string& key) {
+    if (key == "space") return " ";
+    if (key == "enter") return "\n";
+    if (key == "tab") return "\t";
+    if (key == "comma") return ",";
+    if (key == "period") return ".";
+    if (key == "semicolon") return ";";
+    if (key == "quote") return "'";
+    if (key == "slash") return "/";
+    if (key == "shift") return {};
+    return key;
+}
+
+/// How a key is named to the learner: never a raw newline or tab character.
+std::string displayName(const std::string& key) {
+    if (key == "\n") return "enter";
+    if (key == "\t") return "tab";
+    if (key == " ") return "space";
+    return key;
+}
+
 bool containsKey(const std::string& text, const std::string& key) {
-    if (key == "space") {
-        return text.find(' ') != std::string::npos;
+    const std::string token = keyToken(key);
+    if (token.empty()) {
+        return false;
     }
-    const std::string token = key == "semicolon" ? ";" : key;
     const std::string normalizedText = [&text]() {
         std::string result = text;
         for (char& character : result) {
@@ -165,7 +188,7 @@ std::optional<AdaptiveDrill> AdaptivePracticeGenerator::recommend(
         if (i > 0) {
             explanation << (i + 1 == selected->weakKeys.size() ? " and " : ", ");
         }
-        explanation << selected->weakKeys[i];
+        explanation << displayName(selected->weakKeys[i]);
     }
     explanation << ". ";
     for (const std::string& key : selected->weakKeys) {
@@ -183,7 +206,7 @@ std::optional<AdaptiveDrill> AdaptivePracticeGenerator::recommend(
             if (i > 0) {
                 explanation << ", ";
             }
-            explanation << selected->learnedKeys[i];
+            explanation << displayName(selected->learnedKeys[i]);
         }
         explanation << ".";
     }

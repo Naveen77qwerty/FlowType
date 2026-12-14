@@ -10,6 +10,13 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+if(MSVC)
+    # Source files hold non-ASCII text (key labels, dashes, ticks): read them as UTF-8, not the system code page, and
+    # let <cmath> define M_PI.
+    add_compile_options(/utf-8)
+    add_compile_definitions(_USE_MATH_DEFINES)
+endif()
+
 find_package(Qt6 QUIET COMPONENTS Widgets Svg)
 if(NOT Qt6_FOUND)
     message(FATAL_ERROR
@@ -26,3 +33,17 @@ enable_testing()
 
 add_subdirectory(cpp)
 add_subdirectory(tests)
+
+# `cpack` (after a build) makes one archive of the installed program: a zip on Windows, a disk image on macOS and a
+# tarball on Linux. Nothing here publishes anything.
+set(CPACK_PACKAGE_NAME "FlowType")
+set(CPACK_PACKAGE_VENDOR "FlowType")
+set(CPACK_PACKAGE_FILE_NAME "FlowType-${PROJECT_VERSION}-${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}")
+if(WIN32)
+    set(CPACK_GENERATOR ZIP)
+elseif(APPLE)
+    set(CPACK_GENERATOR DragNDrop)
+else()
+    set(CPACK_GENERATOR TGZ)
+endif()
+include(CPack)

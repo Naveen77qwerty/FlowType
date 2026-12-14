@@ -90,7 +90,6 @@ void completeScreen(TeachingView &view, QPushButton *continueButton) {
             break;
         case Kind::Typing:
         case Kind::TimedTest:
-        case Kind::PersonalizedPractice:
             typePrompt(typingWidget);
             if (!typingWidget->attempt()->isComplete()) {
                 fprintf(stderr, "screen %s not completed; typed %zu of %zu characters\n", screen->id.c_str(),
@@ -105,6 +104,7 @@ void completeScreen(TeachingView &view, QPushButton *continueButton) {
             break;
         }
         case Kind::Reflection:
+        case Kind::PersonalizedPractice:  // an "upcoming feature" notice: nothing to type
             break;
     }
     assert(continueButton->isEnabled());
@@ -237,6 +237,39 @@ private:
     std::vector<typing::domain::Lesson> lessons_;
 };
 
+void testPersonalizedLessonOpensOnUpcomingNotice() {
+    const auto lessons = JsonLessonContentRepository::parseJson(R"({
+        "schemaVersion": 1,
+        "lessons": [{
+            "id": "mine", "title": "Mine", "order": 1, "kind": "focusedPractice",
+            "targetKeys": ["f", "j"], "previouslyLearnedKeys": [],
+            "instruction": "Overview.", "fingerGuidance": "Index fingers.",
+            "screens": [
+                {"id": "intro", "kind": "instruction", "instruction": "A two minute timed session."},
+                {"id": "mine", "kind": "personalizedPractice", "instruction": "Practice.", "text": "fj jf", "timeLimitSeconds": 60}
+            ],
+            "completion": {"minimumAccuracyPercent": 80, "minimumTypingScreens": 0},
+            "reviewOf": []
+        }]
+    })");
+    auto repository = std::make_shared<MemoryRepository>(lessons);
+    TeachingView view(repository);
+    view.show();
+    auto *startButton = view.findChild<QPushButton *>(QStringLiteral("lessonStartButton"));
+    auto *continueButton = view.findChild<QPushButton *>(QStringLiteral("lessonContinueButton"));
+    auto *timerLabel = view.findChild<QLabel *>(QStringLiteral("lessonTimerLabel"));
+    startButton->click();
+
+    // The introduction describes a session that does not exist, so the lesson opens on the notice.
+    assert(view.runner().currentScreen()->kind == typing::domain::LessonScreenKind::PersonalizedPractice);
+    assert(!timerLabel->isVisible());
+    assert(continueButton->isVisible() && continueButton->isEnabled());
+
+    // Continue finishes the lesson, so the course is not blocked behind it.
+    continueButton->click();
+    assert(view.isCompletionPageVisible());
+}
+
 void testTimedFreeResponsePersonalizedAndKeyFoundScreens() {
     const auto lessons = JsonLessonContentRepository::parseJson(R"({
         "schemaVersion": 1,
@@ -281,8 +314,10 @@ void testTimedFreeResponsePersonalizedAndKeyFoundScreens() {
     QTest::keyClick(edit, Qt::Key_Return, Qt::ControlModifier);
     assert(!edit->toPlainText().contains(QLatin1Char('\n')));
     assert(view.runner().currentScreen()->kind == typing::domain::LessonScreenKind::PersonalizedPractice);
-    assert(timerLabel->isVisible() && timerLabel->text().contains(QStringLiteral("1:00")));
-    completeScreen(view, continueButton);   // personalised practice, not gated on accuracy
+    // Personalised practice is not built yet: a notice with Continue available, and no typing or timer.
+    assert(!timerLabel->isVisible());
+    assert(continueButton->isEnabled());
+    completeScreen(view, continueButton);
 
     // The timed test ends by itself when the time runs out, scoring what was typed.
     assert(view.runner().currentScreen()->kind == typing::domain::LessonScreenKind::TimedTest);
@@ -570,6 +605,7 @@ void testQuickSettingsLayoutChoiceIsAnnouncedWithoutAsking() {
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     testFirstLessonPauseRetryFinishAndReturn();
+    testPersonalizedLessonOpensOnUpcomingNotice();
     testTimedFreeResponsePersonalizedAndKeyFoundScreens();
     testShiftedTargetNeedsShift();
     testScreensUsePresentationFromLessonData();

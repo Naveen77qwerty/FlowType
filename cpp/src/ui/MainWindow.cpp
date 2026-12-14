@@ -7,6 +7,7 @@
 #include "infrastructure/JsonLessonContentRepository.h"
 #include "infrastructure/JsonPracticeContentRepository.h"
 #include "infrastructure/JsonUserDirectory.h"
+#include "infrastructure/ResourceLocator.h"
 #include "ui/FingerColors.h"
 #include "ui/FontLibrary.h"
 #include "ui/LiveTypingWidget.h"
@@ -46,13 +47,22 @@
 
 namespace {
 
-std::shared_ptr<typing::application::ContentRepository> createPracticeRepository(QString &errorOut) {
-    const QString bundledPath =
-        QCoreApplication::applicationDirPath() + QStringLiteral("/resources/practice/prompts.json");
-    const QString devPath =
-        QStringLiteral(TYPING_RESOURCES_DIR) + QStringLiteral("/practice/prompts.json");
+/// Where a content file is: beside the program, in a bundle or in an install tree (see ResourceLocator.h). The test
+/// programs run from the build tree without a copy of the content, so they also name the source folder; the shipped
+/// program does not, so it never carries a path from the machine that built it.
+QString locateResource(const QString &relativePath) {
+    const QString found = typing::infrastructure::findResource(QCoreApplication::applicationDirPath(), relativePath);
+#ifdef TYPING_RESOURCES_DIR
+    const QString source = QStringLiteral(TYPING_RESOURCES_DIR) + QLatin1Char('/') + relativePath;
+    if (!QFileInfo::exists(found) && QFileInfo::exists(source)) {
+        return source;
+    }
+#endif
+    return found;
+}
 
-    const QString chosenPath = QFileInfo::exists(bundledPath) ? bundledPath : devPath;
+std::shared_ptr<typing::application::ContentRepository> createPracticeRepository(QString &errorOut) {
+    const QString chosenPath = locateResource(QStringLiteral("practice/prompts.json"));
     try {
         return std::make_shared<typing::infrastructure::JsonPracticeContentRepository>(
             chosenPath.toStdString());
@@ -64,12 +74,7 @@ std::shared_ptr<typing::application::ContentRepository> createPracticeRepository
 }
 
 std::shared_ptr<const typing::application::LessonRepository> createLessonRepository(QString &errorOut) {
-    const QString bundledPath =
-        QCoreApplication::applicationDirPath() + QStringLiteral("/resources/lessons/foundation.json");
-    const QString devPath =
-        QStringLiteral(TYPING_RESOURCES_DIR) + QStringLiteral("/lessons/foundation.json");
-
-    const QString chosenPath = QFileInfo::exists(bundledPath) ? bundledPath : devPath;
+    const QString chosenPath = locateResource(QStringLiteral("lessons/foundation.json"));
     try {
         return std::make_shared<typing::infrastructure::JsonLessonContentRepository>(
             chosenPath.toStdString());
@@ -339,7 +344,11 @@ MainWindow::MainWindow(
             });
 
     // Footer: settings on the left, how to move around on the right, under a rule.
-    auto *navigationHint = new typing::ui::typewriter::TypewriterLabel(QStringLiteral("Arrow keys to move • Enter to select"), homePage_);
+    QString navigationText = QStringLiteral("Arrow keys to move • Enter to select");
+#ifndef Q_OS_MACOS  // a Mac has Cmd+Q in its application menu; elsewhere the hint says how to quit without a title bar
+    navigationText += QStringLiteral(" • %1 to quit").arg(QKeySequence(Qt::CTRL | Qt::Key_Q).toString(QKeySequence::NativeText));
+#endif
+    auto *navigationHint = new typing::ui::typewriter::TypewriterLabel(navigationText, homePage_);
     navigationHint->setWordWrap(true);  // large text wraps the hint instead of widening the page
     navigationHint->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     auto *footerRow = new QHBoxLayout();
@@ -435,6 +444,19 @@ MainWindow::MainWindow(
     auto *escapeShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), this);
     escapeShortcut->setContext(Qt::WindowShortcut);
     connect(escapeShortcut, &QShortcut::activated, this, &MainWindow::navigateBack);
+
+    // Window controls. The title bar's minimise, maximise and close buttons come from the desktop: Windows, macOS, GNOME
+    // and KDE draw them, but a tiling compositor (Hyprland, sway, i3) draws no title bars at all. So quitting and full
+    // screen also have keys. A Mac already has Cmd+Q in its application menu, which would clash with a second shortcut.
+#ifndef Q_OS_MACOS
+    auto *quitShortcut = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_Q), this);
+    quitShortcut->setContext(Qt::WindowShortcut);
+    connect(quitShortcut, &QShortcut::activated, this, &QWidget::close);
+#endif
+    auto *fullScreenShortcut = new QShortcut(QKeySequence(Qt::Key_F11), this);
+    fullScreenShortcut->setContext(Qt::WindowShortcut);
+    connect(fullScreenShortcut, &QShortcut::activated, this,
+            [this]() { isFullScreen() ? showNormal() : showFullScreen(); });
 }
 
 void MainWindow::openSettings(QWidget *from) {
@@ -484,10 +506,10 @@ void MainWindow::closeEvent(QCloseEvent *event) {
 }
 
 void MainWindow::applyControlStyles(const QPalette &palette) {
-    // One button look, one selection-menu look and one scroll bar look on every page. The menu arrow is an image in the
-    // palette's own colours, so it is made again whenever the palette changes.
-    stack_->setStyleSheet(typing::ui::theme::focusButtonStyleSheet() + typing::ui::theme::comboBoxStyleSheet(palette) +
-                          typing::ui::theme::scrollBarStyleSheet());
+    // One look for every control on every page: buttons, selection menus, pop-up menus, text boxes, lists, check boxes
+    // and scroll bars. Its arrows and ticks are images in the palette's own colours, so it is made again whenever the
+    // palette changes.
+    stack_->setStyleSheet(typing::ui::theme::controlStyleSheet(palette));
 }
 
 void MainWindow::applyPreferences() {

@@ -2,6 +2,7 @@
 
 #include "application/KeyboardLayout.h"
 #include "ui/KeyboardWidget.h"
+#include "ui/Theme.h"
 #include "ui/TypewriterText.h"
 
 #include <QAction>
@@ -11,6 +12,7 @@
 #include <QMenu>
 #include <QSizePolicy>
 #include <QVBoxLayout>
+#include <QWidgetAction>
 
 namespace typing::ui {
 
@@ -28,7 +30,16 @@ KeyboardPanel::KeyboardPanel(QWidget *parent) : QWidget(parent) {
     // The menu: one checkable entry per layout on offer, then the way into the full settings.
     menu_ = new QMenu(this);
     menu_->setObjectName(QStringLiteral("keyboardQuickMenu"));
-    menu_->addSection(QStringLiteral("Keyboard layout"));
+    // The menu has rounded corners, so its window must not paint a square backdrop behind them.
+    menu_->setWindowFlag(Qt::FramelessWindowHint);
+    menu_->setWindowFlag(Qt::NoDropShadowWindowHint);
+    menu_->setAttribute(Qt::WA_TranslucentBackground);
+    // A heading as a label of its own: a style sheet leaves a menu's built-in section title unpainted.
+    auto *heading = new QLabel(QStringLiteral("Keyboard layout"), menu_);
+    heading->setStyleSheet(QStringLiteral("font-weight: bold; padding: 6px 16px 6px 32px; background: transparent;"));
+    auto *headingAction = new QWidgetAction(menu_);
+    headingAction->setDefaultWidget(heading);
+    menu_->addAction(headingAction);
     layouts_ = new QActionGroup(this);
     for (const application::KeyboardLayout *layout : application::KeyboardLayout::offered()) {
         const QString id = QString::fromStdString(layout->id());
@@ -58,9 +69,11 @@ KeyboardPanel::KeyboardPanel(QWidget *parent) : QWidget(parent) {
     layout->addLayout(header);
     layout->addWidget(keyboard_);
 
-    QSizePolicy policy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-    policy.setHeightForWidth(true);  // the keyboard's height follows its width, so the panel's does too
-    setSizePolicy(policy);
+    // One size on every page: the panel is always the same width and the keyboard the same height, never stretched to
+    // fill its column. Whoever places the panel centres it.
+    setFixedWidth(theme::metrics::keyboardWidth);
+    keyboard_->setFixedHeight(keyboard_->heightForWidth(theme::metrics::keyboardWidth));
+    setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 
     refreshLayout();
 }

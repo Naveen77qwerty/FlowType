@@ -89,6 +89,34 @@ void testLessonNamedPunctuationKeysMatchTheirTypedCharacter() {
     assert(drill->includedLearnedKeys == std::vector<std::string>{"semicolon"});
 }
 
+void testKeyIdsMatchCharactersNotWholeWords() {
+    auto content = std::make_shared<PracticeContentPool>(
+        std::vector<PracticePrompt>{{"words", "adaptive", PracticeDifficulty::Easy,
+                                     "A table in the center, ok."}},
+        14ULL);
+    AdaptivePracticeGenerator generator(content);
+    UserProfile profile;
+    recordKeyError(profile, "a", 4, 1);
+
+    // "tab" is inside "table" and "enter" inside "center", but neither key is typed; "shift" types nothing.
+    const auto drill = generator.recommend(profile, {"tab", "enter", "shift", "comma", "period"});
+    assert(drill.has_value());
+    assert((drill->includedLearnedKeys == std::vector<std::string>{"comma", "period"}));
+}
+
+void testWeakKeyNamesAreReadableInTheExplanation() {
+    auto content = std::make_shared<PracticeContentPool>(
+        std::vector<PracticePrompt>{{"lines", "adaptive", PracticeDifficulty::Easy, "one\ntwo"}}, 15ULL);
+    AdaptivePracticeGenerator generator(content);
+    UserProfile profile;
+    recordKeyError(profile, "\n", 4, 2);
+
+    const auto drill = generator.recommend(profile, {});
+    assert(drill.has_value() && drill->personalized);
+    assert(drill->explanation.find('\n') == std::string::npos);
+    assert(drill->explanation.find("enter") != std::string::npos);
+}
+
 void testRepeatedRecommendationsAvoidReuseUntilCandidatesAreExhausted() {
     auto content = std::make_shared<PracticeContentPool>(prompts(), 13ULL);
     AdaptivePracticeGenerator generator(content);
@@ -129,6 +157,8 @@ int main() {
     testUsesTopWeakKeysAndPreviouslyLearnedKeys();
     testOneWeakKeySelectsShortMatchingContent();
     testLessonNamedPunctuationKeysMatchTheirTypedCharacter();
+    testKeyIdsMatchCharactersNotWholeWords();
+    testWeakKeyNamesAreReadableInTheExplanation();
     testRepeatedRecommendationsAvoidReuseUntilCandidatesAreExhausted();
     testUnavailableMatchingContentReturnsNoDrill();
     testNoContentAlsoReturnsNoFallback();
