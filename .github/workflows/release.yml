@@ -1,0 +1,133 @@
+name: Release
+
+# Builds the three downloads and attaches them to a DRAFT GitHub release. It runs only when a version tag is pushed
+# (for example `git tag v0.1.0 && git push origin v0.1.0`), and the release stays a draft until you press Publish on
+# the Releases page. Each download carries its own copy of Qt, so users install nothing else.
+#   Linux   FlowType-<version>-x86_64.AppImage   (one file: make it executable and run it)
+#   Windows FlowType-<version>-Windows-AMD64.zip (unzip and run bin\FlowType.exe)
+#   macOS   FlowType-<version>-Darwin-*.dmg      (open and drag FlowType.app to Applications)
+# The builds are not code-signed, so Windows SmartScreen and macOS Gatekeeper warn on first run; see the README.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check-version:
+    name: Tag matches the project version
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          version="$(sed -n 's/^ *VERSION \([0-9][0-9.]*\)$/\1/p' CMakeLists.txt | head -n1)"
+          echo "CMakeLists.txt says $version, tag is $GITHUB_REF_NAME"
+          test "v$version" = "$GITHUB_REF_NAME"
+
+  package:
+    name: Package (${{ matrix.name }})
+    needs: check-version
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Linux is built on the older Ubuntu so the AppImage also runs on older distributions.
+          - { name: Linux,   os: ubuntu-22.04 }
+          - { name: Windows, os: windows-2022 }
+          - { name: macOS,   os: macos-15 }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt 6
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.8.*
+          cache: true
+
+      - name: Install Linux build libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev libxkbcommon-dev libegl1 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-xinerama0 libxcb-xkb1 libxkbcommon-x11-0
+
+      - name: Configure (Release)
+        shell: bash
+        run: |
+          extra=()
+          if [ "$RUNNER_OS" = "macOS" ]; then extra+=(-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"); fi
+          if [ "$RUNNER_OS" = "Linux" ]; then extra+=(-DCMAKE_INSTALL_PREFIX=/usr); fi
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release "${extra[@]}"
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+
+      # Windows and macOS: Qt's deploy step (run by install) copies the Qt libraries in, and cpack zips or images the result.
+      - name: Package (Windows, macOS)
+        if: runner.os != 'Linux'
+        run: cpack --config build/CPackConfig.cmake -C Release -B packages
+
+      # Linux: linuxdeploy collects the program, Qt and its plugins into one AppImage.
+      - name: Package (Linux AppImage)
+        if: runner.os == 'Linux'
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"   # the runner has no FUSE
+          NO_STRIP: "1"
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          DESTDIR="$PWD/AppDir" cmake --install build
+          curl -fsSL -o linuxdeploy https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          curl -fsSL -o linuxdeploy-plugin-qt https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
+          chmod +x linuxdeploy linuxdeploy-plugin-qt
+          export QMAKE="$QT_ROOT_DIR/bin/qmake"
+          export LD_LIBRARY_PATH="$QT_ROOT_DIR/lib:$LD_LIBRARY_PATH"
+          ./linuxdeploy --appdir AppDir --plugin qt --output appimage \
+            --custom-apprun packaging/linux/AppRun \
+            --desktop-file AppDir/usr/share/applications/flowtype.desktop \
+            --icon-file AppDir/usr/share/icons/hicolor/512x512/apps/flowtype.png
+          mkdir -p packages
+          mv FlowType-*.AppImage "packages/FlowType-${version}-x86_64.AppImage"
+
+      - name: Smoke check the Linux AppImage starts
+        if: runner.os == 'Linux'
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          set +e
+          timeout 8 packages/FlowType-*.AppImage
+          code=$?
+          echo "exit code $code (124 means it was still running when stopped, which is what we want)"
+          test "$code" = 124
+
+      # Only the finished installers. `packages/*` would also sweep up cpack's staging directory
+      # (packages/_CPack_Packages/...), which holds the whole unpacked app and every Qt framework: tens of thousands
+      # of files that upload-artifact runs out of memory zipping.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FlowType-${{ matrix.name }}
+          path: |
+            packages/*.AppImage
+            packages/*.zip
+            packages/*.dmg
+          if-no-files-found: error
+
+  release:
+    name: Draft the GitHub release
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+          merge-multiple: true
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l packages
+          gh release create "$GITHUB_REF_NAME" packages/* \
+            --repo "$GITHUB_REPOSITORY" --draft --generate-notes --title "FlowType $GITHUB_REF_NAME"

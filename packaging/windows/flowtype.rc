@@ -1,0 +1,2 @@
+// The program's icon in Explorer, the taskbar and the title bar. Windows takes the first icon in the file.
+IDI_ICON1 ICON "../icons/flowtype.ico"

@@ -30,6 +30,7 @@
 #include <QToolButton>
 
 #include <algorithm>
+#include <QElapsedTimer>
 #include <QImage>
 #include <cassert>
 #include <cstdio>
@@ -192,12 +193,23 @@ void testAppearanceSettingsReachTheWholeApp() {
     assert(typing::ui::fingerColor(typing::application::Finger::Index) == QColor("#ff8800"));  // the chosen accent
     assert(typing::ui::fingerColor(typing::application::Finger::Middle) == QColor("#59A14F"));  // the scheme's colour
     assert(theme::fromPalette(window.palette()).target.saturation() > 0);
-    QTest::qWait(1500);  // the page types itself out when it opens; look once it is complete
-    // The page scrolls: bring the finger swatches into view, as a learner looking for them would.
-    settings->findChild<QScrollArea *>(QStringLiteral("pageScrollArea"))
-        ->ensureWidgetVisible(settings->findChild<QPushButton *>(QStringLiteral("fingerAccentButton0")));
-    QApplication::processEvents();
-    assert(colouredPixels(window.grab().toImage()) > 0);  // the finger swatches and accents are coloured now
+    // The page types itself out when it opens, and a machine running several checks at once takes its time over it, so
+    // wait for the colour itself rather than for a set time. The page scrolls, so the finger swatches are brought into
+    // view first, as a learner looking for them would.
+    auto *pageScroll = settings->findChild<QScrollArea *>(QStringLiteral("pageScrollArea"));
+    auto *firstSwatch = settings->findChild<QPushButton *>(QStringLiteral("fingerAccentButton0"));
+    QElapsedTimer painting;
+    painting.start();
+    int coloured = 0;
+    while (coloured == 0 && painting.elapsed() < 30000) {
+        pageScroll->ensureWidgetVisible(firstSwatch);
+        QApplication::processEvents();
+        coloured = colouredPixels(window.grab().toImage());
+        if (coloured == 0) {
+            QTest::qWait(50);
+        }
+    }
+    assert(coloured > 0);  // the finger swatches and accents are coloured now
 
     // And back: everything is grey again, accents included only when the learner kept them.
     schemeCombo->setCurrentIndex(schemeCombo->findData(QStringLiteral("monochrome")));

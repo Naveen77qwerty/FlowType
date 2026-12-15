@@ -81,6 +81,11 @@ private slots:
     void repeatCurrentLesson();
 
 private:
+    /// Shows the lesson the runner has just started: its first screen, or the upcoming-feature notice for a lesson
+    /// built around personalized practice.
+    void openStartedLesson();
+    /// Whether the view is large enough to show the keyboard at its one size.
+    [[nodiscard]] bool keyboardFits() const;
     void setKeyboardWanted(bool wanted);
     void setTimerShown(bool shown);
     void setFeedback(const QString &text);

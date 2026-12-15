@@ -94,8 +94,6 @@ SettingsView::SettingsView(
         QStringLiteral("Each user keeps their own progress and settings. Press Enter to switch to the selected user."));
     userList->setMinimumHeight(140);
     userList->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    userList->setStyleSheet(QStringLiteral(
-        "QListWidget { background: palette(base); border: 1px solid palette(mid); border-radius: 12px; padding: 6px; }"));
     auto *switchUserButton = new typewriter::TypewriterButton(QStringLiteral("Switch to selected user"), usersBox);
     switchUserButton->setObjectName(QStringLiteral("switchUserButton"));
     auto *newUserEdit = new QLineEdit(usersBox);
@@ -193,17 +191,6 @@ SettingsView::SettingsView(
     auto *soundCheck = new QCheckBox(QStringLiteral("Play a sound for an incorrect key"), this);
     soundCheck->setObjectName(QStringLiteral("soundFeedbackCheck"));
     soundCheck->setAccessibleDescription(QStringLiteral("Sound is disabled by default."));
-
-    // Draw the box from palette colours so it stays visible. Checked is a filled box, so the state does not rely on colour.
-    const QString checkStyle = QStringLiteral(
-        "QCheckBox { spacing: 0.5em; }"
-        "QCheckBox::indicator { width: 1em; height: 1em; border: 2px solid palette(window-text);"
-        " border-radius: 3px; background: palette(base); }"
-        "QCheckBox::indicator:checked { background: palette(highlight); }"
-        "QCheckBox:focus { outline: 2px solid palette(highlight); }");
-    for (QCheckBox *check : {visualCheck, soundCheck}) {
-        check->setStyleSheet(checkStyle);
-    }
 
     auto *scaleLabel = new typewriter::TypewriterLabel(QStringLiteral("Text size:"), this);
     auto *fontLabel = new typewriter::TypewriterLabel(QStringLiteral("Font:"), this);

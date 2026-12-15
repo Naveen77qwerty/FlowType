@@ -41,7 +41,7 @@ using application::kBoardUnits;
 constexpr double kPad = KeyboardWidget::kBoardPadding;
 }  // namespace
 
-QSize KeyboardWidget::sizeHint() const { return {760, heightForWidth(760)}; }
+QSize KeyboardWidget::sizeHint() const { return {theme::metrics::keyboardWidth, heightForWidth(theme::metrics::keyboardWidth)}; }
 QSize KeyboardWidget::minimumSizeHint() const { return {450, heightForWidth(450)}; }
 bool KeyboardWidget::hasHeightForWidth() const { return true; }
 int KeyboardWidget::heightForWidth(int width) const {

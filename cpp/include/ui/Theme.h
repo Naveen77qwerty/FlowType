@@ -35,6 +35,12 @@ inline constexpr int smallRadius = 10;
 inline constexpr int headerSpacing = 12;
 /// Below this view height the on-screen keyboard is hidden; the "Next:" guidance line still names the key.
 inline constexpr int keyboardMinViewHeight = 640;
+/// The on-screen keyboard is one size on every page: this wide, and as tall as its shape makes it. It is not stretched
+/// to fill its column. Below this view width there is no room for it beside the side panels, so it is hidden.
+inline constexpr int keyboardWidth = 760;
+inline constexpr int keyboardMinViewWidth = 1180;
+/// Corner radius of every control (buttons, menus, text boxes, lists, check boxes), so they read as one family.
+inline constexpr int controlRadius = 10;
 /// Practice stacks filters, metrics and a summary above the passage, so it needs more room before showing the keyboard.
 inline constexpr int practiceKeyboardMinViewHeight = 780;
 }  // namespace metrics
@@ -109,35 +115,42 @@ inline QString cardStyleSheet(const QString& selector, int padding = 14, int rad
         .arg(emphasised ? QStringLiteral("palette(highlight)") : QStringLiteral("palette(mid)"));
 }
 
-/// The one push-button look, applied to the whole page stack. Keyboard focus is unmistakable (filled), a button
-/// with the dynamic property primary=true is the page's main action (highlight border, bold), and a disabled button
-/// has a dashed border so it reads as disabled without relying on colour alone.
+/// The one push-button look, applied to the whole page stack. Every state has its own face: hover lifts the button,
+/// pressed and keyboard focus fill it (focus is unmistakable), a button with the dynamic property primary=true is the
+/// page's main action (filled, bold), and a disabled button has a dashed border so it reads as disabled without
+/// relying on colour alone.
 inline QString focusButtonStyleSheet() {
     return QStringLiteral(
         "QPushButton { background: palette(button); color: palette(button-text); border: 2px solid palette(mid); "
-        "border-radius: 8px; padding: 6px 14px; min-height: 28px; }"
-        "QPushButton[primary=\"true\"] { border-color: palette(highlight); font-weight: bold; }"
-        "QPushButton:hover { border-color: palette(highlight); }"
+        "border-radius: 10px; padding: 6px 14px; min-height: 28px; }"
+        "QPushButton[primary=\"true\"] { background: palette(highlight); color: palette(highlighted-text); "
+        "border-color: palette(highlight); font-weight: bold; }"
+        "QPushButton:hover { background: palette(midlight); border-color: palette(highlight); }"
+        "QPushButton[primary=\"true\"]:hover { background: palette(highlight); border-color: palette(button-text); }"
+        "QPushButton:pressed { background: palette(highlight); color: palette(highlighted-text); "
+        "border-color: palette(highlight); }"
         "QPushButton:focus { border: 2px solid palette(highlight); background: palette(highlight); "
         "color: palette(highlighted-text); outline: none; }"
-        "QPushButton:disabled { border-style: dashed; border-color: palette(mid); color: palette(mid); }");
+        "QPushButton[primary=\"true\"]:focus { border-color: palette(button-text); }"
+        "QPushButton:disabled { background: palette(button); color: palette(mid); border-style: dashed; "
+        "border-color: palette(mid); }");
 }
 
 /// Selection menus (combo boxes) in the same look as the push buttons: the same height, border, radius and padding, a
 /// highlighted border while open or hovered, and a drop-down list in the card look. Applied with the button look.
-/// A small drop-down chevron in `color`, saved once as an image file the style sheet can point at (a style sheet can
-/// only draw an arrow from an image). Returns its path, forward slashes, or an empty string if it could not be written.
-inline QString comboArrowImage(const QColor& color) {
+/// A small line drawing in `color`, saved once as an image file a style sheet can point at (a style sheet can only draw
+/// an arrow or a tick from an image). Returns its path, forward slashes, or an empty string if it could not be written.
+inline QString drawnImage(const QString& name, const QColor& color, const QPolygonF& line, double penWidth) {
     const QString directory = QDir::tempPath() + QStringLiteral("/flowtype-menu-arrows");
     QDir().mkpath(directory);
-    const QString path = QStringLiteral("%1/arrow-%2.png").arg(directory, color.name().mid(1));
+    const QString path = QStringLiteral("%1/%2-%3.png").arg(directory, name, color.name().mid(1));
     if (!QFile::exists(path)) {
         QImage image(24, 24, QImage::Format_ARGB32);
         image.fill(Qt::transparent);
         QPainter painter(&image);
         painter.setRenderHint(QPainter::Antialiasing);
-        painter.setPen(QPen(color, 2.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-        painter.drawPolyline(QPolygonF({QPointF(6.5, 9.0), QPointF(12.0, 15.0), QPointF(17.5, 9.0)}));
+        painter.setPen(QPen(color, penWidth, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        painter.drawPolyline(line);
         painter.end();
         if (!image.save(path)) {
             return {};
@@ -146,24 +159,79 @@ inline QString comboArrowImage(const QColor& color) {
     return path;
 }
 
+/// The drop-down chevron of a selection menu.
+inline QString comboArrowImage(const QColor& color) {
+    return drawnImage(QStringLiteral("arrow"), color, QPolygonF({QPointF(6.5, 9.0), QPointF(12.0, 15.0), QPointF(17.5, 9.0)}),
+                      2.6);
+}
+
+/// The tick of a checked check box or menu entry.
+inline QString tickImage(const QColor& color) {
+    return drawnImage(QStringLiteral("tick"), color,
+                      QPolygonF({QPointF(5.0, 12.5), QPointF(10.0, 17.5), QPointF(19.0, 7.0)}), 3.0);
+}
+
 inline QString comboBoxStyleSheet(const QPalette& palette) {
     const QString rest = comboArrowImage(palette.color(QPalette::ButtonText));
     const QString focused = comboArrowImage(palette.color(QPalette::HighlightedText));
     return QStringLiteral(
         "QComboBox { background: palette(button); color: palette(button-text); border: 2px solid palette(mid); "
-        "border-radius: 8px; padding: 6px 14px; min-height: 28px; }"
-        "QComboBox:hover, QComboBox:on { border-color: palette(highlight); }"
+        "border-radius: 10px; padding: 6px 14px; min-height: 28px; }"
+        "QComboBox:hover { background: palette(midlight); border-color: palette(highlight); }"
+        "QComboBox:on { border-color: palette(highlight); }"
         "QComboBox:focus { border: 2px solid palette(highlight); background: palette(highlight); "
         "color: palette(highlighted-text); }"
         "QComboBox QAbstractItemView { background: palette(base); color: palette(text); "
-        "border: 2px solid palette(mid); border-radius: 8px; padding: 4px; outline: none; "
+        "border: 2px solid palette(mid); border-radius: 10px; padding: 4px; outline: none; "
         "selection-background-color: palette(highlight); selection-color: palette(highlighted-text); }"
-        "QComboBox QAbstractItemView::item { min-height: 28px; padding: 2px 8px; }"
+        "QComboBox QAbstractItemView::item { min-height: 28px; padding: 2px 8px; border-radius: 6px; }"
         "QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: center right; width: 30px; "
         "border: none; background: transparent; }"
         "QComboBox::down-arrow { image: url(%1); width: 18px; height: 18px; }"
         "QComboBox::down-arrow:focus { image: url(%2); }")
         .arg(rest, focused);
+}
+
+/// Pop-up menus (the keyboard's quick settings) in the same card look as a selection menu's list: rounded, a border,
+/// entries that fill with the highlight under the pointer or keyboard, a tick on the chosen entry, thin separators.
+inline QString menuStyleSheet(const QPalette& palette) {
+    const QString tick = tickImage(palette.color(QPalette::Text));
+    const QString tickSelected = tickImage(palette.color(QPalette::HighlightedText));
+    return QStringLiteral(
+        "QMenu { background: palette(base); color: palette(text); border: 2px solid palette(mid); "
+        "border-radius: 10px; padding: 6px; }"
+        "QMenu::item { padding: 6px 16px 6px 32px; border-radius: 6px; min-height: 20px; }"
+        "QMenu::item:selected { background: palette(highlight); color: palette(highlighted-text); }"
+        "QMenu::item:disabled { color: palette(mid); }"
+        "QMenu::separator { height: 1px; background: palette(mid); margin: 6px 8px; }"
+        "QMenu::indicator { width: 16px; height: 16px; left: 8px; }"
+        "QMenu::indicator:exclusive:checked, QMenu::indicator:non-exclusive:checked { image: url(%1); }"
+        "QMenu::indicator:exclusive:checked:selected, QMenu::indicator:non-exclusive:checked:selected "
+        "{ image: url(%2); }")
+        .arg(tick, tickSelected);
+}
+
+/// Text boxes, lists and check boxes: the same border, radius and highlight-on-focus as the buttons and menus.
+inline QString inputStyleSheet(const QPalette& palette) {
+    const QString tick = tickImage(palette.color(QPalette::HighlightedText));
+    return QStringLiteral(
+        "QLineEdit { background: palette(base); color: palette(text); border: 2px solid palette(mid); "
+        "border-radius: 10px; padding: 6px 12px; min-height: 28px; "
+        "selection-background-color: palette(highlight); selection-color: palette(highlighted-text); }"
+        "QLineEdit:hover { border-color: palette(highlight); }"
+        "QLineEdit:focus { border-color: palette(highlight); }"
+        "QLineEdit:disabled { border-style: dashed; color: palette(mid); }"
+        "QListWidget { background: palette(base); border: 2px solid palette(mid); border-radius: 12px; padding: 6px; }"
+        "QListWidget:focus { border-color: palette(highlight); }"
+        "QCheckBox { spacing: 10px; }"
+        "QCheckBox::indicator { width: 1em; height: 1em; border: 2px solid palette(window-text); "
+        "border-radius: 5px; background: palette(base); }"
+        "QCheckBox::indicator:hover { border-color: palette(highlight); }"
+        "QCheckBox::indicator:checked { background: palette(highlight); border-color: palette(highlight); "
+        "image: url(%1); }"
+        "QCheckBox:focus { outline: 2px solid palette(highlight); }"
+        "QCheckBox::indicator:disabled { border-style: dashed; border-color: palette(mid); }")
+        .arg(tick);
 }
 
 /// Slim scroll bars: a thin rounded handle on a clear track, no arrow buttons. The handle lightens on hover and takes
@@ -178,6 +246,12 @@ inline QString scrollBarStyleSheet() {
         "QScrollBar::handle:pressed { background: palette(highlight); }"
         "QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; border: none; background: none; }"
         "QScrollBar::add-page, QScrollBar::sub-page { background: none; }");
+}
+
+/// Every control's look in one style sheet, applied once to the whole page stack so that no page can drift from it.
+inline QString controlStyleSheet(const QPalette& palette) {
+    return focusButtonStyleSheet() + comboBoxStyleSheet(palette) + menuStyleSheet(palette) + inputStyleSheet(palette) +
+           scrollBarStyleSheet();
 }
 
 /// Marks `button` as its page's main action (see focusButtonStyleSheet()).

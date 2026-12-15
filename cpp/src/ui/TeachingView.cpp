@@ -82,16 +82,31 @@ QString screenKindLabel(domain::LessonScreenKind kind) {
         case domain::LessonScreenKind::TimedTest:
             return QStringLiteral("Timed test");
         case domain::LessonScreenKind::PersonalizedPractice:
-            return QStringLiteral("Personalized practice");
+            return QStringLiteral("Upcoming feature");
     }
     return QStringLiteral("Lesson");
 }
 
-/// Screens that are answered by typing a passage in the live typing widget.
+/// Screens that are answered by typing a passage in the live typing widget. Personalized practice is not built yet,
+/// so its screen is a notice and does not type anything.
 bool usesTypingWidget(domain::LessonScreenKind kind) {
     return kind == domain::LessonScreenKind::Typing ||
-           kind == domain::LessonScreenKind::TimedTest ||
-           kind == domain::LessonScreenKind::PersonalizedPractice;
+           kind == domain::LessonScreenKind::TimedTest;
+}
+
+/// A lesson that is only an introduction to personalized practice and the practice itself. A lesson that also teaches
+/// keys or types passages is played from its start as usual.
+bool isPersonalizedPracticeLesson(const domain::Lesson &lesson) {
+    const auto isIntroduction = [](const domain::LessonScreen &screen) {
+        return screen.kind == domain::LessonScreenKind::Instruction && screen.targetKey.empty();
+    };
+    const auto isPractice = [](const domain::LessonScreen &screen) {
+        return screen.kind == domain::LessonScreenKind::PersonalizedPractice;
+    };
+    return std::any_of(lesson.screens.begin(), lesson.screens.end(), isPractice) &&
+           std::all_of(lesson.screens.begin(), lesson.screens.end(), [&](const domain::LessonScreen &screen) {
+               return isIntroduction(screen) || isPractice(screen);
+           });
 }
 
 int countWords(const QString &text) {
@@ -219,8 +234,6 @@ void TeachingView::buildCoursePage() {
     lessonList_->setUniformItemSizes(false);
     lessonList_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     lessonList_->setTextElideMode(Qt::ElideRight);
-    lessonList_->setStyleSheet(QStringLiteral(
-        "QListWidget { background: palette(base); border: 1px solid palette(mid); border-radius: 12px; padding: 6px; }"));
     courseDetailsLabel_ = new QLabel(coursePage_);
     courseDetailsLabel_->setWordWrap(true);
     courseDetailsLabel_->setStyleSheet(theme::cardStyleSheet(QStringLiteral("QLabel")));
@@ -363,7 +376,7 @@ void TeachingView::buildLessonPage() {
     leftSide->addStretch(1);
     auto *center = new QVBoxLayout();
     center->addWidget(screenContentStack_, 1);
-    center->addWidget(keyboardPanel_);
+    center->addWidget(keyboardPanel_, 0, Qt::AlignHCenter);
     auto *rightSide = new QVBoxLayout();
     rightSide->addWidget(timerLabel_);
     rightSide->addWidget(timerBar_);
@@ -623,6 +636,18 @@ void TeachingView::startSelectedLesson() {
         !runner_.startLesson(lessonId)) {
         return;
     }
+    openStartedLesson();
+}
+
+void TeachingView::openStartedLesson() {
+    // A lesson that is only personalized practice opens straight on the "upcoming feature" notice: its introduction
+    // describes a session that does not exist yet.
+    const domain::Lesson *lesson = runner_.currentLesson();
+    if (lesson && isPersonalizedPracticeLesson(*lesson)) {
+        while (runner_.currentScreen()->kind != domain::LessonScreenKind::PersonalizedPractice &&
+               runner_.completeCurrentScreen() == application::ScreenTransition::Advanced) {
+        }
+    }
     pages_->setCurrentWidget(lessonPage_);
     renderCurrentScreen();
 }
@@ -653,9 +678,13 @@ void TeachingView::requestReturnToCourseList() {
     const domain::Lesson *lesson = runner_.currentLesson();
     if (lesson && !runner_.isFinished()) {
         const auto &attempt = typingWidget_->attempt();
-        const bool hasProgress = runner_.currentScreenIndex() > 0 || runner_.completedTypingScreens() > 0 ||
-                                 targetKeyFound_ ||
-                                 (attempt && attempt->state() != domain::AttemptState::NotStarted);
+        // The upcoming-feature notice holds nothing to lose, even though the lesson opened on its second screen.
+        const bool onNotice = runner_.currentScreen() &&
+                              runner_.currentScreen()->kind == domain::LessonScreenKind::PersonalizedPractice;
+        const bool hasProgress = !onNotice &&
+                                 (runner_.currentScreenIndex() > 0 || runner_.completedTypingScreens() > 0 ||
+                                  targetKeyFound_ ||
+                                  (attempt && attempt->state() != domain::AttemptState::NotStarted));
         if (hasProgress && QMessageBox::question(
                                this, QStringLiteral("Leave this lesson?"),
                                QStringLiteral("Your progress in this lesson hasn't been saved. Leave and discard it?"),
@@ -738,8 +767,7 @@ void TeachingView::onTypingScreenCompleted() {
     const double threshold = lesson->completion.minimumAccuracyPercent;
     const domain::LessonScreen *screen = runner_.currentScreen();
     const bool gated = screen && screen->isAccuracyGated();
-    const bool timed = screen && (screen->kind == domain::LessonScreenKind::TimedTest ||
-                                  screen->kind == domain::LessonScreenKind::PersonalizedPractice);
+    const bool timed = screen && screen->kind == domain::LessonScreenKind::TimedTest;
     const bool passed = !gated || application::LessonRunner::meetsAccuracy(*lesson, metrics.accuracy);
     const int stars = passed ? application::starsFor(metrics.accuracy, gated ? threshold : 0.0) : 0;
     const int errors = static_cast<int>(metrics.incorrectCharacters);
@@ -787,8 +815,7 @@ void TeachingView::repeatCurrentLesson() {
         return;
     }
     nextLessonId_.clear();
-    pages_->setCurrentWidget(lessonPage_);
-    renderCurrentScreen();
+    openStartedLesson();
 }
 
 void TeachingView::renderCurrentScreen() {
@@ -888,9 +915,21 @@ void TeachingView::renderCurrentScreen() {
             updateFreeResponseState();
             freeResponseEdit_->setFocus(Qt::OtherFocusReason);
             break;
+        case domain::LessonScreenKind::PersonalizedPractice:
+            // Not built yet. Continue stays available so a lesson that only holds this screen does not block the course.
+            screenInstructionLabel_->setVisible(false);
+            setKeyboardWanted(false);
+            keyboardGuidanceLabel_->setVisible(false);
+            keyboardWidget_->setTarget(0);
+            instructionCard_->showInfo(
+                QStringLiteral("Upcoming feature: keep waiting.\n\nPersonalized practice, built from the keys you miss, "
+                               "is not ready yet. Press Continue to finish this lesson and move on."),
+                false);
+            screenContentStack_->setCurrentWidget(instructionCard_);
+            continueButton_->setFocus(Qt::OtherFocusReason);
+            break;
         case domain::LessonScreenKind::Typing:
         case domain::LessonScreenKind::TimedTest:
-        case domain::LessonScreenKind::PersonalizedPractice:
             if (screen->timeLimitSeconds > 0) {
                 timerLabel_->setText(QStringLiteral("Time left: %1")
                                          .arg(formatSeconds(screen->timeLimitSeconds)));
@@ -1056,15 +1095,19 @@ void TeachingView::setTimerShown(bool shown) {
     timerBar_->setVisible(shown);
 }
 
+bool TeachingView::keyboardFits() const {
+    return height() >= theme::metrics::keyboardMinViewHeight && width() >= theme::metrics::keyboardMinViewWidth;
+}
+
 void TeachingView::setKeyboardWanted(bool wanted) {
     keyboardWanted_ = wanted;
     // The view owns keyboard visibility: show it only when there is room for readable keys.
-    keyboardPanel_->setVisible(wanted && height() >= theme::metrics::keyboardMinViewHeight);
+    keyboardPanel_->setVisible(wanted && keyboardFits());
 }
 
 void TeachingView::resizeEvent(QResizeEvent *event) {
     QWidget::resizeEvent(event);
-    keyboardPanel_->setVisible(keyboardWanted_ && height() >= theme::metrics::keyboardMinViewHeight);
+    keyboardPanel_->setVisible(keyboardWanted_ && keyboardFits());
 }
 
 bool TeachingView::eventFilter(QObject *watched, QEvent *event) {

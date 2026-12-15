@@ -1,85 +1,167 @@
+<div align="center">
+
+<img src="packaging/icons/flowtype.png" alt="" width="88">
+
 # FlowType_
 
-FlowType_ is a windowed typing tutor built with C++20, Qt 6 Widgets, and CMake. It provides live typing practice, a guided keyboard course, local progress, and offline drills based on keys that need more practice.
+**A desktop typing tutor that takes you from the first key to full sentences.**
 
-## Current status
+C++20 · Qt 6 Widgets · runs offline · Linux, Windows and macOS
 
-The built-in course has 28 lessons in two parts. **Course 1** teaches every letter, the comma, period, semicolon and Enter, with reviews, personalized practice and a one-minute assessment. **Course 2** covers capital letters, apostrophe and slash, question mark, quotes, colon and Tab, the number row, and shifted symbols, then free-writing practice, a final review and a second assessment. All lesson text is original; Typing.com is a reference for sequencing only. Practice, Teaching, adaptive offline drills, keyboard navigation, scalable text, and configurable typing feedback are available. Progress is saved locally on the device.
+[![Build and test](https://github.com/Naveen77qwerty/FlowType/actions/workflows/build.yml/badge.svg)](https://github.com/Naveen77qwerty/FlowType/actions/workflows/build.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-AI integration is on hold while the project owner reviews the findings in [`docs/ai-spike-results.md`](docs/ai-spike-results.md). The app does not use a model or send data to an AI service. Platform packaging and release preparation are also on hold. Windows, macOS, Wayland, and Hyprland packages have not yet been verified.
+![The FlowType_ home screen](docs/images/home.png)
 
-## Build and run on Linux
+</div>
 
-Install a C++20 compiler, CMake 3.21 or newer, Qt 6 Widgets development files, and Qt 6 Test. From the repository root, configure and build:
+## What it does
+
+- **A guided course of 28 lessons.** Course 1 teaches every letter plus comma, period, semicolon and Enter. Course 2 adds capitals, apostrophe and slash, question mark, quotes, colon, Tab, the number row and shifted symbols, then free writing. Each course ends in a one-minute assessment.
+- **Free practice** on varied passages, with character-by-character feedback as you type and live speed, accuracy and error counts.
+- **Drills built from your own mistakes.** The app watches which keys you miss and makes short drills for them. This is plain arithmetic on your own results: no model, no network, nothing leaves the machine.
+- **An on-screen keyboard and hands** that show the next key and the finger to use, for 36 keyboard layouts.
+- **Built to be usable.** Full keyboard navigation, scalable text, your own font files, a monochrome scheme by default, per-finger accent colours, and nothing signalled by colour alone.
+- **Yours and offline.** Progress is saved on your machine. The app makes no network connections at all.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/practice.png" alt="Practice, with the on-screen keyboard"></td>
+<td width="50%"><img src="docs/images/lesson.png" alt="A lesson, with hand and finger guidance"></td>
+</tr>
+<tr>
+<td align="center"><em>Practice</em></td>
+<td align="center"><em>A lesson</em></td>
+</tr>
+</table>
+
+## Install
+
+Pick your system on the [Releases](https://github.com/Naveen77qwerty/FlowType/releases) page. Each download carries its own copy of Qt, so there is nothing else to install:
+
+| System | Download | How to run it |
+|---|---|---|
+| Linux | `FlowType-<version>-x86_64.AppImage` | `chmod +x` it, then `--install` it ([below](#linux-installing-it)) |
+| Windows | `FlowType-<version>-Windows-AMD64.zip` | Unzip, run `bin\FlowType.exe` |
+| macOS | `FlowType-<version>-Darwin-<arch>.dmg` | Open it, drag **FlowType** to Applications |
+
+The builds are not code-signed, so the first run needs a nudge: on Windows choose **More info → Run anyway**, and on macOS right-click the app and choose **Open**.
+
+You can also build it from source.
+
+### Linux: installing it
+
+An AppImage is one self-contained file, not an installer: `chmod +x` makes it runnable, but nothing appears in your
+application menu until you ask for it. FlowType carries its own installer, so that is one more command:
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
-cmake --build build --parallel
+chmod +x FlowType-1.0.0-x86_64.AppImage
+./FlowType-1.0.0-x86_64.AppImage --install
 ```
 
-If CMake cannot find Qt 6, set `CMAKE_PREFIX_PATH` to your Qt installation's CMake package directory. For example:
+That copies FlowType to `~/.local/bin/flowtype`, where a program belonging to one user goes, and adds it to your menu
+with its icon, both taken out of the AppImage itself. **The file you downloaded can be deleted afterwards.** Since
+`~/.local/bin` is on the PATH on most distributions, `flowtype` then also runs from a terminal.
+
+To remove it:
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug \
-  -DCMAKE_PREFIX_PATH=/path/to/Qt/6.x/gcc_64
-cmake --build build --parallel
+flowtype --uninstall
 ```
 
-Launch the app:
+That deletes the program, the menu entry and the icon. Your progress lives in `~/.local/share/FlowType/`, and neither
+command touches it; delete that folder too if you want it gone.
+
+## Build from source
+
+You need a C++20 compiler, CMake 3.21 or newer, and Qt 6 (Widgets and Svg, plus Test for the checks).
 
 ```sh
+cmake --preset dev            # Debug build in build/
+cmake --build --preset dev    # three compile jobs at a time
 ./build/cpp/FlowType
 ```
 
-To try a native Wayland launch, use this command when the Qt Wayland platform plugin is installed and available in your Qt environment:
+If CMake cannot find Qt, point it at your installation:
 
 ```sh
-QT_QPA_PLATFORM=wayland ./build/cpp/FlowType
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH=/path/to/Qt/6.x/gcc_64
 ```
 
-For an X11 or XWayland launch, use `QT_QPA_PLATFORM=xcb` instead.
+> [!NOTE]
+> **The build is capped on purpose.** Compiling Qt code takes roughly a gigabyte per job, so an unlimited parallel build (`cmake --build . --parallel`, or plain `ninja` on a many-core machine) can use all the RAM and freeze the desktop. The presets run three jobs, and with the Ninja generator the project limits compile and link jobs itself whatever `-j` says. On a bigger machine, raise it: `-DFLOWTYPE_BUILD_JOBS=8`.
 
-From the home screen, **Alt+P**, **Alt+T**, and **Alt+S** open Practice, Teaching, and Accessibility & Settings. Press **Escape** to go back. Settings include text size, font (including your own font files), color scheme (monochrome by default), keyboard accents per finger, character feedback, and optional error sounds. Sound is off by default.
+On Linux you can pick the windowing backend with `QT_QPA_PLATFORM=wayland` or `QT_QPA_PLATFORM=xcb`.
 
-## Run the checks
+## Using it
 
-The project defines 14 automated CTest checks. Run them with:
+From the home screen, **P**, **L** and **S** highlight Practice, Lessons and Settings, and **Enter** opens the highlighted one.
+
+| Key | Does |
+|---|---|
+| **Enter** | Press whatever is highlighted |
+| **Escape** | Go back |
+| **F11** | Full screen on and off |
+| **Ctrl+Q** (**Cmd+Q** on macOS) | Quit |
+
+Settings cover text size, font (including font files you add), colour scheme, per-finger accent colours, character feedback, and an optional sound on a wrong key. Sound is off by default.
+
+### Window controls
+
+Minimise, maximise and close belong to the title bar, and the desktop draws the title bar: Windows, macOS, GNOME and KDE all do. A tiling compositor such as Hyprland, sway or i3 draws none at all, so on Linux the app adds its own **×** button in the top-right corner of every page. A desktop that draws a title bar shows both.
+
+## Development
+
+One script builds and runs everything the way CI does:
 
 ```sh
-ctest --test-dir build --output-on-failure
+scripts/check.sh            # build, then all 31 checks
+scripts/check.sh --quick    # skip the two-minute walk through every lesson
+scripts/check.sh --bare     # run with no fonts, as the CI machines have none
 ```
 
-On Linux systems where the configured Qt desktop theme prevents offscreen UI tests from starting, use:
+`--bare` is worth knowing: the CI machines have no fonts, so a check that compares pictures of text can pass on your machine and fail there. Running it that way finds those in seconds instead of a ten-minute round trip through CI.
+
+The checks use `assert()`, so they only mean anything in a Debug build; a Release build compiles them away. If an offscreen check will not start because of your Qt desktop theme, add `env -u QT_QPA_PLATFORMTHEME`.
+
+### How the code is laid out
+
+| Path | Holds |
+|---|---|
+| [`cpp/include/`](cpp/include/), [`cpp/src/`](cpp/src/) | Headers and sources, split into `domain`, `application`, `infrastructure` and `ui` |
+| [`resources/`](resources/) | Lesson content and practice passages, as JSON |
+| [`tests/`](tests/) | The checks, grouped the same way as the code |
+| [`packaging/`](packaging/) | Icons, the Linux desktop entry, the Windows resource file |
+| [`docs/`](docs/) | [Architecture](docs/architecture.md), [the course](docs/teaching-curriculum.md), [the AI findings](docs/ai-spike-results.md) |
+
+### Making a release
 
 ```sh
-env -u QT_QPA_PLATFORMTHEME QT_QPA_PLATFORM=offscreen \
-  ctest --test-dir build --output-on-failure
+# 1. Set the version in CMakeLists.txt, commit and push.
+# 2. Wait for the "Build and test" workflow to pass on all three systems.
+git tag v1.0.0
+git push origin v1.0.0
 ```
 
-## Build on Windows and macOS
+That builds the three downloads and attaches them to a **draft** release, which stays a draft until you publish it.
 
-Install CMake 3.21 or newer, a C++20 compiler, Qt 6 Widgets, and Qt 6 Test. Configure and build from a terminal at the repository root:
+The app icon is a placeholder until you have a real one. Make all four from one square 1024 px PNG and keep the names:
 
-```sh
-cmake -S . -B build -DCMAKE_PREFIX_PATH=/path/to/Qt/6.x/compiler-kit
-cmake --build build --config Debug --parallel
-```
+| File | Used for |
+|---|---|
+| `packaging/icons/flowtype.png` (512 px) | Linux desktop entry and AppImage |
+| `packaging/icons/flowtype.ico` | The Windows `.exe`, taskbar and title bar |
+| `packaging/icons/flowtype.icns` | The macOS app bundle |
+| `resources/icons/flowtype.png` (256 px) | The window icon while the app runs |
 
-Run the generated `FlowType` executable under `build/cpp/`, or open the `.app` bundle generated on macOS. These targets have not yet been smoke-checked or packaged; see the [implementation plan](implementation_plan.md).
+## Where the project stands
 
-## Project files
+Linux is built and checked on every change. The Windows and macOS builds run in CI but are not green yet, so treat those two as unverified until the badge above says otherwise.
 
-- [`cpp/include/`](cpp/include/) — headers grouped by domain, application, infrastructure, and UI.
-- [`cpp/src/`](cpp/src/) — matching implementations and the application entry point.
-- [`resources/`](resources/) — practice passages and lesson content loaded by the app.
-- [`tests/`](tests/) — CMake and Qt checks.
-- [`implementation_plan.md`](implementation_plan.md) — completed work and held tasks.
-- [`docs/architecture.md`](docs/architecture.md) — architecture and platform direction.
-- [`docs/teaching-curriculum.md`](docs/teaching-curriculum.md) — Teaching mode structure.
-- [`docs/ai-spike-results.md`](docs/ai-spike-results.md) — AI feasibility findings and current decision.
+AI is on hold while the owner reviews the findings in [`docs/ai-spike-results.md`](docs/ai-spike-results.md). Nothing in the app uses a model or sends data anywhere, and the adaptive drills are ordinary arithmetic over your own results.
 
-The Teaching course uses original instructions and interface design. Typing.com is a reference for lesson sequencing only.
+The lesson text and the interface are original. Typing.com was a reference for the order lessons come in, nothing else.
 
 ## License
 
-This repository is licensed under the MIT License. Review third-party runtime, content, or model licenses before distribution.
+[MIT](LICENSE). Check the licences of Qt and of anything else you bundle before you distribute a build.

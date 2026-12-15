@@ -1,0 +1,82 @@
+#!/bin/sh
+# The AppImage's entry point. With no arguments it starts FlowType, exactly as a plain AppImage does.
+#
+#   --install     installs FlowType: copies this file to ~/.local/bin/flowtype, the standard place for a program
+#                 belonging to one user, then adds a menu entry and an icon pointing at that copy. The downloaded
+#                 file is yours to delete afterwards, and `flowtype` runs from a terminal.
+#   --uninstall   removes all three again.
+#
+# A menu entry is only a text file naming the program to run, so the program itself has to live somewhere stable.
+# Copying it in is what lets the download be thrown away: an entry left pointing into ~/Downloads dies the moment
+# that folder is cleared. Progress is kept elsewhere and neither command touches it.
+set -eu
+
+HERE="$(dirname "$(readlink -f "$0")")"
+
+data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
+bin_dir="$HOME/.local/bin"
+installed_app="$bin_dir/flowtype"
+desktop_file="$data_home/applications/flowtype.desktop"
+icon_file="$data_home/icons/hicolor/512x512/apps/flowtype.png"
+
+# Menus and icon themes are read from caches on some desktops and straight from disk on others. Refresh them where the
+# tools exist, and carry on where they do not: the entry works either way.
+refresh_caches() {
+    if command -v update-desktop-database >/dev/null 2>&1; then
+        update-desktop-database "$data_home/applications" >/dev/null 2>&1 || true
+    fi
+    if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+        gtk-update-icon-cache -f -t "$data_home/icons/hicolor" >/dev/null 2>&1 || true
+    fi
+}
+
+case "${1-}" in
+--install)
+    # Set by the AppImage runtime to this file's own path. Without it there is no file to install.
+    if [ -z "${APPIMAGE-}" ]; then
+        echo "FlowType: --install works only when you run the AppImage file itself." >&2
+        exit 1
+    fi
+    mkdir -p "$bin_dir" "$data_home/applications" "$data_home/icons/hicolor/512x512/apps"
+
+    source_app="$(readlink -f "$APPIMAGE")"
+    if [ "$source_app" != "$installed_app" ]; then
+        # Written beside the target and moved into place, so an older copy is replaced in one step even while it runs.
+        cp -f "$source_app" "$installed_app.new"
+        chmod +x "$installed_app.new"
+        mv -f "$installed_app.new" "$installed_app"
+    fi
+
+    cp -f "$HERE/usr/share/icons/hicolor/512x512/apps/flowtype.png" "$icon_file"
+    cat > "$desktop_file" <<EOF
+[Desktop Entry]
+Type=Application
+Name=FlowType
+Comment=Typing tutor with live feedback and guided lessons
+Exec=$installed_app
+Icon=flowtype
+Categories=Education;Qt;
+Terminal=false
+StartupWMClass=flowtype
+EOF
+    chmod 644 "$desktop_file"
+    refresh_caches
+    echo "FlowType is installed, and is in your application menu."
+    echo "It now lives at $installed_app, so the file you downloaded can be deleted."
+    # Most distributions put this directory on PATH; say so when this one has not, rather than leave `flowtype`
+    # mysteriously not found. The menu entry uses the full path and works either way.
+    case ":${PATH-}:" in
+    *":$bin_dir:"*) echo "Run it from a terminal with: flowtype" ;;
+    *) echo "Add $bin_dir to your PATH to run it from a terminal as: flowtype" ;;
+    esac
+    ;;
+--uninstall)
+    rm -f "$installed_app" "$desktop_file" "$icon_file"
+    refresh_caches
+    echo "FlowType is uninstalled: the program, the menu entry and the icon are gone."
+    echo "Your progress in $data_home/FlowType is untouched; delete that folder to remove it too."
+    ;;
+*)
+    exec "$HERE/usr/bin/FlowType" "$@"
+    ;;
+esac

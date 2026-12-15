@@ -6,6 +6,7 @@
 #include <QTemporaryDir>
 
 #include <cassert>
+#include <chrono>
 #include <cmath>
 #include <memory>
 #include <string>
@@ -285,9 +286,31 @@ void testSaveFailurePreservesSession() {
     assert(std::abs(service.profile().bestWpm() - 64.0) < 1e-6);
 }
 
+void testHugeSavedTimesAreHeldToWhatTheClockCanHold() {
+    QTemporaryDir tempDir;
+    assert(tempDir.isValid());
+    const QString path = tempDir.filePath(QStringLiteral("progress-huge-time.json"));
+    QFile file(path);
+    assert(file.open(QIODevice::WriteOnly));
+    // A hand-edited file: converting this many milliseconds to the clock's ticks would overflow.
+    file.write(R"({"schemaVersion":3,"displayName":"Sam","preferences":{},
+        "history":[{"id":"r","mode":"practice","contextId":"p","completedAtMs":9223372036854775807}],
+        "lessonProgress":[{"lessonId":"l","attempts":1,"completed":true,"lastAttemptAtMs":9223372036854775807}]})");
+    file.close();
+
+    JsonProgressRepository repo(path.toStdString());
+    const auto loaded = repo.load();
+    assert(loaded.profile.history().size() == 1);
+    assert(loaded.profile.history().front().completedAt > std::chrono::system_clock::now());
+    const auto *progress = loaded.profile.lessonProgressFor("l");
+    assert(progress != nullptr);
+    assert(progress->lastAttemptAt > std::chrono::system_clock::now());
+}
+
 }  // namespace
 
 int main() {
+    testHugeSavedTimesAreHeldToWhatTheClockCanHold();
     testRoundTripAndClear();
     testMalformedAndSchemaVersions();
     testSchemaVersionOneMigratesWithEmptyCourseProgress();

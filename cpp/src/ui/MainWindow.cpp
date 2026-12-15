@@ -7,6 +7,7 @@
 #include "infrastructure/JsonLessonContentRepository.h"
 #include "infrastructure/JsonPracticeContentRepository.h"
 #include "infrastructure/JsonUserDirectory.h"
+#include "infrastructure/ResourceLocator.h"
 #include "ui/FingerColors.h"
 #include "ui/FontLibrary.h"
 #include "ui/LiveTypingWidget.h"
@@ -24,6 +25,7 @@
 #include <QCoreApplication>
 #include <QFileInfo>
 #include <QFont>
+#include <QIcon>
 #include <QFontDatabase>
 #include <QGroupBox>
 #include <QFrame>
@@ -46,13 +48,22 @@
 
 namespace {
 
-std::shared_ptr<typing::application::ContentRepository> createPracticeRepository(QString &errorOut) {
-    const QString bundledPath =
-        QCoreApplication::applicationDirPath() + QStringLiteral("/resources/practice/prompts.json");
-    const QString devPath =
-        QStringLiteral(TYPING_RESOURCES_DIR) + QStringLiteral("/practice/prompts.json");
+/// Where a content file is: beside the program, in a bundle or in an install tree (see ResourceLocator.h). The test
+/// programs run from the build tree without a copy of the content, so they also name the source folder; the shipped
+/// program does not, so it never carries a path from the machine that built it.
+QString locateResource(const QString &relativePath) {
+    const QString found = typing::infrastructure::findResource(QCoreApplication::applicationDirPath(), relativePath);
+#ifdef TYPING_RESOURCES_DIR
+    const QString source = QStringLiteral(TYPING_RESOURCES_DIR) + QLatin1Char('/') + relativePath;
+    if (!QFileInfo::exists(found) && QFileInfo::exists(source)) {
+        return source;
+    }
+#endif
+    return found;
+}
 
-    const QString chosenPath = QFileInfo::exists(bundledPath) ? bundledPath : devPath;
+std::shared_ptr<typing::application::ContentRepository> createPracticeRepository(QString &errorOut) {
+    const QString chosenPath = locateResource(QStringLiteral("practice/prompts.json"));
     try {
         return std::make_shared<typing::infrastructure::JsonPracticeContentRepository>(
             chosenPath.toStdString());
@@ -64,12 +75,7 @@ std::shared_ptr<typing::application::ContentRepository> createPracticeRepository
 }
 
 std::shared_ptr<const typing::application::LessonRepository> createLessonRepository(QString &errorOut) {
-    const QString bundledPath =
-        QCoreApplication::applicationDirPath() + QStringLiteral("/resources/lessons/foundation.json");
-    const QString devPath =
-        QStringLiteral(TYPING_RESOURCES_DIR) + QStringLiteral("/lessons/foundation.json");
-
-    const QString chosenPath = QFileInfo::exists(bundledPath) ? bundledPath : devPath;
+    const QString chosenPath = locateResource(QStringLiteral("lessons/foundation.json"));
     try {
         return std::make_shared<typing::infrastructure::JsonLessonContentRepository>(
             chosenPath.toStdString());
@@ -120,6 +126,7 @@ MainWindow::MainWindow(
       defaultFontFamily_(QApplication::font().family()),
       standardPalette_(QApplication::palette()) {
     setWindowTitle(QStringLiteral("FlowType_"));
+    setWindowIcon(QIcon(locateResource(QStringLiteral("icons/flowtype.png"))));
     resize(1280, 800);
     setMinimumSize(560, 440);  // pages scroll below their natural size
 
@@ -339,7 +346,11 @@ MainWindow::MainWindow(
             });
 
     // Footer: settings on the left, how to move around on the right, under a rule.
-    auto *navigationHint = new typing::ui::typewriter::TypewriterLabel(QStringLiteral("Arrow keys to move • Enter to select"), homePage_);
+    QString navigationText = QStringLiteral("Arrow keys to move • Enter to select");
+#ifndef Q_OS_MACOS  // a Mac has Cmd+Q in its application menu; elsewhere the hint says how to quit without a title bar
+    navigationText += QStringLiteral(" • %1 to quit").arg(QKeySequence(Qt::CTRL | Qt::Key_Q).toString(QKeySequence::NativeText));
+#endif
+    auto *navigationHint = new typing::ui::typewriter::TypewriterLabel(navigationText, homePage_);
     navigationHint->setWordWrap(true);  // large text wraps the hint instead of widening the page
     navigationHint->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     auto *footerRow = new QHBoxLayout();
@@ -400,7 +411,36 @@ MainWindow::MainWindow(
     rootLayout->addWidget(makeRule());
     rootLayout->addLayout(footerRow);
 
+#if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
+    // Windows and macOS draw a title bar with a close button. On Linux a tiling compositor (Hyprland, sway, i3) draws
+    // none, so a small close button sits in a strip above the pages. A desktop that does draw a title bar shows both.
+    auto *central = new QWidget(this);
+    auto *centralLayout = new QVBoxLayout(central);
+    centralLayout->setContentsMargins(0, 0, 0, 0);
+    centralLayout->setSpacing(0);
+    auto *closeStrip = new QHBoxLayout();
+    closeStrip->setContentsMargins(12, 8, 12, 0);
+    // The same push button as every other page's, so its size, focus ring and colours match them.
+    auto *closeButton = new QPushButton(QStringLiteral("\u00D7"), central);
+    closeButton->setObjectName(QStringLiteral("windowCloseButton"));
+    closeButton->setToolTip(QStringLiteral("Close FlowType (Ctrl+Q)"));
+    closeButton->setAccessibleName(QStringLiteral("Close FlowType"));
+    closeButton->setAccessibleDescription(QStringLiteral("Closes the window. Same as Ctrl+Q."));
+    closeButton->setCursor(Qt::PointingHandCursor);
+    closeButton->setFixedWidth(52);
+    QFont closeFont = closeButton->font();
+    closeFont.setPointSize(closeFont.pointSize() + 4);
+    closeButton->setFont(closeFont);
+    closeButton->setStyleSheet(typing::ui::theme::focusButtonStyleSheet());
+    connect(closeButton, &QPushButton::clicked, this, &QWidget::close);
+    closeStrip->addStretch(1);
+    closeStrip->addWidget(closeButton);
+    centralLayout->addLayout(closeStrip);
+    centralLayout->addWidget(stack_, 1);
+    setCentralWidget(central);
+#else
     setCentralWidget(stack_);
+#endif
     applyControlStyles(standardPalette_);
 
     QWidget::setTabOrder(practiceButton, teachingButton);
@@ -414,6 +454,10 @@ MainWindow::MainWindow(
     if (splashView_) {
         stack_->setCurrentWidget(splashView_);
         connect(splashView_, &typing::ui::SplashView::finished, this, &MainWindow::showHome);
+        // The close button appears once the app has loaded, not over the loading screen.
+        if (auto *closeButton = findChild<QPushButton *>(QStringLiteral("windowCloseButton"))) {
+            closeButton->setVisible(false);
+        }
         splashView_->start(splashMilliseconds);
     }
     qApp->installEventFilter(new EnterClicksFocusedButton(this));
@@ -435,6 +479,19 @@ MainWindow::MainWindow(
     auto *escapeShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), this);
     escapeShortcut->setContext(Qt::WindowShortcut);
     connect(escapeShortcut, &QShortcut::activated, this, &MainWindow::navigateBack);
+
+    // Window controls. The title bar's minimise, maximise and close buttons come from the desktop: Windows, macOS, GNOME
+    // and KDE draw them, but a tiling compositor (Hyprland, sway, i3) draws no title bars at all. So quitting and full
+    // screen also have keys. A Mac already has Cmd+Q in its application menu, which would clash with a second shortcut.
+#ifndef Q_OS_MACOS
+    auto *quitShortcut = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_Q), this);
+    quitShortcut->setContext(Qt::WindowShortcut);
+    connect(quitShortcut, &QShortcut::activated, this, &QWidget::close);
+#endif
+    auto *fullScreenShortcut = new QShortcut(QKeySequence(Qt::Key_F11), this);
+    fullScreenShortcut->setContext(Qt::WindowShortcut);
+    connect(fullScreenShortcut, &QShortcut::activated, this,
+            [this]() { isFullScreen() ? showNormal() : showFullScreen(); });
 }
 
 void MainWindow::openSettings(QWidget *from) {
@@ -473,6 +530,9 @@ void MainWindow::closeSettings() {
 }
 
 void MainWindow::showHome() {
+    if (auto *closeButton = findChild<QPushButton *>(QStringLiteral("windowCloseButton"))) {
+        closeButton->setVisible(true);
+    }
     stack_->setCurrentWidget(homePage_);
     if (auto *button = findChild<QPushButton *>(QStringLiteral("homePracticeButton"))) {
         button->setFocus(Qt::OtherFocusReason);
@@ -484,10 +544,10 @@ void MainWindow::closeEvent(QCloseEvent *event) {
 }
 
 void MainWindow::applyControlStyles(const QPalette &palette) {
-    // One button look, one selection-menu look and one scroll bar look on every page. The menu arrow is an image in the
-    // palette's own colours, so it is made again whenever the palette changes.
-    stack_->setStyleSheet(typing::ui::theme::focusButtonStyleSheet() + typing::ui::theme::comboBoxStyleSheet(palette) +
-                          typing::ui::theme::scrollBarStyleSheet());
+    // One look for every control on every page: buttons, selection menus, pop-up menus, text boxes, lists, check boxes
+    // and scroll bars. Its arrows and ticks are images in the palette's own colours, so it is made again whenever the
+    // palette changes.
+    stack_->setStyleSheet(typing::ui::theme::controlStyleSheet(palette));
 }
 
 void MainWindow::applyPreferences() {

@@ -15,6 +15,7 @@
 #include <QStandardPaths>
 #include <QString>
 
+#include <algorithm>
 #include <chrono>
 #include <utility>
 
@@ -37,6 +38,15 @@ domain::SessionMode modeFromString(const QString& str) {
         return domain::SessionMode::Teaching;
     }
     return domain::SessionMode::Practice;
+}
+
+/// A saved time as a time point. The value comes from a file the user can edit, and converting a huge number of
+/// milliseconds to the clock's finer ticks would overflow, so it is held to what the clock can represent.
+std::chrono::system_clock::time_point timeFromEpochMs(qint64 epochMs) {
+    using Clock = std::chrono::system_clock;
+    const qint64 latestMs =
+        std::chrono::duration_cast<std::chrono::milliseconds>(Clock::time_point::max().time_since_epoch()).count();
+    return Clock::time_point(std::chrono::milliseconds(std::min(epochMs, latestMs)));
 }
 
 domain::TestResult parseResultObject(const QJsonObject& obj) {
@@ -93,8 +103,7 @@ domain::TestResult parseResultObject(const QJsonObject& obj) {
 
     const qint64 epochMs = obj.value(QStringLiteral("completedAtMs")).toInteger(-1);
     if (epochMs >= 0) {
-        result.completedAt =
-            std::chrono::system_clock::time_point(std::chrono::milliseconds(epochMs));
+        result.completedAt = timeFromEpochMs(epochMs);
     }
     result.normalize();
     return result;
@@ -111,8 +120,7 @@ domain::LessonProgress parseLessonProgressObject(const QJsonObject& obj) {
 
     const qint64 epochMs = obj.value(QStringLiteral("lastAttemptAtMs")).toInteger(-1);
     if (epochMs >= 0) {
-        progress.lastAttemptAt =
-            std::chrono::system_clock::time_point(std::chrono::milliseconds(epochMs));
+        progress.lastAttemptAt = timeFromEpochMs(epochMs);
     }
     progress.normalize();
     return progress;
