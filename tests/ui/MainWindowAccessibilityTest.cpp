@@ -218,6 +218,25 @@ void testAppearanceSettingsReachTheWholeApp() {
     assert(allGray(window.palette()) && allGray(QApplication::palette()));
     assert(typing::ui::fingerColor(typing::application::Finger::Middle).saturation() == 0);
     assert(typing::ui::fingerColor(typing::application::Finger::Index) == QColor("#ff8800"));  // still chosen
+
+    // The appearance button flips the whole app between dark and light, in either scheme, once saved.
+    auto *appearance = settings->findChild<QPushButton *>(QStringLiteral("appearanceButton"));
+    assert(appearance != nullptr);
+    const auto isDark = [&window]() { return window.palette().color(QPalette::Window).lightness() < 128; };
+    const bool startedDark = isDark();
+    appearance->click();
+    assert(isDark() == startedDark);  // nothing changes until Save, like every other setting
+    save->click();
+    assert(isDark() == !startedDark && QApplication::palette().color(QPalette::Window).lightness() < 128 != startedDark);
+    assert(allGray(window.palette()));
+    appearance->click();
+    save->click();
+    assert(isDark() == startedDark);
+    schemeCombo->setCurrentIndex(schemeCombo->findData(QStringLiteral("color")));
+    appearance->click();
+    save->click();
+    assert(isDark() == !startedDark);
+    assert(theme::fromPalette(window.palette()).dark == !startedDark);
 }
 
 /// The font chosen in settings reaches every label, a window started with it uses it, and "System default" undoes it.
@@ -524,6 +543,8 @@ int main(int argc, char *argv[]) {
     assert(settings->findChild<QComboBox *>(QStringLiteral("keyboardLayoutCombo"))->hasFocus());
     QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
     assert(settings->findChild<QComboBox *>(QStringLiteral("colorSchemeCombo"))->hasFocus());
+    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+    assert(settings->findChild<QPushButton *>(QStringLiteral("appearanceButton"))->hasFocus());
     for (int i = 0; i < 5; ++i) {
         QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
         assert(settings->findChild<QPushButton *>(QStringLiteral("fingerAccentButton%1").arg(i))->hasFocus());

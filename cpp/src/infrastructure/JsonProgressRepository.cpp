@@ -255,6 +255,10 @@ application::ProgressLoadResult JsonProgressRepository::load() {
     prefs.colorScheme = prefsObj.value(QStringLiteral("colorScheme")).toString() == QLatin1String("color")
                             ? "color"
                             : "monochrome";
+    const QString appearance = prefsObj.value(QStringLiteral("appearance")).toString();
+    prefs.appearance = (appearance == QLatin1String("light") || appearance == QLatin1String("dark"))
+                           ? appearance.toStdString()
+                           : "system";
     const QJsonArray accentsArr = prefsObj.value(QStringLiteral("fingerAccents")).toArray();
     static const QRegularExpression hexColor(QStringLiteral("^#[0-9A-Fa-f]{6}$"));
     for (qsizetype i = 0; i < static_cast<qsizetype>(prefs.fingerAccents.size()); ++i) {
@@ -326,6 +330,7 @@ application::ProgressSaveResult JsonProgressRepository::save(const domain::UserP
     }
     prefsObj.insert(QStringLiteral("customFontFiles"), fontFilesArr);
     prefsObj.insert(QStringLiteral("colorScheme"), QString::fromStdString(profile.preferences().colorScheme));
+    prefsObj.insert(QStringLiteral("appearance"), QString::fromStdString(profile.preferences().appearance));
     QJsonArray accentsArr;
     for (const std::string& accent : profile.preferences().fingerAccents) {
         accentsArr.append(QString::fromStdString(accent));

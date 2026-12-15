@@ -160,6 +160,14 @@ SettingsView::SettingsView(
         QStringLiteral("Pick the layout your system keyboard is set to. FlowType cannot change your system setting."), this);
     layoutNote->setWordWrap(true);
 
+    auto *appearanceButton = new typewriter::TypewriterButton(this);
+    appearanceButton->setObjectName(QStringLiteral("appearanceButton"));
+    connect(appearanceButton, &QPushButton::clicked, this, [this]() {
+        appearance_ = appearanceIsDark() ? QStringLiteral("light") : QStringLiteral("dark");
+        refreshAppearanceButton();
+        saveStatusLabel_->clear();
+    });
+
     // One button per finger shows the accent that finger's keys have and opens a colour chooser.
     auto *accentBox = new QGroupBox(QStringLiteral("Keyboard finger accents"), this);
     accentBox->setStyleSheet(theme::groupBoxStyleSheet());
@@ -196,11 +204,13 @@ SettingsView::SettingsView(
     auto *fontLabel = new typewriter::TypewriterLabel(QStringLiteral("Font:"), this);
     auto *schemeLabel = new typewriter::TypewriterLabel(QStringLiteral("Color scheme:"), this);
     auto *layoutLabel = new typewriter::TypewriterLabel(QStringLiteral("Keyboard layout:"), this);
+    auto *appearanceLabel = new typewriter::TypewriterLabel(QStringLiteral("Appearance:"), this);
     form->addRow(scaleLabel, scaleCombo);
     form->addRow(fontLabel, fontRow);
     form->addRow(layoutLabel, layoutCombo);
     form->addRow(layoutNote);
     form->addRow(schemeLabel, schemeCombo);
+    form->addRow(appearanceLabel, appearanceButton);
     layout->addLayout(form);
     layout->addWidget(accentBox);
     auto *feedbackForm = new QFormLayout();
@@ -231,7 +241,8 @@ SettingsView::SettingsView(
     QWidget::setTabOrder(fontCombo, addFontButton);
     QWidget::setTabOrder(addFontButton, layoutCombo);
     QWidget::setTabOrder(layoutCombo, schemeCombo);
-    QWidget *previous = schemeCombo;
+    QWidget::setTabOrder(schemeCombo, appearanceButton);
+    QWidget *previous = appearanceButton;
     for (int i = 0; i < 5; ++i) {
         auto *accentButton = accentBox->findChild<QPushButton *>(QStringLiteral("fingerAccentButton%1").arg(i));
         QWidget::setTabOrder(previous, accentButton);
@@ -244,7 +255,7 @@ SettingsView::SettingsView(
 
     // Every time the page appears: the header, then the description, then the labels and buttons, then Save.
     std::vector<typewriter::Typewritable *> accentTyping{switchUserButton, addUserButton, addFontButton, resetAccentsButton,
-                                                         scaleLabel, fontLabel, layoutLabel, layoutNote, schemeLabel};
+                                                         scaleLabel, fontLabel, layoutLabel, layoutNote, schemeLabel, appearanceLabel, appearanceButton};
     for (auto *accentButton : accentBox->findChildren<QPushButton *>()) {
         if (auto *typed = dynamic_cast<typewriter::Typewritable *>(accentButton)) {
             accentTyping.push_back(typed);
@@ -389,6 +400,22 @@ void SettingsView::addUser() {
     emit activeUserChanged();
 }
 
+bool SettingsView::appearanceIsDark() const {
+    if (appearance_ == QLatin1String("system")) {
+        return theme::systemPalette().color(QPalette::Window).lightness() < 128;
+    }
+    return appearance_ == QLatin1String("dark");
+}
+
+void SettingsView::refreshAppearanceButton() {
+    auto *button = findChild<QPushButton *>(QStringLiteral("appearanceButton"));
+    const bool dark = appearanceIsDark();
+    button->setText(dark ? QStringLiteral("Dark mode: switch to light") : QStringLiteral("Light mode: switch to dark"));
+    button->setAccessibleName(QStringLiteral("Appearance, currently %1 mode. Activate to switch to %2 mode")
+                                  .arg(dark ? QStringLiteral("dark") : QStringLiteral("light"),
+                                       dark ? QStringLiteral("light") : QStringLiteral("dark")));
+}
+
 void SettingsView::setFingerAccent(application::Finger finger, const QColor &color) {
     fingerAccents_[static_cast<std::size_t>(finger)] = color.isValid() ? color.name() : QString();
     refreshAccentButtons();
@@ -454,6 +481,7 @@ domain::ProfilePreferences SettingsView::preferencesFromForm() const {
         findChild<QComboBox *>(QStringLiteral("keyboardLayoutCombo"))->currentData().toString().toStdString();
     preferences.colorScheme =
         findChild<QComboBox *>(QStringLiteral("colorSchemeCombo"))->currentData().toString().toStdString();
+    preferences.appearance = appearance_.toStdString();
     preferences.fingerAccents.assign(fingerAccents_.size(), std::string());
     for (std::size_t i = 0; i < fingerAccents_.size(); ++i) {
         preferences.fingerAccents[i] = fingerAccents_[i].toStdString();
@@ -472,7 +500,7 @@ bool SettingsView::hasUnsavedChanges() const {
     const domain::ProfilePreferences form = preferencesFromForm();
     return form.textScalePercent != saved.textScalePercent || form.fontFamily != saved.fontFamily ||
            form.customFontFiles != saved.customFontFiles || form.keyboardLayout != saved.keyboardLayout ||
-           form.colorScheme != saved.colorScheme ||
+           form.colorScheme != saved.colorScheme || form.appearance != saved.appearance ||
            form.fingerAccents != saved.fingerAccents ||
            form.showCharacterFeedback != saved.showCharacterFeedback || form.soundEnabled != saved.soundEnabled;
 }
@@ -495,6 +523,8 @@ void SettingsView::showSavedPreferences() {
     auto *schemeCombo = findChild<QComboBox *>(QStringLiteral("colorSchemeCombo"));
     const int schemeIndex = schemeCombo->findData(QString::fromStdString(preferences.colorScheme));
     schemeCombo->setCurrentIndex(schemeIndex >= 0 ? schemeIndex : 0);
+    appearance_ = QString::fromStdString(preferences.appearance);
+    refreshAppearanceButton();
     for (std::size_t i = 0; i < fingerAccents_.size(); ++i) {
         fingerAccents_[i] = i < preferences.fingerAccents.size() ? QString::fromStdString(preferences.fingerAccents[i]) : QString();
     }

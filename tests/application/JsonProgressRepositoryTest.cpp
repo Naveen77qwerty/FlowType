@@ -41,6 +41,7 @@ void testRoundTripAndClear() {
     prefs.fontFamily = "Atkinson Hyperlegible";
     prefs.keyboardLayout = "es";
     prefs.colorScheme = "color";
+    prefs.appearance = "dark";
     prefs.fingerAccents = {"#112233", "", "#abcdef", "", "#000000"};
     prefs.customFontFiles = {"/home/learner/fonts/Atkinson.ttf", "/home/learner/fonts/Other.otf"};
     assert(service.updatePreferences(prefs).ok);
@@ -74,6 +75,7 @@ void testRoundTripAndClear() {
     assert(reloaded.profile.preferences().fontFamily == "Atkinson Hyperlegible");
     assert(reloaded.profile.preferences().keyboardLayout == "es");
     assert(reloaded.profile.preferences().colorScheme == "color");
+    assert(reloaded.profile.preferences().appearance == "dark");
     assert(reloaded.profile.preferences().fingerAccents ==
            (std::vector<std::string>{"#112233", "", "#abcdef", "", "#000000"}));
     assert(reloaded.profile.preferences().customFontFiles ==
@@ -206,12 +208,13 @@ void testUnknownSchemeAndBadAccentsFallBackToDefaults() {
     const QString path = tempDir.filePath(QStringLiteral("progress-bad-appearance.json"));
     QFile file(path);
     assert(file.open(QIODevice::WriteOnly));
-    file.write(R"({"schemaVersion":2,"displayName":"Sam","history":[],"preferences":{"colorScheme":"neon",
+    file.write(R"({"schemaVersion":2,"displayName":"Sam","history":[],"preferences":{"colorScheme":"neon","appearance":"sepia",
         "fingerAccents":["#ZZZZZZ","red","#A1B2C3",7,"#12345"]}})");
     file.close();
     const auto loaded = JsonProgressRepository(path.toStdString()).load();
     const auto &prefs = loaded.profile.preferences();
     assert(prefs.colorScheme == "monochrome");  // an unknown scheme is not trusted
+    assert(prefs.appearance == "system");       // nor an unknown appearance
     assert(prefs.fingerAccents ==
            (std::vector<std::string>{"", "", "#a1b2c3", "", ""}));  // only well-formed #RRGGBB values survive, lower-cased
 }

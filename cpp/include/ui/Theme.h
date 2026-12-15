@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QApplication>
 #include <QPushButton>
 #include <QColor>
 #include <QDir>
@@ -310,6 +311,51 @@ inline QPalette grayscale(const QPalette& palette) {
         }
     }
     return gray;
+}
+
+/// The desktop's own palette, captured the first time it is asked for (before any look is applied).
+inline const QPalette& systemPalette() {
+    static const QPalette palette = QApplication::palette();
+    return palette;
+}
+
+/// The palette for an explicit light or dark appearance. Highlight is the one place the schemes differ: grey in
+/// Monochrome, the teal accent in Color.
+inline QPalette appearancePalette(bool dark, ColorScheme scheme) {
+    const QColor window = dark ? QColor("#1C1C1C") : QColor("#F4F4F4");
+    const QColor base = dark ? QColor("#242424") : QColor("#FFFFFF");
+    const QColor text = dark ? QColor("#E8E8E8") : QColor("#1E1E1E");
+    const QColor button = dark ? QColor("#2E2E2E") : QColor("#EAEAEA");
+    const QColor disabled = dark ? QColor("#7A7A7A") : QColor("#9A9A9A");
+    const bool color = scheme == ColorScheme::Color;
+    const QColor highlight = color ? (dark ? QColor("#2FB5A3") : QColor("#0E8C7C")) : (dark ? QColor("#E8E8E8") : QColor("#1E1E1E"));
+    const QColor highlightedText = color ? (dark ? QColor(Qt::black) : QColor(Qt::white)) : (dark ? QColor("#111111") : QColor("#FFFFFF"));
+
+    QPalette palette;
+    palette.setColor(QPalette::Window, window);
+    palette.setColor(QPalette::WindowText, text);
+    palette.setColor(QPalette::Base, base);
+    palette.setColor(QPalette::AlternateBase, window);
+    palette.setColor(QPalette::Text, text);
+    palette.setColor(QPalette::Button, button);
+    palette.setColor(QPalette::ButtonText, text);
+    palette.setColor(QPalette::BrightText, dark ? QColor(Qt::white) : QColor(Qt::black));
+    palette.setColor(QPalette::ToolTipBase, base);
+    palette.setColor(QPalette::ToolTipText, text);
+    palette.setColor(QPalette::PlaceholderText, disabled);
+    palette.setColor(QPalette::Light, dark ? QColor("#4A4A4A") : QColor("#FFFFFF"));
+    palette.setColor(QPalette::Midlight, dark ? QColor("#3A3A3A") : QColor("#D8D8D8"));
+    palette.setColor(QPalette::Mid, dark ? QColor("#5A5A5A") : QColor("#B0B0B0"));
+    palette.setColor(QPalette::Dark, dark ? QColor("#101010") : QColor("#8A8A8A"));
+    palette.setColor(QPalette::Shadow, Qt::black);
+    palette.setColor(QPalette::Highlight, highlight);
+    palette.setColor(QPalette::HighlightedText, highlightedText);
+    palette.setColor(QPalette::Link, color ? highlight : text);
+    palette.setColor(QPalette::LinkVisited, color ? highlight : text);
+    for (auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText}) {
+        palette.setColor(QPalette::Disabled, role, disabled);
+    }
+    return palette;
 }
 
 inline Tokens fromPalette(const QPalette& palette) {

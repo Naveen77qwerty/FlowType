@@ -1,3 +1,5 @@
+git 
+
 # Personalization and Optional AI
 
 ## Product rule

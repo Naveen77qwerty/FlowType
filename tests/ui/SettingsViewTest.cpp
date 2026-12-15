@@ -3,6 +3,7 @@
 #include "infrastructure/JsonProgressRepository.h"
 #include "infrastructure/JsonUserDirectory.h"
 #include "ui/SettingsView.h"
+#include "ui/Theme.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -337,6 +338,28 @@ int main(int argc, char *argv[]) {
     schemeCombo->setCurrentIndex(schemeCombo->findData(QStringLiteral("monochrome")));
     save->click();
     assert(service->profile().preferences().colorScheme == "monochrome");
+
+    // Appearance: the button flips between dark and light, saving keeps it, leaving without saving drops it.
+    auto *appearance = view.findChild<QPushButton *>(QStringLiteral("appearanceButton"));
+    assert(appearance != nullptr);
+    assert(service->profile().preferences().appearance == "system");
+    const bool systemDark = typing::ui::theme::systemPalette().color(QPalette::Window).lightness() < 128;
+    assert(appearance->text().startsWith(systemDark ? QStringLiteral("Dark") : QStringLiteral("Light")));
+    appearance->click();
+    assert(appearance->text().startsWith(systemDark ? QStringLiteral("Light") : QStringLiteral("Dark")));
+    answerNextDialog(QMessageBox::Discard);
+    view.requestBack();
+    assert(service->profile().preferences().appearance == "system");  // discarded
+    assert(appearance->text().startsWith(systemDark ? QStringLiteral("Dark") : QStringLiteral("Light")));
+    appearance->click();
+    save->click();
+    const std::string flipped = systemDark ? "light" : "dark";
+    assert(service->profile().preferences().appearance == flipped);
+    assert(JsonProgressRepository(directory.filePath(QStringLiteral("profile.json")).toStdString())
+               .load().profile.preferences().appearance == flipped);
+    appearance->click();
+    save->click();
+    assert(service->profile().preferences().appearance == (systemDark ? "dark" : "light"));
 
     // A file that is not a font is refused and nothing changes.
     assert(!view.addFontFile(directory.filePath(QStringLiteral("missing.ttf"))));
