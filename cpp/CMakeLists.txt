@@ -64,14 +64,15 @@ target_link_libraries(typing_infrastructure
 )
 target_compile_features(typing_infrastructure PUBLIC cxx_std_20)
 
-qt_add_executable(flowtype
-    src/app/main.cpp
+# Every window and widget lives in one static library so the program and each UI test compile them once, not once per
+# test. MainWindow stays out of it: it is the one file that tests compile with a source-folder fallback for the lesson
+# content (see TYPING_RESOURCES_DIR), which must never be baked into the shipped program.
+add_library(typing_ui STATIC
     src/ui/LiveTypingWidget.cpp
     src/ui/KeyboardPanel.cpp
     src/ui/KeyboardWidget.cpp
     src/ui/LessonCards.cpp
     src/ui/LessonListDelegate.cpp
-    src/ui/MainWindow.cpp
     src/ui/PracticeView.cpp
     src/ui/SettingsView.cpp
     src/ui/SplashView.cpp
@@ -83,7 +84,6 @@ qt_add_executable(flowtype
     include/ui/LessonCards.h
     include/ui/FingerColors.h
     include/ui/LessonListDelegate.h
-    include/ui/MainWindow.h
     include/ui/PracticeView.h
     include/ui/SettingsView.h
     include/ui/SplashView.h
@@ -91,6 +91,26 @@ qt_add_executable(flowtype
     include/ui/TeachingView.h
     include/ui/TypingViews.h
 )
+target_include_directories(typing_ui PUBLIC "${TYPING_INCLUDE_DIR}")
+target_link_libraries(typing_ui
+    PUBLIC typing_application typing_infrastructure typing_domain Qt6::Widgets Qt6::Svg
+)
+
+qt_add_executable(flowtype
+    src/app/main.cpp
+    src/ui/MainWindow.cpp
+    include/ui/MainWindow.h
+)
+
+# The program icon (source images in packaging/icons): Windows embeds it through a resource file, macOS takes the .icns
+# into the bundle, and on Linux the desktop entry below points at the installed PNG.
+if(WIN32)
+    target_sources(flowtype PRIVATE "${CMAKE_SOURCE_DIR}/packaging/windows/flowtype.rc")
+elseif(APPLE)
+    set(FLOWTYPE_MAC_ICON "${CMAKE_SOURCE_DIR}/packaging/icons/flowtype.icns")
+    target_sources(flowtype PRIVATE "${FLOWTYPE_MAC_ICON}")
+    set_source_files_properties("${FLOWTYPE_MAC_ICON}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+endif()
 
 target_include_directories(flowtype PRIVATE "${TYPING_INCLUDE_DIR}")
 
@@ -108,7 +128,7 @@ add_custom_target(flowtype_resources ALL
 )
 add_dependencies(flowtype flowtype_resources)
 
-target_link_libraries(flowtype PRIVATE typing_domain typing_application typing_infrastructure Qt6::Widgets Qt6::Svg)
+target_link_libraries(flowtype PRIVATE typing_ui)
 
 set_target_properties(flowtype PROPERTIES
     OUTPUT_NAME "FlowType"
@@ -116,6 +136,7 @@ set_target_properties(flowtype PROPERTIES
     MACOSX_BUNDLE TRUE
     MACOSX_BUNDLE_BUNDLE_NAME "FlowType"
     MACOSX_BUNDLE_GUI_IDENTIFIER "org.flowtype.app"
+    MACOSX_BUNDLE_ICON_FILE "flowtype.icns"
     MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
     MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
 )
@@ -130,6 +151,11 @@ if(APPLE)
 else()
     install(TARGETS flowtype RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
     install(DIRECTORY "${CMAKE_SOURCE_DIR}/resources/" DESTINATION ${CMAKE_INSTALL_DATADIR}/flowtype/resources)
+    if(UNIX)
+        install(FILES "${CMAKE_SOURCE_DIR}/packaging/flowtype.desktop" DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+        install(FILES "${CMAKE_SOURCE_DIR}/packaging/icons/flowtype.png"
+                DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/512x512/apps)
+    endif()
 endif()
 if(WIN32 OR APPLE)
     qt_generate_deploy_app_script(TARGET flowtype OUTPUT_SCRIPT flowtype_deploy_script NO_UNSUPPORTED_PLATFORM_ERROR)

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=FlowType
+Comment=Typing tutor with live feedback and guided lessons
+Exec=FlowType
+Icon=flowtype
+Categories=Education;Qt;
+Terminal=false
+StartupWMClass=flowtype

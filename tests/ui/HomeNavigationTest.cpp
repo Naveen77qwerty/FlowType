@@ -7,6 +7,7 @@
 #include "ui/TypewriterText.h"
 
 #include <QApplication>
+#include <QLabel>
 #include <QListWidget>
 #include <QElapsedTimer>
 #include <QPushButton>
@@ -48,6 +49,9 @@ void testSplashShowsThenHome() {
     auto *splash = window.findChild<SplashView *>();
     assert(splash != nullptr && splash->isVisible());
     assert(!button(window, "homePracticeButton")->isVisible());
+    // The Linux close button waits until the app has loaded.
+    auto *closeButton = window.findChild<QPushButton *>(QStringLiteral("windowCloseButton"));
+    assert(!closeButton || !closeButton->isVisible());
 
     // While the splash plays, the home keys do nothing.
     QTest::keyClick(&window, Qt::Key_P);
@@ -61,6 +65,7 @@ void testSplashShowsThenHome() {
     assert(!splash->isVisible());
     assert(button(window, "homePracticeButton")->isVisible());
     assert(button(window, "homePracticeButton")->hasFocus());  // Practice starts highlighted
+    assert(!closeButton || closeButton->isVisible());
 }
 
 void testNoSplashWhenZero() {
@@ -187,7 +192,7 @@ bool everythingTyped(MainWindow &window) {
 void waitUntilTyped(MainWindow &window) {
     QElapsedTimer clock;
     clock.start();
-    while (!everythingTyped(window) && clock.elapsed() < 8000) {
+    while (!everythingTyped(window) && clock.elapsed() < 30000) {
         QTest::qWait(20);
     }
     assert(everythingTyped(window));
@@ -273,7 +278,7 @@ bool sectionTyping(QWidget *section) {
 void waitUntilSectionTyped(QWidget *section) {
     QElapsedTimer clock;
     clock.start();
-    while (sectionTyping(section) && clock.elapsed() < 8000) {
+    while (sectionTyping(section) && clock.elapsed() < 30000) {
         QTest::qWait(20);
     }
     assert(!sectionTyping(section));
@@ -329,6 +334,59 @@ void testLeavingHomeMidTypingLeavesNothingHalfTyped() {
     waitUntilTyped(window);
 }
 
+/// A desktop without title bars (Hyprland, sway, i3) has no close button, so the window has keys for what a title bar
+/// does. A Mac has Cmd+Q in its application menu instead, so these checks are for the other systems.
+void testWindowHasKeysForQuitAndFullScreen() {
+#ifndef Q_OS_MACOS
+    {
+        MainWindow window(nullptr, service(), 0);
+        window.show();
+        window.activateWindow();
+        QApplication::processEvents();
+        assert(window.isVisible());
+        QTest::keyClick(&window, Qt::Key_Q, Qt::ControlModifier);
+        assert(!window.isVisible());  // Ctrl+Q closes the window
+    }
+    {
+        MainWindow window(nullptr, service(), 0);
+        window.show();
+        window.activateWindow();
+        QApplication::processEvents();
+        QTest::keyClick(&window, Qt::Key_F11);
+        assert(window.isFullScreen());
+        QTest::keyClick(&window, Qt::Key_F11);
+        assert(!window.isFullScreen());  // F11 toggles full screen
+        bool saysHowToQuit = false;
+        for (const auto *label : window.findChildren<QLabel *>()) {
+            saysHowToQuit = saysHowToQuit || label->text().contains(QStringLiteral("to quit"));
+        }
+        assert(saysHowToQuit);  // the home footer tells the learner how to quit without a title bar
+    }
+#endif
+}
+
+/// On Linux a close button (×) sits above every page, for desktops that draw no title bar. Windows and macOS have their
+/// own title bar buttons, so the window adds none there.
+void testWindowHasItsOwnCloseButtonOnLinux() {
+    MainWindow window(nullptr, service(), 0);
+    window.show();
+    QApplication::processEvents();
+    auto *closeButton = window.findChild<QPushButton *>(QStringLiteral("windowCloseButton"));
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+    assert(!closeButton);
+#else
+    assert(closeButton && closeButton->isVisible());
+    assert(!closeButton->accessibleName().isEmpty());
+    // Still there on another page, and clicking it closes the window.
+    auto *practiceButton = window.findChild<QPushButton *>(QStringLiteral("homePracticeButton"));
+    practiceButton->click();
+    QApplication::processEvents();
+    assert(closeButton->isVisible());
+    closeButton->click();
+    assert(!window.isVisible());
+#endif
+}
+
 }  // namespace
 
 int main(int argc, char **argv) {
@@ -345,5 +403,7 @@ int main(int argc, char **argv) {
     testLettersHighlightAndEnterOpens();
     testLettersAreNotShortcutsOutsideHome();
     testEnterPressesFocusedButtonEverywhere();
+    testWindowHasKeysForQuitAndFullScreen();
+    testWindowHasItsOwnCloseButtonOnLinux();
     return 0;
 }

@@ -25,6 +25,7 @@
 #include <QCoreApplication>
 #include <QFileInfo>
 #include <QFont>
+#include <QIcon>
 #include <QFontDatabase>
 #include <QGroupBox>
 #include <QFrame>
@@ -125,6 +126,7 @@ MainWindow::MainWindow(
       defaultFontFamily_(QApplication::font().family()),
       standardPalette_(QApplication::palette()) {
     setWindowTitle(QStringLiteral("FlowType_"));
+    setWindowIcon(QIcon(locateResource(QStringLiteral("icons/flowtype.png"))));
     resize(1280, 800);
     setMinimumSize(560, 440);  // pages scroll below their natural size
 
@@ -409,7 +411,36 @@ MainWindow::MainWindow(
     rootLayout->addWidget(makeRule());
     rootLayout->addLayout(footerRow);
 
+#if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
+    // Windows and macOS draw a title bar with a close button. On Linux a tiling compositor (Hyprland, sway, i3) draws
+    // none, so a small close button sits in a strip above the pages. A desktop that does draw a title bar shows both.
+    auto *central = new QWidget(this);
+    auto *centralLayout = new QVBoxLayout(central);
+    centralLayout->setContentsMargins(0, 0, 0, 0);
+    centralLayout->setSpacing(0);
+    auto *closeStrip = new QHBoxLayout();
+    closeStrip->setContentsMargins(12, 8, 12, 0);
+    // The same push button as every other page's, so its size, focus ring and colours match them.
+    auto *closeButton = new QPushButton(QStringLiteral("\u00D7"), central);
+    closeButton->setObjectName(QStringLiteral("windowCloseButton"));
+    closeButton->setToolTip(QStringLiteral("Close FlowType (Ctrl+Q)"));
+    closeButton->setAccessibleName(QStringLiteral("Close FlowType"));
+    closeButton->setAccessibleDescription(QStringLiteral("Closes the window. Same as Ctrl+Q."));
+    closeButton->setCursor(Qt::PointingHandCursor);
+    closeButton->setFixedWidth(52);
+    QFont closeFont = closeButton->font();
+    closeFont.setPointSize(closeFont.pointSize() + 4);
+    closeButton->setFont(closeFont);
+    closeButton->setStyleSheet(typing::ui::theme::focusButtonStyleSheet());
+    connect(closeButton, &QPushButton::clicked, this, &QWidget::close);
+    closeStrip->addStretch(1);
+    closeStrip->addWidget(closeButton);
+    centralLayout->addLayout(closeStrip);
+    centralLayout->addWidget(stack_, 1);
+    setCentralWidget(central);
+#else
     setCentralWidget(stack_);
+#endif
     applyControlStyles(standardPalette_);
 
     QWidget::setTabOrder(practiceButton, teachingButton);
@@ -423,6 +454,10 @@ MainWindow::MainWindow(
     if (splashView_) {
         stack_->setCurrentWidget(splashView_);
         connect(splashView_, &typing::ui::SplashView::finished, this, &MainWindow::showHome);
+        // The close button appears once the app has loaded, not over the loading screen.
+        if (auto *closeButton = findChild<QPushButton *>(QStringLiteral("windowCloseButton"))) {
+            closeButton->setVisible(false);
+        }
         splashView_->start(splashMilliseconds);
     }
     qApp->installEventFilter(new EnterClicksFocusedButton(this));
@@ -495,6 +530,9 @@ void MainWindow::closeSettings() {
 }
 
 void MainWindow::showHome() {
+    if (auto *closeButton = findChild<QPushButton *>(QStringLiteral("windowCloseButton"))) {
+        closeButton->setVisible(true);
+    }
     stack_->setCurrentWidget(homePage_);
     if (auto *button = findChild<QPushButton *>(QStringLiteral("homePracticeButton"))) {
         button->setFocus(Qt::OtherFocusReason);

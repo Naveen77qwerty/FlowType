@@ -88,7 +88,40 @@ public:
         render(count);
     }
 
+    // The size always comes from the whole text. The partly typed text is laid out in pieces (the untyped part is its own
+    // span), and a font with kerning or a different Qt version can measure those pieces a pixel or two apart from the
+    // whole, which would shift what is around the label as it types. So size is asked of a hidden label that holds
+    // the whole text, which is the label's own size once it has finished typing.
+    [[nodiscard]] QSize sizeHint() const override { return measure().sizeHint(); }
+    [[nodiscard]] QSize minimumSizeHint() const override { return measure().minimumSizeHint(); }
+    [[nodiscard]] bool hasHeightForWidth() const override { return measure().hasHeightForWidth(); }
+    [[nodiscard]] int heightForWidth(int width) const override { return measure().heightForWidth(width); }
+
 private:
+    QLabel &measure() const {
+        if (measure_ == nullptr) {
+            measure_ = new QLabel(const_cast<TypewriterLabel *>(this));
+            measure_->hide();
+        }
+        // The font is copied over every time, never left to a child's inheritance: a font set on this label later (a
+        // heading, a title, a larger text size in the settings) would not reach it, and the label would then be given
+        // the width of the smaller font and paint its text clipped.
+        if (measure_->font() != font()) {
+            measure_->setFont(font());
+        }
+        measure_->setTextFormat(Qt::RichText);
+        measure_->setWordWrap(wordWrap());
+        measure_->setMargin(margin());
+        measure_->setIndent(indent());
+        measure_->setAlignment(alignment());
+        if (measure_->text() != fullHtml()) {
+            measure_->setText(fullHtml());
+        }
+        return *measure_;
+    }
+
+    [[nodiscard]] QString fullHtml() const { return full_.toHtmlEscaped(); }
+
     void stopTyping() {
         if (timer_ != nullptr) {
             timer_->stop();
@@ -109,6 +142,7 @@ private:
     int count_ = 0;
     int step_ = 3;
     QTimer *timer_ = nullptr;
+    mutable QLabel *measure_ = nullptr;
 };
 
 class TypewriterButton : public QPushButton, public Typewritable {

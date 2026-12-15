@@ -67,12 +67,16 @@ KeyboardPanel::KeyboardPanel(QWidget *parent) : QWidget(parent) {
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(4);
     layout->addLayout(header);
-    layout->addWidget(keyboard_);
+    layout->addWidget(keyboard_, 0, Qt::AlignHCenter);
 
-    // One size on every page: the panel is always the same width and the keyboard the same height, never stretched to
-    // fill its column. Whoever places the panel centres it.
-    setFixedWidth(theme::metrics::keyboardWidth);
-    keyboard_->setFixedHeight(keyboard_->heightForWidth(theme::metrics::keyboardWidth));
+    // One size on every page: the keyboard is always the same, never stretched to fill its column. The panel around it
+    // is as wide as the keyboard, unless its own header needs more (a long layout name at a large text size, or a
+    // wider font on another system), in which case the panel grows and the keyboard sits in the middle of it. Pinning
+    // the panel to the keyboard's width instead squeezes the header and cuts the layout name off. Whoever places the
+    // panel centres it.
+    keyboard_->setFixedSize(theme::metrics::keyboardWidth,
+                            keyboard_->heightForWidth(theme::metrics::keyboardWidth));
+    setMinimumWidth(theme::metrics::keyboardWidth);
     setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 
     refreshLayout();

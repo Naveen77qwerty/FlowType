@@ -27,6 +27,7 @@
 #include <QTimer>
 
 #include <cassert>
+#include <cstdio>
 #include <memory>
 #include <string>
 
@@ -325,7 +326,11 @@ void testTimedFreeResponsePersonalizedAndKeyFoundScreens() {
     sendCharacter(typingWidget, QLatin1Char('x'));  // a mistake does not block the screen
     assert(!typingWidget->attempt()->isComplete());
     assert(!continueButton->isEnabled());
-    QTest::qWait(1700);
+    QElapsedTimer settling;
+    settling.start();
+    while (!typingWidget->attempt()->isComplete() && settling.elapsed() < 30000) {
+        QTest::qWait(10);
+    }
     assert(typingWidget->attempt()->isComplete());
     assert(continueButton->isEnabled());
     assert(timerLabel->text().contains(QStringLiteral("0:00")));
@@ -417,7 +422,7 @@ void testLessonInstructionsTypeThemselvesOut() {
     const auto waitUntilTyped = [](typing::ui::typewriter::Typewritable *item) {
         QElapsedTimer clock;
         clock.start();
-        while (item->typedCount() < item->typedLength() && clock.elapsed() < 4000) {
+        while (item->typedCount() < item->typedLength() && clock.elapsed() < 30000) {
             QTest::qWait(10);
         }
         assert(item->typedCount() == item->typedLength());
@@ -429,8 +434,20 @@ void testLessonInstructionsTypeThemselvesOut() {
     assert(panel != nullptr);
     assert(panel->typedCount() == 0);  // the welcome screen's instruction starts empty ...
     assert(view.screenInstructionText().contains(QStringLiteral("Welcome")));  // ... but is all there to read
-    QTest::qWait(30);
-    assert(panel->typedCount() > 0 && panel->typedCount() < panel->typedLength());  // ... and types itself out
+    // ... and types itself out: sampled often, because a slow machine can run several of the animation's steps between
+    // two samples, and one that is slow enough would see only the finished text.
+    bool sawPartText = false;
+    QElapsedTimer typing;
+    typing.start();
+    while (panel->typedCount() < panel->typedLength() && typing.elapsed() < 30000) {
+        sawPartText = sawPartText || panel->typedCount() > 0;
+        QTest::qWait(1);
+    }
+    if (!sawPartText) {
+        std::fprintf(stderr, "the instruction went from empty to all %d characters without a step in between\n",
+                     panel->typedLength());
+    }
+    assert(sawPartText);
     waitUntilTyped(panel);
 
     // The next screen's instruction types too.

@@ -12,6 +12,7 @@
 #include <QVBoxLayout>
 
 #include <cassert>
+#include <cstdio>
 #include <string>
 #include <vector>
 
@@ -98,10 +99,39 @@ void testKeyboardIsTheSameSizeInAnyContainer() {
         const QSize size = panel->keyboard()->size();
         assert(size.width() == metrics::keyboardWidth);
         assert(size.height() == panel->keyboard()->heightForWidth(metrics::keyboardWidth));
-        assert(panel->width() == metrics::keyboardWidth);
+        // The panel holds the keyboard and never stretches with its container, whatever room it is given.
+        assert(panel->width() >= metrics::keyboardWidth && panel->width() < containerWidth);
         assert(seen.isEmpty() || seen == size);
         seen = size;
     }
+}
+
+/// At a large text size the layout name and the quick-settings button need more room than the keyboard itself. The
+/// panel makes room for them rather than squeezing the name, which would cut it off; the keyboard keeps its one size.
+void testThePanelMakesRoomForItsHeaderAtALargeTextSize() {
+    namespace metrics = typing::ui::theme::metrics;
+    QWidget host;
+    auto *layout = new QVBoxLayout(&host);
+    auto *panel = new KeyboardPanel(&host);
+    layout->addWidget(panel, 0, Qt::AlignHCenter);
+
+    QFont large = QApplication::font();
+    large.setPointSizeF(large.pointSizeF() * 2.0);  // as the largest text size does, and a wider font does elsewhere
+    for (QWidget *widget : host.findChildren<QWidget *>()) {
+        widget->setFont(large);
+    }
+    host.resize(1800, 900);
+    host.show();
+    QApplication::processEvents();
+
+    auto *name = panel->findChild<QLabel *>(QStringLiteral("keyboardLayoutName"));
+    assert(name != nullptr);
+    if (name->width() < name->sizeHint().width()) {
+        std::fprintf(stderr, "the layout name is cut off: %dpx of the %dpx it needs, in a panel %dpx wide\n",
+                     name->width(), name->sizeHint().width(), panel->width());
+    }
+    assert(name->width() >= name->sizeHint().width());
+    assert(panel->keyboard()->width() == metrics::keyboardWidth);  // and the keyboard keeps its one size
 }
 
 }  // namespace
@@ -110,5 +140,6 @@ int main(int argc, char **argv) {
     QApplication app(argc, argv);
     testPanelNamesTheLayoutAndOffersQuickSettings();
     testKeyboardIsTheSameSizeInAnyContainer();
+    testThePanelMakesRoomForItsHeaderAtALargeTextSize();
     return 0;
 }

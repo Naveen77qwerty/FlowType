@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(FlowType
-    VERSION 0.1.0
+    VERSION 1.0.0
     DESCRIPTION "FlowType cross-platform desktop typing tutor"
     LANGUAGES CXX
 )
@@ -16,6 +16,16 @@ if(MSVC)
     add_compile_options(/utf-8)
     add_compile_definitions(_USE_MATH_DEFINES)
 endif()
+
+# Keep a build from taking the whole machine. Each C++ compile of Qt code can use around a gigabyte, and a link
+# more, so an unlimited parallel build (plain `ninja`, or `cmake --build . --parallel`) can fill RAM and freeze the
+# desktop. With the Ninja generator these pools hold compiles and links to a fixed count whatever -j says. Raise
+# FLOWTYPE_BUILD_JOBS (-DFLOWTYPE_BUILD_JOBS=8) on a bigger machine. Makefile builds ignore pools: use the "dev"
+# build preset (CMakePresets.json) or pass -j yourself.
+set(FLOWTYPE_BUILD_JOBS 3 CACHE STRING "Most compile jobs to run at once (Ninja generator)")
+set_property(GLOBAL APPEND PROPERTY JOB_POOLS flowtype_compile=${FLOWTYPE_BUILD_JOBS} flowtype_link=2)
+set(CMAKE_JOB_POOL_COMPILE flowtype_compile)
+set(CMAKE_JOB_POOL_LINK flowtype_link)
 
 find_package(Qt6 QUIET COMPONENTS Widgets Svg)
 if(NOT Qt6_FOUND)
