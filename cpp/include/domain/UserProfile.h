@@ -22,6 +22,8 @@ struct ProfilePreferences {
     std::string fontFamily;
     /// "monochrome" (the default) or "color". Anything else is treated as monochrome when loaded.
     std::string colorScheme = "monochrome";
+    /// "system" (the default, follows the desktop), "light" or "dark". Anything else is treated as system when loaded.
+    std::string appearance = "system";
     /// Keyboard accent per finger as "#rrggbb", in the order pinky, ring, middle, index, thumb; "" keeps the colour
     /// the scheme gives that finger. Always five entries.
     std::vector<std::string> fingerAccents = std::vector<std::string>(5);

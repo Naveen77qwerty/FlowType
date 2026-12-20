@@ -64,12 +64,16 @@ private:
     void showSavedPreferences();
     void fillFontCombo(const QString &selectedFamily);
     void refreshAccentButtons();
+    /// Whether the form's appearance is dark, resolving "system" against the desktop's own palette.
+    [[nodiscard]] bool appearanceIsDark() const;
+    void refreshAppearanceButton();
 
     std::shared_ptr<application::ProgressService> progressService_;
     std::shared_ptr<const application::LessonRepository> lessonRepository_;
     QLabel *saveStatusLabel_ = nullptr;
     QLabel *userStatusLabel_ = nullptr;
     std::vector<std::string> customFontFiles_;
+    QString appearance_ = QStringLiteral("system");  // "system", "light" or "dark"
     std::array<QString, 5> fingerAccents_;  // "#rrggbb" per finger (pinky..thumb), empty: the scheme's colour
 };
 

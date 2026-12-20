@@ -124,7 +124,7 @@ MainWindow::MainWindow(
     : QMainWindow(parent),
       progressService_(std::move(progressService)),
       defaultFontFamily_(QApplication::font().family()),
-      standardPalette_(QApplication::palette()) {
+      standardPalette_(typing::ui::theme::systemPalette()) {
     setWindowTitle(QStringLiteral("FlowType_"));
     setWindowIcon(QIcon(locateResource(QStringLiteral("icons/flowtype.png"))));
     resize(1280, 800);
@@ -604,8 +604,10 @@ void MainWindow::applyPreferences() {
                          ? QColor(QString::fromStdString(preferences.fingerAccents[i]))
                          : QColor();
     }
-    const QPalette palette = theme::activeScheme() == theme::ColorScheme::Monochrome ? theme::grayscale(standardPalette_)
-                                                                                     : standardPalette_;
+    const QPalette base = preferences.appearance == "light" || preferences.appearance == "dark"
+                              ? theme::appearancePalette(preferences.appearance == "dark", theme::activeScheme())
+                              : standardPalette_;
+    const QPalette palette = theme::activeScheme() == theme::ColorScheme::Monochrome ? theme::grayscale(base) : base;
     QApplication::setPalette(palette);
     setPalette(palette);
     applyControlStyles(palette);
