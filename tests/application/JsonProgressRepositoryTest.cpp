@@ -42,6 +42,9 @@ void testRoundTripAndClear() {
     prefs.keyboardLayout = "es";
     prefs.colorScheme = "color";
     prefs.appearance = "dark";
+    prefs.accentColor = "#a1b2c3";
+    prefs.cornerStyle = "square";
+    prefs.density = "compact";
     prefs.fingerAccents = {"#112233", "", "#abcdef", "", "#000000"};
     prefs.customFontFiles = {"/home/learner/fonts/Atkinson.ttf", "/home/learner/fonts/Other.otf"};
     assert(service.updatePreferences(prefs).ok);
@@ -76,6 +79,9 @@ void testRoundTripAndClear() {
     assert(reloaded.profile.preferences().keyboardLayout == "es");
     assert(reloaded.profile.preferences().colorScheme == "color");
     assert(reloaded.profile.preferences().appearance == "dark");
+    assert(reloaded.profile.preferences().accentColor == "#a1b2c3");
+    assert(reloaded.profile.preferences().cornerStyle == "square");
+    assert(reloaded.profile.preferences().density == "compact");
     assert(reloaded.profile.preferences().fingerAccents ==
            (std::vector<std::string>{"#112233", "", "#abcdef", "", "#000000"}));
     assert(reloaded.profile.preferences().customFontFiles ==
@@ -196,6 +202,9 @@ void testSchemaVersionOneMigratesWithEmptyCourseProgress() {
     assert(loaded.profile.preferences().customFontFiles.empty());
     // Profiles saved before appearance settings are monochrome with the scheme's own finger colours.
     assert(loaded.profile.preferences().colorScheme == "monochrome");
+    assert(loaded.profile.preferences().accentColor.empty());  // the theme's accent, rounded, comfortable
+    assert(loaded.profile.preferences().cornerStyle == "rounded");
+    assert(loaded.profile.preferences().density == "comfortable");
     assert(loaded.profile.preferences().fingerAccents.size() == 5);
     for (const std::string &accent : loaded.profile.preferences().fingerAccents) {
         assert(accent.empty());
@@ -209,7 +218,7 @@ void testUnknownSchemeAndBadAccentsFallBackToDefaults() {
     QFile file(path);
     assert(file.open(QIODevice::WriteOnly));
     file.write(R"({"schemaVersion":2,"displayName":"Sam","history":[],"preferences":{"colorScheme":"neon","appearance":"sepia",
-        "fingerAccents":["#ZZZZZZ","red","#A1B2C3",7,"#12345"]}})");
+        "fingerAccents":["#ZZZZZZ","red","#A1B2C3",7,"#12345"],"accentColor":"red","cornerStyle":"round","density":"tight"}})");
     file.close();
     const auto loaded = JsonProgressRepository(path.toStdString()).load();
     const auto &prefs = loaded.profile.preferences();
@@ -217,6 +226,16 @@ void testUnknownSchemeAndBadAccentsFallBackToDefaults() {
     assert(prefs.appearance == "system");       // nor an unknown appearance
     assert(prefs.fingerAccents ==
            (std::vector<std::string>{"", "", "#a1b2c3", "", ""}));  // only well-formed #RRGGBB values survive, lower-cased
+    assert(prefs.accentColor.empty() && prefs.cornerStyle == "rounded" && prefs.density == "comfortable");
+
+    // Every theme the app offers is a known scheme.
+    const QString themed = tempDir.filePath(QStringLiteral("progress-forest.json"));
+    QFile themedFile(themed);
+    assert(themedFile.open(QIODevice::WriteOnly));
+    themedFile.write(R"({"schemaVersion":2,"displayName":"Sam","history":[],"preferences":{"colorScheme":"forest","accentColor":"#FFD000"}})");
+    themedFile.close();
+    const auto themedPrefs = JsonProgressRepository(themed.toStdString()).load().profile.preferences();
+    assert(themedPrefs.colorScheme == "forest" && themedPrefs.accentColor == "#ffd000");
 }
 
 /// A saved layout this version does not know, or does not offer yet, is not applied; profiles saved before the

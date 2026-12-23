@@ -73,7 +73,7 @@ protected:
         painter.setPen(QPen(tokens.target, 2));
         painter.setBrush(tokens.target);
         painter.drawRoundedRect(keyRect, 6, 6);
-        painter.setPen(tokens.dark ? Qt::black : Qt::white);
+        painter.setPen(tokens.onTarget);
         QFont keyFont = font();
         keyFont.setPixelSize(15);
         keyFont.setBold(true);

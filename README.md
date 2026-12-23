@@ -104,7 +104,7 @@ From the home screen, **P**, **L** and **S** highlight Practice, Lessons and Set
 | **F11** | Full screen on and off |
 | **Ctrl+Q** (**Cmd+Q** on macOS) | Quit |
 
-Settings cover text size, font (including font files you add), colour scheme, per-finger accent colours, character feedback, and an optional sound on a wrong key. Sound is off by default.
+Settings cover text size, font (including font files you add), theme (Monochrome, Teal, Paper, Ocean, Forest, Plum or High contrast, each in light and dark), an accent colour of your own, rounded or square corners, comfortable or compact spacing, per-finger accent colours, character feedback, and an optional sound on a wrong key. Look changes show in the app as you pick them; Save settings keeps them. Sound is off by default.
 
 ### Window controls
 

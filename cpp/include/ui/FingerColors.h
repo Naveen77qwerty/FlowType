@@ -13,8 +13,11 @@
 namespace typing::ui {
 
 /// The colour a scheme gives a finger when the learner has not chosen one: a ramp of greys in Monochrome, the original
-/// hues in Color.
+/// hues in Color, and each other theme's own set.
 inline QColor defaultFingerColor(theme::ColorScheme scheme, application::Finger finger) {
+    if (const theme::ThemeSpec *spec = theme::themeSpec(scheme)) {
+        return spec->fingers[static_cast<std::size_t>(finger)];
+    }
     if (scheme == theme::ColorScheme::Monochrome) {
         switch (finger) {
             case application::Finger::Pinky: return QColor("#6A6A6A");

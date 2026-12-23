@@ -12,12 +12,17 @@
 #include <QPolygonF>
 #include <QHBoxLayout>
 #include <QPalette>
+#include <QRegularExpression>
 #include <QScrollArea>
 #include <QString>
+#include <QStringList>
 #include <QVBoxLayout>
 #include <QWidget>
 
 #include <algorithm>
+#include <array>
+#include <cmath>
+#include <string_view>
 
 namespace typing::ui::theme {
 
@@ -108,12 +113,60 @@ inline QVBoxLayout* centerInside(QWidget* host, int maxWidth = metrics::columnWi
     return layout;
 }
 
+/// The corners and spacing of every card and control ("Corners" and "Spacing" in settings). Set by MainWindow from the
+/// saved settings.
+enum class Corners { Rounded, Square };
+enum class Density { Comfortable, Compact };
+
+inline Corners& activeCorners() {
+    static Corners corners = Corners::Rounded;
+    return corners;
+}
+
+inline Density& activeDensity() {
+    static Density density = Density::Comfortable;
+    return density;
+}
+
+/// A corner radius from the design, as the chosen corner style draws it.
+inline int cornerRadius(int rounded) { return activeCorners() == Corners::Square ? 0 : rounded; }
+
+/// A gap, margin, padding or control height from the design, at the chosen spacing: Compact takes two thirds of it.
+inline int spaced(int comfortable) {
+    return activeDensity() == Density::Compact ? (comfortable * 2 + 1) / 3 : comfortable;
+}
+
+/// `sheet` with every border-radius, padding and min-height redrawn for the chosen corners and spacing. Each value keeps
+/// its design size in a comment beside it ("border-radius: 0px/*design:14px*/"), so a sheet can be shaped again and
+/// again, square and back to rounded, without losing it. Every style sheet in the app goes through this.
+inline QString shaped(const QString& sheet) {
+    static const QRegularExpression declaration(QStringLiteral(
+        R"((?<![\w-])(border-radius|padding|min-height)\s*:\s*([^;}]*?)\s*(?:/\*design:([^*]*)\*/)?\s*(?=[;}]|$))"));
+    QString result;
+    qsizetype done = 0;
+    for (auto it = declaration.globalMatch(sheet); it.hasNext();) {
+        const QRegularExpressionMatch match = it.next();
+        const bool radius = match.captured(1) == QLatin1String("border-radius");
+        const QString design = match.capturedStart(3) >= 0 ? match.captured(3) : match.captured(2);
+        QStringList values;
+        for (const QString& part : design.split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
+            bool isNumber = false;
+            const int pixels = QString(part).remove(QStringLiteral("px")).toInt(&isNumber);
+            values << (isNumber ? QStringLiteral("%1px").arg(radius ? cornerRadius(pixels) : spaced(pixels)) : part);
+        }
+        result += sheet.mid(done, match.capturedStart() - done);
+        result += QStringLiteral("%1: %2/*design:%3*/").arg(match.captured(1), values.join(QLatin1Char(' ')), design);
+        done = match.capturedEnd();
+    }
+    return result + sheet.mid(done);
+}
+
 inline QString cardStyleSheet(const QString& selector, int padding = 14, int radius = metrics::cardRadius,
                               bool emphasised = false) {
     // The emphasised card keeps the same box size (2 px border either way) so highlighting never shifts the layout.
-    return QStringLiteral("%1 { background: palette(base); border: 2px solid %4; border-radius: %2px; padding: %3px; }")
+    return shaped(QStringLiteral("%1 { background: palette(base); border: 2px solid %4; border-radius: %2px; padding: %3px; }")
         .arg(selector).arg(radius).arg(padding)
-        .arg(emphasised ? QStringLiteral("palette(highlight)") : QStringLiteral("palette(mid)"));
+        .arg(emphasised ? QStringLiteral("palette(highlight)") : QStringLiteral("palette(mid)")));
 }
 
 /// The one push-button look, applied to the whole page stack. Every state has its own face: hover lifts the button,
@@ -121,7 +174,7 @@ inline QString cardStyleSheet(const QString& selector, int padding = 14, int rad
 /// page's main action (filled, bold), and a disabled button has a dashed border so it reads as disabled without
 /// relying on colour alone.
 inline QString focusButtonStyleSheet() {
-    return QStringLiteral(
+    return shaped(QStringLiteral(
         "QPushButton { background: palette(button); color: palette(button-text); border: 2px solid palette(mid); "
         "border-radius: 10px; padding: 6px 14px; min-height: 28px; }"
         "QPushButton[primary=\"true\"] { background: palette(highlight); color: palette(highlighted-text); "
@@ -134,7 +187,7 @@ inline QString focusButtonStyleSheet() {
         "color: palette(highlighted-text); outline: none; }"
         "QPushButton[primary=\"true\"]:focus { border-color: palette(button-text); }"
         "QPushButton:disabled { background: palette(button); color: palette(mid); border-style: dashed; "
-        "border-color: palette(mid); }");
+        "border-color: palette(mid); }"));
 }
 
 /// Selection menus (combo boxes) in the same look as the push buttons: the same height, border, radius and padding, a
@@ -175,7 +228,7 @@ inline QString tickImage(const QColor& color) {
 inline QString comboBoxStyleSheet(const QPalette& palette) {
     const QString rest = comboArrowImage(palette.color(QPalette::ButtonText));
     const QString focused = comboArrowImage(palette.color(QPalette::HighlightedText));
-    return QStringLiteral(
+    return shaped(QStringLiteral(
         "QComboBox { background: palette(button); color: palette(button-text); border: 2px solid palette(mid); "
         "border-radius: 10px; padding: 6px 14px; min-height: 28px; }"
         "QComboBox:hover { background: palette(midlight); border-color: palette(highlight); }"
@@ -190,7 +243,7 @@ inline QString comboBoxStyleSheet(const QPalette& palette) {
         "border: none; background: transparent; }"
         "QComboBox::down-arrow { image: url(%1); width: 18px; height: 18px; }"
         "QComboBox::down-arrow:focus { image: url(%2); }")
-        .arg(rest, focused);
+        .arg(rest, focused));
 }
 
 /// Pop-up menus (the keyboard's quick settings) in the same card look as a selection menu's list: rounded, a border,
@@ -198,10 +251,11 @@ inline QString comboBoxStyleSheet(const QPalette& palette) {
 inline QString menuStyleSheet(const QPalette& palette) {
     const QString tick = tickImage(palette.color(QPalette::Text));
     const QString tickSelected = tickImage(palette.color(QPalette::HighlightedText));
-    return QStringLiteral(
+    // An entry's left padding holds the tick, so it keeps its size whatever the spacing.
+    return shaped(QStringLiteral(
         "QMenu { background: palette(base); color: palette(text); border: 2px solid palette(mid); "
         "border-radius: 10px; padding: 6px; }"
-        "QMenu::item { padding: 6px 16px 6px 32px; border-radius: 6px; min-height: 20px; }"
+        "QMenu::item { padding: 6px 16px; padding-left: 32px; border-radius: 6px; min-height: 20px; }"
         "QMenu::item:selected { background: palette(highlight); color: palette(highlighted-text); }"
         "QMenu::item:disabled { color: palette(mid); }"
         "QMenu::separator { height: 1px; background: palette(mid); margin: 6px 8px; }"
@@ -209,13 +263,13 @@ inline QString menuStyleSheet(const QPalette& palette) {
         "QMenu::indicator:exclusive:checked, QMenu::indicator:non-exclusive:checked { image: url(%1); }"
         "QMenu::indicator:exclusive:checked:selected, QMenu::indicator:non-exclusive:checked:selected "
         "{ image: url(%2); }")
-        .arg(tick, tickSelected);
+        .arg(tick, tickSelected));
 }
 
 /// Text boxes, lists and check boxes: the same border, radius and highlight-on-focus as the buttons and menus.
 inline QString inputStyleSheet(const QPalette& palette) {
     const QString tick = tickImage(palette.color(QPalette::HighlightedText));
-    return QStringLiteral(
+    return shaped(QStringLiteral(
         "QLineEdit { background: palette(base); color: palette(text); border: 2px solid palette(mid); "
         "border-radius: 10px; padding: 6px 12px; min-height: 28px; "
         "selection-background-color: palette(highlight); selection-color: palette(highlighted-text); }"
@@ -232,13 +286,13 @@ inline QString inputStyleSheet(const QPalette& palette) {
         "image: url(%1); }"
         "QCheckBox:focus { outline: 2px solid palette(highlight); }"
         "QCheckBox::indicator:disabled { border-style: dashed; border-color: palette(mid); }")
-        .arg(tick);
+        .arg(tick));
 }
 
 /// Slim scroll bars: a thin rounded handle on a clear track, no arrow buttons. The handle lightens on hover and takes
 /// the highlight while dragged. Applied with the button look to the whole page stack.
 inline QString scrollBarStyleSheet() {
-    return QStringLiteral(
+    return shaped(QStringLiteral(
         "QScrollBar:vertical { background: transparent; width: 8px; margin: 2px; }"
         "QScrollBar:horizontal { background: transparent; height: 8px; margin: 2px; }"
         "QScrollBar::handle:vertical { background: palette(midlight); border-radius: 4px; min-height: 36px; }"
@@ -246,7 +300,7 @@ inline QString scrollBarStyleSheet() {
         "QScrollBar::handle:hover { background: palette(light); }"
         "QScrollBar::handle:pressed { background: palette(highlight); }"
         "QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; border: none; background: none; }"
-        "QScrollBar::add-page, QScrollBar::sub-page { background: none; }");
+        "QScrollBar::add-page, QScrollBar::sub-page { background: none; }"));
 }
 
 /// Every control's look in one style sheet, applied once to the whole page stack so that no page can drift from it.
@@ -259,21 +313,21 @@ inline QString controlStyleSheet(const QPalette& palette) {
 inline void setPrimary(QPushButton* button) { button->setProperty("primary", true); }
 
 inline QString groupBoxStyleSheet() {
-    return QStringLiteral(
+    return shaped(QStringLiteral(
         "QGroupBox { border: 1px solid palette(mid); border-radius: 12px; margin-top: 8px; padding: 10px; }"
-        "QGroupBox::title { subcontrol-origin: margin; left: 12px; padding: 0 4px; }");
+        "QGroupBox::title { subcontrol-origin: margin; left: 12px; padding: 0 4px; }"));
 }
 
 inline QString compactGroupBoxStyleSheet() {
-    return QStringLiteral(
+    return shaped(QStringLiteral(
         "QGroupBox { border: 1px solid palette(mid); border-radius: 10px; margin-top: 6px; padding: 2px 8px; }"
-        "QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; }");
+        "QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; }"));
 }
 
 inline QString progressLineStyleSheet() {
-    return QStringLiteral(
+    return shaped(QStringLiteral(
         "QProgressBar { border: 0; border-radius: 2px; background: palette(mid); }"
-        "QProgressBar::chunk { border-radius: 2px; background: palette(highlight); }");
+        "QProgressBar::chunk { border-radius: 2px; background: palette(highlight); }"));
 }
 
 struct Tokens {
@@ -287,15 +341,151 @@ struct Tokens {
     QColor incorrectBackground;
     QColor pending;
     bool dark = false;
+    /// Text drawn on a `target` fill (the next key).
+    QColor onTarget;
 };
 
 /// The look of the whole app. Monochrome (the default) uses only shades of grey; Color is the original teal, green and
-/// red look. Set by MainWindow from the saved settings; every painted widget reads it through fromPalette().
-enum class ColorScheme { Monochrome, Color };
+/// red look; the rest are themes with their own light and dark palettes (see themeSpec()). Set by MainWindow from the
+/// saved settings; every painted widget reads it through fromPalette().
+enum class ColorScheme { Monochrome, Color, Paper, Ocean, Forest, Plum, HighContrast };
 
 inline ColorScheme& activeScheme() {
     static ColorScheme scheme = ColorScheme::Monochrome;
     return scheme;
+}
+
+/// One theme as settings offers it. `id` is what a profile saves; domain::kColorSchemes lists the same ids.
+struct ThemeInfo {
+    ColorScheme scheme;
+    const char* id;
+    const char* name;
+};
+
+inline constexpr std::array<ThemeInfo, 7> themes{{
+    {ColorScheme::Monochrome, "monochrome", "Monochrome"},
+    {ColorScheme::Color, "color", "Teal"},
+    {ColorScheme::Paper, "paper", "Paper"},
+    {ColorScheme::Ocean, "ocean", "Ocean"},
+    {ColorScheme::Forest, "forest", "Forest"},
+    {ColorScheme::Plum, "plum", "Plum"},
+    {ColorScheme::HighContrast, "contrast", "High contrast"},
+}};
+
+/// The scheme a saved id names. An unknown id is Monochrome.
+inline ColorScheme schemeFromId(std::string_view id) {
+    for (const ThemeInfo& theme : themes) {
+        if (id == theme.id) {
+            return theme.scheme;
+        }
+    }
+    return ColorScheme::Monochrome;
+}
+
+/// The colours of one theme in one appearance. The palette's other roles (light and dark edges, disabled text) and the
+/// typing tokens' surfaces are worked out from these.
+struct ThemeColors {
+    QColor window, base, text, button, mid, highlight;
+    QColor correct, incorrect, incorrectBackground, pending, keyText;
+};
+
+/// A theme with its own palettes. Every text colour reads at WCAG AA or better on what it is drawn on, the highlight
+/// takes white text in light and black in dark, and the finger colours keep key letters readable on tinted keys.
+struct ThemeSpec {
+    ThemeColors light;
+    ThemeColors dark;
+    std::array<QColor, 5> fingers;  // pinky, ring, middle, index, thumb
+};
+
+/// The palettes of the themes that have them; null for Monochrome and Color, which keep their original definitions.
+inline const ThemeSpec* themeSpec(ColorScheme scheme) {
+    using C = QColor;
+    // Warm paper and ink, with a rust accent.
+    static const ThemeSpec paper{
+        {C("#F3ECDF"), C("#FBF7EF"), C("#2B2118"), C("#E9DFCD"), C("#B9A88E"), C("#9A3B1C"),
+         C("#2E5A27"), C("#A11D17"), C("#F5D3C9"), C("#6A5A48"), C("#3E3226")},
+        {C("#1D1915"), C("#26211B"), C("#EDE3D3"), C("#332B23"), C("#6A5C4C"), C("#E39A6E"),
+         C("#A9D69B"), C("#FFA393"), C("#5A2219"), C("#C6B8A4"), C("#DACEBC")},
+        {C("#C88D79"), C("#BC9724"), C("#8DA258"), C("#849EAE"), C("#B1957C")}};
+    // Cool slate and sea blue.
+    static const ThemeSpec ocean{
+        {C("#EDF3F8"), C("#FFFFFF"), C("#12263A"), C("#DBE7F0"), C("#9DB4C7"), C("#1D65A6"),
+         C("#17663A"), C("#B42318"), C("#FDE2DF"), C("#4A6075"), C("#2A4158")},
+        {C("#0F1B26"), C("#162533"), C("#E2ECF5"), C("#1F3243"), C("#45627B"), C("#5DB2F0"),
+         C("#80DCA1"), C("#FF9E94"), C("#5B1F1B"), C("#A3B8CB"), C("#CBD9E6")},
+        {C("#9387CF"), C("#4298D2"), C("#20A29D"), C("#C9890D"), C("#8193A1")}};
+    // Leaf greens and a pine accent.
+    static const ThemeSpec forest{
+        {C("#EEF3EB"), C("#FBFDF9"), C("#1C2A1E"), C("#DEE6D8"), C("#A3B39C"), C("#2D6A4A"),
+         C("#2A651E"), C("#A8231B"), C("#F8DDD8"), C("#4F5F50"), C("#2E3D30")},
+        {C("#131A15"), C("#1A231C"), C("#E3EDE1"), C("#25302A"), C("#4E6152"), C("#7DC79A"),
+         C("#A8E3A2"), C("#FF9F92"), C("#5A2320"), C("#A9B9A8"), C("#CFDCCD")},
+        {C("#A184AE"), C("#5F94B4"), C("#699A55"), C("#BB8725"), C("#9E8D75")}};
+    // Soft violet greys and a plum accent.
+    static const ThemeSpec plum{
+        {C("#F5F1F7"), C("#FFFFFF"), C("#261A2E"), C("#E9E0EF"), C("#B5A5C2"), C("#6A3D9E"),
+         C("#1F6A38"), C("#B0241D"), C("#FADCDA"), C("#5E4F6B"), C("#3A2C45")},
+        {C("#19141F"), C("#221A2A"), C("#EDE5F3"), C("#2E2438"), C("#5D4D6E"), C("#BA9AF5"),
+         C("#90E0A9"), C("#FFA0AE"), C("#5C1F2E"), C("#B5A7C4"), C("#D8CCE4")},
+        {C("#CF5E81"), C("#5C81B8"), C("#498D75"), C("#A97B1E"), C("#8D789B")}};
+    // Black and white with the strongest accent each way: deep blue on white, yellow on black.
+    static const ThemeSpec contrast{
+        {C("#FFFFFF"), C("#FFFFFF"), C("#000000"), C("#FFFFFF"), C("#000000"), C("#0B3FCC"),
+         C("#00561A"), C("#A30000"), C("#FFD9D9"), C("#333333"), C("#000000")},
+        {C("#000000"), C("#000000"), C("#FFFFFF"), C("#000000"), C("#FFFFFF"), C("#FFE600"),
+         C("#7CFF9E"), C("#FF9090"), C("#4D0000"), C("#D9D9D9"), C("#FFFFFF")},
+        {C("#ED729F"), C("#489EEA"), C("#48AD4D"), C("#B69402"), C("#AB9087")}};
+    switch (scheme) {
+        case ColorScheme::Paper: return &paper;
+        case ColorScheme::Ocean: return &ocean;
+        case ColorScheme::Forest: return &forest;
+        case ColorScheme::Plum: return &plum;
+        case ColorScheme::HighContrast: return &contrast;
+        case ColorScheme::Monochrome:
+        case ColorScheme::Color: break;
+    }
+    return nullptr;
+}
+
+/// `a` moved toward `b` by `amount` (0 is `a`, 1 is `b`).
+inline QColor blend(const QColor& a, const QColor& b, double amount) {
+    return QColor::fromRgbF(static_cast<float>(a.redF() + (b.redF() - a.redF()) * amount),
+                            static_cast<float>(a.greenF() + (b.greenF() - a.greenF()) * amount),
+                            static_cast<float>(a.blueF() + (b.blueF() - a.blueF()) * amount));
+}
+
+/// WCAG contrast ratio of two colours, from 1 (the same) to 21 (black on white).
+inline double contrastRatio(const QColor& a, const QColor& b) {
+    const auto luminance = [](const QColor& c) {
+        const auto linear = [](double v) { return v <= 0.03928 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); };
+        return 0.2126 * linear(c.redF()) + 0.7152 * linear(c.greenF()) + 0.0722 * linear(c.blueF());
+    };
+    const double la = luminance(a), lb = luminance(b);
+    return (std::max(la, lb) + 0.05) / (std::min(la, lb) + 0.05);
+}
+
+/// Black or white, whichever reads better on `background`.
+inline QColor readableOn(const QColor& background) {
+    return contrastRatio(Qt::black, background) >= contrastRatio(Qt::white, background) ? QColor(Qt::black)
+                                                                                        : QColor(Qt::white);
+}
+
+/// The accent the learner chose for the whole app: buttons, focus, selections and the next key. Invalid means the
+/// theme's own. Set by MainWindow from the saved settings; it wins in every theme, Monochrome included, as a chosen
+/// finger accent does.
+inline QColor& customAccent() {
+    static QColor accent;
+    return accent;
+}
+
+/// Makes `accent` the palette's highlight (and link colour), with black or white text on it, whichever reads.
+inline void setAccent(QPalette& palette, const QColor& accent) {
+    for (auto group : {QPalette::Active, QPalette::Inactive, QPalette::Disabled}) {
+        palette.setColor(group, QPalette::Highlight, accent);
+        palette.setColor(group, QPalette::HighlightedText, readableOn(accent));
+        palette.setColor(group, QPalette::Link, accent);
+        palette.setColor(group, QPalette::LinkVisited, accent);
+    }
 }
 
 /// The palette with every colour turned into the grey of the same lightness, so system accent colours (a blue
@@ -319,9 +509,42 @@ inline const QPalette& systemPalette() {
     return palette;
 }
 
-/// The palette for an explicit light or dark appearance. Highlight is the one place the schemes differ: grey in
-/// Monochrome, the teal accent in Color.
+/// The palette of a theme from themeSpec() in one appearance.
+inline QPalette themePalette(const ThemeColors& c, bool dark) {
+    const QColor disabled = blend(c.text, c.window, 0.5);
+    QPalette palette;
+    palette.setColor(QPalette::Window, c.window);
+    palette.setColor(QPalette::WindowText, c.text);
+    palette.setColor(QPalette::Base, c.base);
+    palette.setColor(QPalette::AlternateBase, c.window);
+    palette.setColor(QPalette::Text, c.text);
+    palette.setColor(QPalette::Button, c.button);
+    palette.setColor(QPalette::ButtonText, c.text);
+    palette.setColor(QPalette::BrightText, dark ? QColor(Qt::white) : QColor(Qt::black));
+    palette.setColor(QPalette::ToolTipBase, c.base);
+    palette.setColor(QPalette::ToolTipText, c.text);
+    palette.setColor(QPalette::PlaceholderText, disabled);
+    palette.setColor(QPalette::Light, dark ? blend(c.button, c.text, 0.15) : c.base);
+    palette.setColor(QPalette::Midlight, blend(c.button, c.mid, 0.3));
+    palette.setColor(QPalette::Mid, c.mid);
+    palette.setColor(QPalette::Dark, dark ? blend(c.window, Qt::black, 0.45) : blend(c.mid, c.text, 0.3));
+    palette.setColor(QPalette::Shadow, Qt::black);
+    palette.setColor(QPalette::Highlight, c.highlight);
+    palette.setColor(QPalette::HighlightedText, dark ? QColor(Qt::black) : QColor(Qt::white));
+    palette.setColor(QPalette::Link, c.highlight);
+    palette.setColor(QPalette::LinkVisited, c.highlight);
+    for (auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText}) {
+        palette.setColor(QPalette::Disabled, role, disabled);
+    }
+    return palette;
+}
+
+/// The palette for an explicit light or dark appearance. A theme from themeSpec() uses its own; Monochrome and Color
+/// share neutral greys and differ only in the highlight: grey in Monochrome, the teal accent in Color.
 inline QPalette appearancePalette(bool dark, ColorScheme scheme) {
+    if (const ThemeSpec* spec = themeSpec(scheme)) {
+        return themePalette(dark ? spec->dark : spec->light, dark);
+    }
     const QColor window = dark ? QColor("#1C1C1C") : QColor("#F4F4F4");
     const QColor base = dark ? QColor("#242424") : QColor("#FFFFFF");
     const QColor text = dark ? QColor("#E8E8E8") : QColor("#1E1E1E");
@@ -358,8 +581,13 @@ inline QPalette appearancePalette(bool dark, ColorScheme scheme) {
     return palette;
 }
 
-inline Tokens fromPalette(const QPalette& palette) {
-    const bool dark = palette.color(QPalette::Window).lightness() < 128;
+/// The active scheme's own tokens, before any accent the learner chose.
+inline Tokens schemeTokens(bool dark) {
+    if (const ThemeSpec* spec = themeSpec(activeScheme())) {
+        const ThemeColors& c = dark ? spec->dark : spec->light;
+        return {c.window, c.base, dark ? c.button : c.base, c.keyText, c.highlight, c.correct, c.incorrect,
+                c.incorrectBackground, c.pending, dark};
+    }
     if (activeScheme() == ColorScheme::Monochrome) {
         // Right and wrong are told apart by the wrong character's own background (and by the strike-through the typing
         // views add), never by hue.
@@ -382,6 +610,17 @@ inline Tokens fromPalette(const QPalette& palette) {
             dark ? QColor(255, 138, 138) : QColor(175, 25, 25),
             dark ? QColor(90, 28, 28) : QColor(255, 224, 224),
             dark ? QColor(175, 182, 194) : QColor(95, 102, 114), dark};
+}
+
+inline Tokens fromPalette(const QPalette& palette) {
+    const bool dark = palette.color(QPalette::Window).lightness() < 128;
+    Tokens tokens = schemeTokens(dark);
+    tokens.onTarget = dark ? QColor(Qt::black) : QColor(Qt::white);
+    if (customAccent().isValid()) {
+        tokens.target = customAccent();
+        tokens.onTarget = readableOn(customAccent());
+    }
+    return tokens;
 }
 
 }  // namespace typing::ui::theme

@@ -252,8 +252,10 @@ application::ProgressLoadResult JsonProgressRepository::load() {
     const application::KeyboardLayout &savedLayout =
         application::KeyboardLayout::byId(prefsObj.value(QStringLiteral("keyboardLayout")).toString().toStdString());
     prefs.keyboardLayout = savedLayout.lessonsReady() ? savedLayout.id() : application::KeyboardLayout::usQwerty().id();
-    prefs.colorScheme = prefsObj.value(QStringLiteral("colorScheme")).toString() == QLatin1String("color")
-                            ? "color"
+    const std::string scheme = prefsObj.value(QStringLiteral("colorScheme")).toString().toStdString();
+    prefs.colorScheme = std::find(domain::kColorSchemes.begin(), domain::kColorSchemes.end(), scheme) !=
+                                domain::kColorSchemes.end()
+                            ? scheme
                             : "monochrome";
     const QString appearance = prefsObj.value(QStringLiteral("appearance")).toString();
     prefs.appearance = (appearance == QLatin1String("light") || appearance == QLatin1String("dark"))
@@ -266,6 +268,10 @@ application::ProgressLoadResult JsonProgressRepository::load() {
         prefs.fingerAccents[static_cast<std::size_t>(i)] =
             hexColor.match(accent).hasMatch() ? accent.toLower().toStdString() : std::string();
     }
+    const QString accentColor = prefsObj.value(QStringLiteral("accentColor")).toString();
+    prefs.accentColor = hexColor.match(accentColor).hasMatch() ? accentColor.toLower().toStdString() : std::string();
+    prefs.cornerStyle = prefsObj.value(QStringLiteral("cornerStyle")).toString() == QLatin1String("square") ? "square" : "rounded";
+    prefs.density = prefsObj.value(QStringLiteral("density")).toString() == QLatin1String("compact") ? "compact" : "comfortable";
     for (const QJsonValue& file : prefsObj.value(QStringLiteral("customFontFiles")).toArray()) {
         if (file.isString() && !file.toString().isEmpty()) {
             prefs.customFontFiles.push_back(file.toString().toStdString());
@@ -336,6 +342,9 @@ application::ProgressSaveResult JsonProgressRepository::save(const domain::UserP
         accentsArr.append(QString::fromStdString(accent));
     }
     prefsObj.insert(QStringLiteral("fingerAccents"), accentsArr);
+    prefsObj.insert(QStringLiteral("accentColor"), QString::fromStdString(profile.preferences().accentColor));
+    prefsObj.insert(QStringLiteral("cornerStyle"), QString::fromStdString(profile.preferences().cornerStyle));
+    prefsObj.insert(QStringLiteral("density"), QString::fromStdString(profile.preferences().density));
     prefsObj.insert(QStringLiteral("showCharacterFeedback"),
                     profile.preferences().showCharacterFeedback);
     prefsObj.insert(QStringLiteral("soundEnabled"), profile.preferences().soundEnabled);

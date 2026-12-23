@@ -4,6 +4,7 @@
 #include "domain/LessonProgress.h"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <numeric>
 #include <string>
@@ -14,16 +15,28 @@
 
 namespace typing::domain {
 
+/// Every colour theme a profile can name, the default first. ui/Theme.h gives each one its colours.
+inline constexpr std::array<std::string_view, 7> kColorSchemes{"monochrome", "color", "paper", "ocean",
+                                                               "forest", "plum", "contrast"};
+
 struct ProfilePreferences {
     std::string preferredCategory;
     std::string preferredDifficulty;
     int textScalePercent = 100;
     /// Empty means the system default font.
     std::string fontFamily;
-    /// "monochrome" (the default) or "color". Anything else is treated as monochrome when loaded.
+    /// One of kColorSchemes: "monochrome" (the default), "color" (the original teal look) or one of the other themes.
+    /// Anything else is treated as monochrome when loaded.
     std::string colorScheme = "monochrome";
     /// "system" (the default, follows the desktop), "light" or "dark". Anything else is treated as system when loaded.
     std::string appearance = "system";
+    /// The app's accent as "#rrggbb": buttons, focus, selections and the next key. "" keeps the theme's own accent.
+    std::string accentColor;
+    /// "rounded" (the default) or "square": the corners of cards and controls. Anything else is treated as rounded.
+    std::string cornerStyle = "rounded";
+    /// "comfortable" (the default) or "compact": the room around and inside cards and controls. Anything else is
+    /// treated as comfortable.
+    std::string density = "comfortable";
     /// Keyboard accent per finger as "#rrggbb", in the order pinky, ring, middle, index, thumb; "" keeps the colour
     /// the scheme gives that finger. Always five entries.
     std::vector<std::string> fingerAccents = std::vector<std::string>(5);

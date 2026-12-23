@@ -1,3 +1,4 @@
+#include "domain/UserProfile.h"
 #include "ui/FingerColors.h"
 #include "ui/Theme.h"
 
@@ -39,13 +40,19 @@ QPalette darkPalette() {
     return dark;
 }
 
-/// Colour and accent state is global; every test puts it back as it found it.
+/// Colour, accent, corner and spacing state is global; every test puts it back as it found it.
 struct SchemeGuard {
     theme::ColorScheme saved = theme::activeScheme();
     std::array<QColor, 5> accents = typing::ui::customFingerAccents();
+    QColor accent = theme::customAccent();
+    theme::Corners corners = theme::activeCorners();
+    theme::Density density = theme::activeDensity();
     ~SchemeGuard() {
         theme::activeScheme() = saved;
         typing::ui::customFingerAccents() = accents;
+        theme::customAccent() = accent;
+        theme::activeCorners() = corners;
+        theme::activeDensity() = density;
     }
 };
 
@@ -134,6 +141,98 @@ void testTokensKeepTextReadable() {
     }
 }
 
+// Every theme with its own palette reads at WCAG AA or better, light and dark, in the window and in the typing views.
+void testEveryThemeIsReadable() {
+    SchemeGuard guard;
+    int checked = 0;
+    for (const theme::ThemeInfo &info : theme::themes) {
+        if (theme::themeSpec(info.scheme) == nullptr) {
+            continue;  // Monochrome and Color: covered above
+        }
+        theme::activeScheme() = info.scheme;
+        for (bool dark : {false, true}) {
+            const QPalette pal = theme::appearancePalette(dark, info.scheme);
+            const auto t = theme::fromPalette(pal);
+            assert(t.dark == dark);
+            assert(contrast(pal.color(QPalette::Text), pal.color(QPalette::Base)) >= 7.0);
+            assert(contrast(pal.color(QPalette::WindowText), pal.color(QPalette::Window)) >= 7.0);
+            assert(contrast(pal.color(QPalette::ButtonText), pal.color(QPalette::Button)) >= 4.5);
+            assert(contrast(pal.color(QPalette::HighlightedText), pal.color(QPalette::Highlight)) >= 4.5);
+            assert(contrast(t.correct, t.card) >= 4.5 && contrast(t.incorrect, t.incorrectBackground) >= 4.5);
+            assert(contrast(t.pending, t.card) >= 4.5 && contrast(t.keyText, t.keyCap) >= 4.5);
+            assert(contrast(t.target, t.keyCap) >= 3.0 && contrast(t.onTarget, t.target) >= 4.5);
+        }
+        std::set<QRgb> fingers;
+        for (auto finger : {typing::application::Finger::Pinky, typing::application::Finger::Ring,
+                            typing::application::Finger::Middle, typing::application::Finger::Index,
+                            typing::application::Finger::Thumb}) {
+            fingers.insert(typing::ui::fingerColor(finger).rgb());
+        }
+        assert(fingers.size() == 5);
+        ++checked;
+    }
+    assert(checked == 5);
+}
+
+// The settings page offers exactly the themes a profile can save, under the same ids.
+void testThemeIdsMatchTheSavedOnes() {
+    assert(theme::themes.size() == typing::domain::kColorSchemes.size());
+    for (std::size_t i = 0; i < theme::themes.size(); ++i) {
+        assert(theme::themes[i].id == typing::domain::kColorSchemes[i]);
+        assert(theme::schemeFromId(theme::themes[i].id) == theme::themes[i].scheme);
+    }
+    assert(theme::schemeFromId("neon") == theme::ColorScheme::Monochrome);
+}
+
+// A chosen accent replaces the theme's in every theme, with black or white text on it, whichever reads.
+void testChosenAccentWinsWithReadableText() {
+    SchemeGuard guard;
+    for (const theme::ThemeInfo &info : theme::themes) {
+        theme::activeScheme() = info.scheme;
+        theme::customAccent() = QColor("#FFD000");
+        for (const QPalette &pal : {lightPalette(), darkPalette()}) {
+            const auto t = theme::fromPalette(pal);
+            assert(t.target == QColor("#FFD000") && t.onTarget == QColor(Qt::black));
+        }
+    }
+    theme::customAccent() = QColor("#202060");
+    assert(theme::fromPalette(lightPalette()).onTarget == QColor(Qt::white));
+    QPalette palette;
+    theme::setAccent(palette, QColor("#202060"));
+    assert(palette.color(QPalette::Highlight) == QColor("#202060"));
+    assert(palette.color(QPalette::HighlightedText) == QColor(Qt::white));
+    theme::customAccent() = QColor();
+    theme::activeScheme() = theme::ColorScheme::Color;
+    assert(theme::fromPalette(lightPalette()).target == QColor("#0E8C7C"));  // no accent: the theme's own
+}
+
+// Corners and spacing redraw a style sheet's radii, paddings and control heights, and a shaped sheet can be shaped
+// again either way without losing its design sizes.
+void testShapedFollowsCornersAndSpacing() {
+    SchemeGuard guard;
+    const QString sheet = QStringLiteral(
+        "QPushButton { border-radius: 10px; padding: 6px 14px; min-height: 28px; } QMenu::item { padding-left: 32px; }");
+    theme::activeCorners() = theme::Corners::Rounded;
+    theme::activeDensity() = theme::Density::Comfortable;
+    const QString design = theme::shaped(sheet);
+    assert(design.contains(QStringLiteral("border-radius: 10px")) && design.contains(QStringLiteral("padding: 6px 14px")));
+    assert(design.contains(QStringLiteral("min-height: 28px")));
+
+    theme::activeCorners() = theme::Corners::Square;
+    theme::activeDensity() = theme::Density::Compact;
+    const QString small = theme::shaped(design);
+    assert(small.contains(QStringLiteral("border-radius: 0px")) && small.contains(QStringLiteral("padding: 4px 9px")));
+    assert(small.contains(QStringLiteral("min-height: 19px")));
+    assert(small.contains(QStringLiteral("padding-left: 32px")));  // only the properties named are shaped
+    assert(theme::shaped(small) == small);                         // shaping twice changes nothing
+    assert(theme::shaped(QStringLiteral("padding: 12px")) == QStringLiteral("padding: 8px/*design:12px*/"));
+
+    theme::activeCorners() = theme::Corners::Rounded;
+    theme::activeDensity() = theme::Density::Comfortable;
+    assert(theme::shaped(small) == design);  // and back again
+    assert(theme::cornerRadius(14) == 14 && theme::spaced(12) == 12);
+}
+
 void testStyleSheetsNeverFixTextSize() {
     const QString sheets[] = {theme::cardStyleSheet(QStringLiteral("QLabel")), theme::groupBoxStyleSheet(), theme::scrollBarStyleSheet(), theme::comboBoxStyleSheet(QPalette()),
                               theme::compactGroupBoxStyleSheet(), theme::progressLineStyleSheet(),
@@ -181,6 +280,10 @@ int main(int argc, char **argv) {
     testCustomFingerAccentWinsInEveryScheme();
     testGrayscalePaletteRemovesAllColour();
     testTokensKeepTextReadable();
+    testEveryThemeIsReadable();
+    testThemeIdsMatchTheSavedOnes();
+    testChosenAccentWinsWithReadableText();
+    testShapedFollowsCornersAndSpacing();
     testStyleSheetsNeverFixTextSize();
     testTextRolesFormAScale();
     testColumnHasFixedMarginsAndScrolls();

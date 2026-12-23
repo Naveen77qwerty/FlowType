@@ -63,7 +63,7 @@ void LessonListDelegate::paint(QPainter *painter, const QStyleOptionViewItem &op
 
     const QRect row = area.adjusted(2, 2, -2, -2);
     QPainterPath background;
-    background.addRoundedRect(QRectF(row), 8, 8);
+    background.addRoundedRect(QRectF(row), theme::cornerRadius(8), theme::cornerRadius(8));
     painter->fillPath(background, selected ? pal.color(QPalette::Highlight) : pal.color(QPalette::Base));
     painter->setPen(QPen(focused ? pal.color(QPalette::Highlight) : pal.color(QPalette::Mid), focused ? 2 : 1));
     painter->drawPath(background);

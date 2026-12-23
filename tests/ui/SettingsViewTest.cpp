@@ -191,10 +191,96 @@ void testKeyboardLayoutSetting() {
     assert(left.count() == 1 && againCombo->currentData().toString() == QStringLiteral("es"));
 }
 
+/// Theme, accent, corners and spacing are kept like every setting. Each look change is sent to the window to show
+/// (lookPreviewed) before it is saved, the keyboard layout is not, and leaving without saving shows the saved look again.
+void testLookSettingsArePreviewedAndSaved() {
+    namespace theme = typing::ui::theme;
+    QTemporaryDir directory;
+    assert(directory.isValid());
+    const std::string file = directory.filePath(QStringLiteral("profile.json")).toStdString();
+    auto service = std::make_shared<ProgressService>(std::make_shared<JsonProgressRepository>(file));
+    SettingsView view(service);
+    std::vector<ProfilePreferences> previews;
+    QObject::connect(&view, &SettingsView::lookPreviewed,
+                     [&previews](const ProfilePreferences &look) { previews.push_back(look); });
+    view.show();
+    QApplication::processEvents();
+
+    auto *themeCombo = view.findChild<QComboBox *>(QStringLiteral("colorSchemeCombo"));
+    auto *accent = view.findChild<QPushButton *>(QStringLiteral("accentColorButton"));
+    auto *resetAccent = view.findChild<QPushButton *>(QStringLiteral("resetAccentColorButton"));
+    auto *corners = view.findChild<QComboBox *>(QStringLiteral("cornerStyleCombo"));
+    auto *density = view.findChild<QComboBox *>(QStringLiteral("densityCombo"));
+    auto *layoutCombo = view.findChild<QComboBox *>(QStringLiteral("keyboardLayoutCombo"));
+    auto *save = view.findChild<QPushButton *>(QStringLiteral("saveSettingsButton"));
+    assert(themeCombo && accent && resetAccent && corners && density && layoutCombo && save);
+
+    // Every theme a profile can save is offered, in the same order, each with a swatch.
+    assert(themeCombo->count() == static_cast<int>(typing::domain::kColorSchemes.size()));
+    for (int i = 0; i < themeCombo->count(); ++i) {
+        assert(themeCombo->itemData(i).toString().toStdString() == typing::domain::kColorSchemes[static_cast<std::size_t>(i)]);
+        assert(!themeCombo->itemIcon(i).isNull());
+    }
+    assert(themeCombo->itemText(themeCombo->findData(QStringLiteral("color"))) == QStringLiteral("Teal"));
+    // The defaults: the theme's own accent, rounded corners, comfortable spacing. Filling the form previews nothing.
+    assert(accent->text().startsWith(QStringLiteral("Theme accent: ")));
+    assert(corners->currentData().toString() == QStringLiteral("rounded"));
+    assert(density->currentData().toString() == QStringLiteral("comfortable"));
+    assert(previews.empty());
+
+    // Each look change is previewed at once on top of the saved settings; nothing is saved yet.
+    themeCombo->setCurrentIndex(themeCombo->findData(QStringLiteral("ocean")));
+    assert(previews.size() == 1 && previews.back().colorScheme == "ocean");
+    view.setAccentColor(QColor("#123456"));
+    assert(accent->text() == QStringLiteral("Custom: #123456"));
+    assert(previews.back().accentColor == "#123456" && previews.back().colorScheme == "ocean");
+    corners->setCurrentIndex(corners->findData(QStringLiteral("square")));
+    assert(previews.back().cornerStyle == "square");
+    density->setCurrentIndex(density->findData(QStringLiteral("compact")));
+    assert(previews.back().density == "compact");
+    assert(service->profile().preferences().colorScheme == "monochrome");
+    const std::size_t lookChanges = previews.size();
+    if (layoutCombo->count() > 1) {
+        layoutCombo->setCurrentIndex(1);
+        assert(previews.size() == lookChanges);  // the keyboard layout is not part of the look
+    }
+
+    // Leaving without saving drops the changes and previews the saved look again.
+    answerNextDialog(QMessageBox::Discard);
+    view.requestBack();
+    assert(themeCombo->currentData().toString() == QStringLiteral("monochrome"));
+    assert(corners->currentData().toString() == QStringLiteral("rounded"));
+    assert(density->currentData().toString() == QStringLiteral("comfortable"));
+    assert(accent->text().startsWith(QStringLiteral("Theme accent: ")));
+    const ProfilePreferences &reverted = previews.back();
+    assert(reverted.colorScheme == "monochrome" && reverted.accentColor.empty());
+    assert(reverted.cornerStyle == "rounded" && reverted.density == "comfortable");
+
+    // Saved, they are kept on disk.
+    themeCombo->setCurrentIndex(themeCombo->findData(QStringLiteral("ocean")));
+    view.setAccentColor(QColor("#123456"));
+    corners->setCurrentIndex(corners->findData(QStringLiteral("square")));
+    density->setCurrentIndex(density->findData(QStringLiteral("compact")));
+    save->click();
+    for (const ProfilePreferences &kept : {service->profile().preferences(), JsonProgressRepository(file).load().profile.preferences()}) {
+        assert(kept.colorScheme == "ocean" && kept.accentColor == "#123456");
+        assert(kept.cornerStyle == "square" && kept.density == "compact");
+    }
+
+    // "Use theme accent" brings back the theme's own accent for the appearance in use.
+    resetAccent->click();
+    const bool systemDark = theme::systemPalette().color(QPalette::Window).lightness() < 128;
+    const QColor oceanAccent = theme::appearancePalette(systemDark, theme::ColorScheme::Ocean).color(QPalette::Highlight);
+    assert(accent->text() == QStringLiteral("Theme accent: %1").arg(oceanAccent.name()));
+    save->click();
+    assert(service->profile().preferences().accentColor.empty());
+}
+
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     testUsers();
     testKeyboardLayoutSetting();
+    testLookSettingsArePreviewedAndSaved();
     QTemporaryDir directory;
     assert(directory.isValid());
     auto service = std::make_shared<ProgressService>(

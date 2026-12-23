@@ -467,9 +467,9 @@ void LiveTypingWidget::renderPrompt() {
     const QString borderColor = hasFocus()
                                     ? pal.color(QPalette::Highlight).name()
                                     : pal.color(QPalette::Mid).name();
-    promptDisplay_->setStyleSheet(
+    promptDisplay_->setStyleSheet(theme::shaped(
         QStringLiteral("QTextEdit { border: 2px solid %1; border-radius: 14px; padding: 10px; }")
-            .arg(borderColor));
+            .arg(borderColor)));
 }
 
 void LiveTypingWidget::updateStatusBanner(const QString &notice) {

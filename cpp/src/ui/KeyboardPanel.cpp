@@ -36,7 +36,8 @@ KeyboardPanel::KeyboardPanel(QWidget *parent) : QWidget(parent) {
     menu_->setAttribute(Qt::WA_TranslucentBackground);
     // A heading as a label of its own: a style sheet leaves a menu's built-in section title unpainted.
     auto *heading = new QLabel(QStringLiteral("Keyboard layout"), menu_);
-    heading->setStyleSheet(QStringLiteral("font-weight: bold; padding: 6px 16px 6px 32px; background: transparent;"));
+    // The left padding lines the heading up with the entries, whose left padding holds the tick (see menuStyleSheet).
+    heading->setStyleSheet(QStringLiteral("font-weight: bold; padding: 6px 16px; padding-left: 32px; background: transparent;"));
     auto *headingAction = new QWidgetAction(menu_);
     headingAction->setDefaultWidget(heading);
     menu_->addAction(headingAction);

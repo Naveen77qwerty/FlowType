@@ -15,6 +15,10 @@ namespace typing::application {
 class ProgressService;
 }
 
+namespace typing::domain {
+struct ProfilePreferences;
+}
+
 namespace typing::ui {
 class PracticeView;
 class TeachingView;
@@ -36,7 +40,10 @@ protected:
     void closeEvent(QCloseEvent *event) override;
 
 private:
+    /// Applies the active user's saved settings.
     void applyPreferences();
+    /// Applies `preferences` to the whole app: the saved ones, or the look settings is showing before it is saved.
+    void applyPreferences(const typing::domain::ProfilePreferences &preferences);
     void applyControlStyles(const QPalette &palette);
     void showHome();
     void navigateBack();

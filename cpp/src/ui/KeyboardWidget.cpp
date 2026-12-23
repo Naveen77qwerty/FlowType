@@ -219,7 +219,7 @@ void KeyboardWidget::paintEvent(QPaintEvent *) {
             }
 
             // Label colour: target keys use the contrast colour, spare keys are dimmed.
-            QColor textColor = isTarget ? (tokens.dark ? Qt::black : Qt::white) : ((info || isShift) ? tokens.keyText : tokens.pending);
+            QColor textColor = isTarget ? tokens.onTarget : ((info || isShift) ? tokens.keyText : tokens.pending);
             painter.setPen(textColor);
 
             const auto drawFitted = [&](const QString &text, const QRectF &area, qreal pixelFactor, Qt::Alignment align) {
