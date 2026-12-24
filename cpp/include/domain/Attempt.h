@@ -2,6 +2,7 @@
 
 #include "domain/CharacterStatus.h"
 #include "domain/KeyErrorSummary.h"
+#include "domain/TypingObservation.h"
 
 #include <chrono>
 #include <cstddef>
@@ -59,7 +60,7 @@ public:
 
     /// Removes the last typed code point if InProgress and input is non-empty.
     /// Returns true if a character was removed.
-    bool backspace();
+    bool backspace(TimePoint now = Clock::now());
 
     /// Ends the attempt (for example, when the user stops early).
     /// Safe to call on an already completed attempt (no-op, returns false).
@@ -85,6 +86,17 @@ public:
     [[nodiscard]] std::size_t backspaceCount() const noexcept { return backspaceCount_; }
     /// Aggregates expected-key exposures, substitutions, misses, and corrected mistakes.
     [[nodiscard]] std::vector<KeyErrorSummary> keyErrorSummaries() const;
+    /// What the attempt showed about each key, and each run of two and three letters, over the text reached so far.
+    ///
+    /// Rules: an error is a wrong first keystroke at a position, so a fixed mistake still counts (and is also counted as
+    /// corrected). A run's error is a wrong first keystroke at its last letter while its earlier letters were right first
+    /// time; a run whose earlier letters were wrong is not observed at all, so one slip is blamed on the run leading into
+    /// it and not on the runs after it. Latency is the pause before a first keystroke that was right, measured from the
+    /// keystroke before it (Backspace included); the first keystroke, the first after a pause, and pauses over
+    /// kMaxTimedPauseMs (the learner looked away) are not timed.
+    [[nodiscard]] AttemptObservations observations() const;
+
+    static constexpr double kMaxTimedPauseMs = 3000.0;
 
     [[nodiscard]] std::optional<TimePoint> startTime() const noexcept { return startTime_; }
     [[nodiscard]] std::optional<TimePoint> endTime() const noexcept { return endTime_; }
@@ -106,6 +118,12 @@ private:
     std::vector<std::size_t> substitutionsByPosition_;
     std::vector<std::size_t> correctedByPosition_;
     std::vector<std::vector<TypedKeyErrorSummary>> typedSubstitutionsByPosition_;
+    /// Per position: whether its first keystroke was right (1), wrong (-1) or not made yet (0).
+    std::vector<signed char> firstTryByPosition_;
+    /// Per position: the pause in milliseconds before a first keystroke that was right, or -1 when not timed.
+    std::vector<double> latencyMsByPosition_;
+    /// The last keystroke (typed or Backspace); empty before the first one and after a pause.
+    std::optional<TimePoint> lastKeystrokeTime_;
 };
 
 }  // namespace typing::domain

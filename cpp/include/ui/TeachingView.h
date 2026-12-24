@@ -1,5 +1,6 @@
 #pragma once
 
+#include "application/ExerciseGenerator.h"
 #include "application/LessonLocalizer.h"
 #include "application/LessonRunner.h"
 #include "application/ProgressService.h"
@@ -8,7 +9,9 @@
 #include <QWidget>
 
 #include <memory>
+#include <random>
 #include <string>
+#include <utility>
 
 class QEvent;
 class QLabel;
@@ -51,6 +54,9 @@ public:
 public slots:
     /// The active user changed: show their lessons and progress.
     void refreshForUser();
+    /// Settings were saved: show which lessons are open now (see ProfilePreferences::unlockAllLessons), keeping the
+    /// selection.
+    void refreshLessonStates();
     /// The keyboard layout changed: show the lessons with the glyphs of the new layout, right where the learner is. A
     /// lesson in progress stays on its screen, which starts again with the new text.
     void refreshForLayout();
@@ -81,9 +87,12 @@ private slots:
     void repeatCurrentLesson();
 
 private:
-    /// Shows the lesson the runner has just started: its first screen, or the upcoming-feature notice for a lesson
-    /// built around personalized practice.
+    /// Shows the lesson the runner has just started, on its first screen.
     void openStartedLesson();
+    /// The passage for a personalized-practice screen and what to tell the learner about it: written around their
+    /// weaknesses in the lesson's keys once there is enough evidence, the screen's built-in passage until then.
+    [[nodiscard]] std::pair<std::string, QString> personalizedPassage(const domain::Lesson &lesson,
+                                                                      const domain::LessonScreen &screen);
     /// Whether the view is large enough to show the keyboard at its one size.
     [[nodiscard]] bool keyboardFits() const;
     void setKeyboardWanted(bool wanted);
@@ -149,6 +158,8 @@ private:
     std::string completedLessonId_;
     std::string nextLessonId_;  ///< set on the completion page when the finished lesson unlocked another
     QPushButton *nextLessonButton_ = nullptr;
+    application::ExerciseGenerator exercises_;
+    std::mt19937 rng_{std::random_device{}()};
 };
 
 }  // namespace typing::ui

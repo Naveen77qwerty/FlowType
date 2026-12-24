@@ -41,11 +41,18 @@ public:
     /// Like every setting it is kept once settings are saved.
     void setFingerAccent(application::Finger finger, const QColor &color);
 
+    /// Chooses the app's accent colour. An invalid colour goes back to the theme's own accent. Like every setting it is
+    /// kept once settings are saved.
+    void setAccentColor(const QColor &color);
+
 signals:
     void backRequested();
     void settingsSaved();
     /// Another user is now the active one (switched to, or just added).
     void activeUserChanged();
+    /// The look the form now shows (theme, appearance, accents, corners, spacing, text size and font) on top of the
+    /// saved settings, for the window to wear before it is saved. After a discard it is the saved look again.
+    void lookPreviewed(const typing::domain::ProfilePreferences &preferences);
 
 protected:
     void showEvent(QShowEvent *event) override;
@@ -64,13 +71,24 @@ private:
     void showSavedPreferences();
     void fillFontCombo(const QString &selectedFamily);
     void refreshAccentButtons();
+    /// Whether the form's appearance is dark, resolving "system" against the desktop's own palette.
+    [[nodiscard]] bool appearanceIsDark() const;
+    void refreshAppearanceButton();
+    void refreshAccentColorButton();
+    /// The saved settings with the form's look in place of theirs.
+    [[nodiscard]] domain::ProfilePreferences lookFromForm() const;
+    /// Shows the form's look in the window (lookPreviewed), unless the form is being filled from the saved settings.
+    void previewLook();
 
     std::shared_ptr<application::ProgressService> progressService_;
     std::shared_ptr<const application::LessonRepository> lessonRepository_;
     QLabel *saveStatusLabel_ = nullptr;
     QLabel *userStatusLabel_ = nullptr;
     std::vector<std::string> customFontFiles_;
+    QString appearance_ = QStringLiteral("system");  // "system", "light" or "dark"
     std::array<QString, 5> fingerAccents_;  // "#rrggbb" per finger (pinky..thumb), empty: the scheme's colour
+    QString accentColor_;  // "#rrggbb", empty: the theme's accent
+    bool fillingForm_ = false;  // true while showSavedPreferences() sets the controls
 };
 
 }  // namespace typing::ui

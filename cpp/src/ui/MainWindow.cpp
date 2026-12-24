@@ -38,7 +38,10 @@
 #include <QTimer>
 #include <QStackedWidget>
 #include <QKeySequence>
+#include <QLayout>
 #include <QListWidget>
+#include <QMargins>
+#include <QVariant>
 #include <QVBoxLayout>
 #include <QWidget>
 
@@ -124,7 +127,7 @@ MainWindow::MainWindow(
     : QMainWindow(parent),
       progressService_(std::move(progressService)),
       defaultFontFamily_(QApplication::font().family()),
-      standardPalette_(QApplication::palette()) {
+      standardPalette_(typing::ui::theme::systemPalette()) {
     setWindowTitle(QStringLiteral("FlowType_"));
     setWindowIcon(QIcon(locateResource(QStringLiteral("icons/flowtype.png"))));
     resize(1280, 800);
@@ -306,8 +309,13 @@ MainWindow::MainWindow(
         findChild<QPushButton *>(QStringLiteral("homeTeachingButton"))->setFocus(Qt::OtherFocusReason);
     });
     connect(settingsView_, &typing::ui::SettingsView::backRequested, this, &MainWindow::closeSettings);
-    connect(settingsView_, &typing::ui::SettingsView::settingsSaved,
-            this, &MainWindow::applyPreferences);
+    connect(settingsView_, &typing::ui::SettingsView::settingsSaved, this, [this]() {
+        applyPreferences();
+        teachingView_->refreshLessonStates();
+    });
+    // While settings are open the app wears the look the form shows, saved or not.
+    connect(settingsView_, &typing::ui::SettingsView::lookPreviewed, this,
+            [this](const typing::domain::ProfilePreferences &look) { applyPreferences(look); });
     connect(settingsView_, &typing::ui::SettingsView::activeUserChanged, this, [this]() {
         applyPreferences();  // each user has their own settings
         practiceView_->refreshForUser();
@@ -402,6 +410,11 @@ MainWindow::MainWindow(
                 }
             });
 
+    // The major version, in the top-left corner: "v2".
+    auto *versionLabel = new QLabel(QStringLiteral("v%1").arg(FLOWTYPE_VERSION_MAJOR), homeContent);
+    versionLabel->setObjectName(QStringLiteral("homeVersionLabel"));
+    versionLabel->setAccessibleName(QStringLiteral("FlowType version %1").arg(FLOWTYPE_VERSION_MAJOR));
+    rootLayout->addWidget(versionLabel, 0, Qt::AlignLeft | Qt::AlignTop);
     rootLayout->addStretch(1);
     rootLayout->addWidget(titleLabel);
     rootLayout->addLayout(subtitleRow);
@@ -554,8 +567,11 @@ void MainWindow::applyPreferences() {
     if (!progressService_) {
         return;
     }
-    const auto &preferences = progressService_->profile().preferences();
-    const qreal scale = static_cast<qreal>(preferences.textScalePercent) / 100.0;
+    applyPreferences(progressService_->profile().preferences());
+}
+
+void MainWindow::applyPreferences(const typing::domain::ProfilePreferences &preferences) {
+    const qreal scale = typing::ui::theme::textScale(preferences.textSizePx);
     // Fonts the learner added are loaded first, so a saved family is available before it is applied. A family that
     // is no longer installed (its file was moved) falls back to the default.
     for (const std::string &file : preferences.customFontFiles) {
@@ -593,26 +609,49 @@ void MainWindow::applyPreferences() {
     applicationFont.setFamily(family.isEmpty() ? defaultFontFamily_ : family);
     QApplication::setFont(applicationFont);
 
-    // The look: the scheme and the finger accents are read by every painted widget, and the palette is the system one
-    // (Color) or the same palette in greys (Monochrome), so no system accent colour survives in a monochrome app.
+    // The look: the scheme, the accents, the corners and the spacing are read by every painted widget and style sheet.
+    // With the "system" appearance, Color uses the system palette and Monochrome the same palette in greys, so no
+    // system accent colour survives in a monochrome app; the other themes use their own palette for the system's light
+    // or dark. A chosen accent then replaces the highlight in every theme.
     namespace theme = typing::ui::theme;
-    theme::activeScheme() =
-        preferences.colorScheme == "color" ? theme::ColorScheme::Color : theme::ColorScheme::Monochrome;
+    theme::activeScheme() = theme::schemeFromId(preferences.colorScheme);
     auto &accents = typing::ui::customFingerAccents();
     for (std::size_t i = 0; i < accents.size(); ++i) {
         accents[i] = i < preferences.fingerAccents.size() && !preferences.fingerAccents[i].empty()
                          ? QColor(QString::fromStdString(preferences.fingerAccents[i]))
                          : QColor();
     }
-    const QPalette palette = theme::activeScheme() == theme::ColorScheme::Monochrome ? theme::grayscale(standardPalette_)
-                                                                                     : standardPalette_;
+    theme::customAccent() =
+        preferences.accentColor.empty() ? QColor() : QColor(QString::fromStdString(preferences.accentColor));
+    theme::activeCorners() = preferences.cornerStyle == "square" ? theme::Corners::Square : theme::Corners::Rounded;
+    theme::activeDensity() = preferences.density == "compact" ? theme::Density::Compact : theme::Density::Comfortable;
+    QPalette palette = theme::lookPalette(QString::fromStdString(preferences.appearance), theme::activeScheme(),
+                                          standardPalette_);
+    if (theme::customAccent().isValid()) {
+        theme::setAccent(palette, theme::customAccent());
+    }
     QApplication::setPalette(palette);
     setPalette(palette);
     applyControlStyles(palette);
-    // Style sheets resolve palette colours and font-relative sizes when they are applied, so re-apply them.
+    // Spacing: every layout keeps its design gaps and margins, and Compact shrinks them. A spacing of -1 comes from the
+    // style and is left to it.
+    for (QLayout *layout : centralWidget()->findChildren<QLayout *>()) {
+        if (!layout->property("designSpacing").isValid()) {
+            layout->setProperty("designSpacing", layout->spacing());
+            layout->setProperty("designMargins", QVariant::fromValue(layout->contentsMargins()));
+        }
+        if (const int spacing = layout->property("designSpacing").toInt(); spacing >= 0) {
+            layout->setSpacing(theme::spaced(spacing));
+        }
+        const QMargins margins = layout->property("designMargins").value<QMargins>();
+        layout->setContentsMargins(theme::spaced(margins.left()), theme::spaced(margins.top()),
+                                   theme::spaced(margins.right()), theme::spaced(margins.bottom()));
+    }
+    // Style sheets resolve palette colours and font-relative sizes when they are applied, so re-apply them, shaped for
+    // the corners and spacing.
     for (QWidget *widget : widgets) {
         if (!widget->styleSheet().isEmpty()) {
-            widget->setStyleSheet(widget->styleSheet());
+            widget->setStyleSheet(theme::shaped(widget->styleSheet()));
         }
         widget->update();  // custom-painted widgets pick up new accents even when the palette did not change
     }

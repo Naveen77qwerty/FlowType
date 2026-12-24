@@ -485,7 +485,7 @@ void TypingCanvas::paintEvent(QPaintEvent *) {
     const QRectF frame = QRectF(rect()).adjusted(1, 1, -1, -1);
     painter.setPen(QPen(focused_ ? pal.color(QPalette::Highlight) : pal.color(QPalette::Mid), 2));
     painter.setBrush(pal.color(QPalette::Base));
-    painter.drawRoundedRect(frame, theme::metrics::cardRadius, theme::metrics::cardRadius);
+    painter.drawRoundedRect(frame, theme::cornerRadius(theme::metrics::cardRadius), theme::cornerRadius(theme::metrics::cardRadius));
 
     const QRect area = rect().adjusted(14, 12, -14, -12);
     painter.setClipRect(area.adjusted(-6, -6, 6, 6));

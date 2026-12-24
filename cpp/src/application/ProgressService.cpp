@@ -113,8 +113,29 @@ ProgressSaveResult ProgressService::switchUser(std::size_t index) {
     return directory_ ? saveRoster() : ProgressSaveResult{true, {}};
 }
 
-ProgressSaveResult ProgressService::recordResult(domain::TestResult result) {
+ProgressSaveResult ProgressService::recordResult(domain::TestResult result,
+                                                 const domain::AttemptObservations &observations) {
     active().profile.addResult(std::move(result));
+    if (!observations.keys.empty()) {
+        active().profile.skills().record(observations);
+    }
+    if (!active().repository) {
+        return {true, {}};
+    }
+    ProgressSaveResult saveResult = active().repository->save(active().profile);
+    if (!saveResult.ok) {
+        lastWarning_ = saveResult.errorMessage;
+    } else {
+        lastWarning_.clear();
+    }
+    return saveResult;
+}
+
+ProgressSaveResult ProgressService::recordObservations(const domain::AttemptObservations &observations) {
+    if (observations.keys.empty()) {
+        return {true, {}};
+    }
+    active().profile.skills().record(observations);
     if (!active().repository) {
         return {true, {}};
     }

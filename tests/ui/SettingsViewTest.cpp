@@ -3,6 +3,7 @@
 #include "infrastructure/JsonProgressRepository.h"
 #include "infrastructure/JsonUserDirectory.h"
 #include "ui/SettingsView.h"
+#include "ui/Theme.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -69,7 +70,7 @@ void testUsers() {
     assert(directory.isValid());
     auto service = ProgressService::forUsers(std::make_shared<JsonUserDirectory>(directory.path().toStdString()));
     ProfilePreferences big;
-    big.textScalePercent = 150;
+    big.textSizePx = 20;
     assert(service->updatePreferences(big).ok);
     SettingsView view(service, std::make_shared<TwoLessons>());
     view.show();
@@ -95,7 +96,7 @@ void testUsers() {
     assert(itemText(view, 1).startsWith(QStringLiteral("Alex (active)")));
     assert(nameEdit->text().isEmpty());
     assert(list->currentRow() == 1);
-    assert(scale->currentData().toInt() == 100);  // the form shows Alex's own settings, not the first user's 150%
+    assert(scale->currentData().toInt() == 0);  // the form shows Alex's own settings, not the first user's 20 px
 
     // Blank and repeated names are refused with a reason, and nobody is added.
     addButton->click();
@@ -122,7 +123,7 @@ void testUsers() {
     assert(switchButton->isEnabled());
     switchButton->click();
     assert(changed.count() == 2 && service->activeUserIndex() == 0);
-    assert(scale->currentData().toInt() == 150);
+    assert(scale->currentData().toInt() == 20);
     assert(itemText(view, 0).startsWith(QStringLiteral("Learner (active)")));
     assert(service->userProfile(1).hasCompletedLesson("lesson-1"));
 
@@ -135,7 +136,7 @@ void testUsers() {
     answerNextDialog(QMessageBox::Discard);
     switchButton->click();
     assert(service->activeUserIndex() == 1 && changed.count() == 3);
-    assert(service->userProfile(0).preferences().textScalePercent == 150);
+    assert(service->userProfile(0).preferences().textSizePx == 20);
 }
 
 /// Any installed font file, so the test can add a real one. Empty when the machine has none.
@@ -190,10 +191,106 @@ void testKeyboardLayoutSetting() {
     assert(left.count() == 1 && againCombo->currentData().toString() == QStringLiteral("es"));
 }
 
+/// Theme, accent, corners and spacing are kept like every setting. Each look change is sent to the window to show
+/// (lookPreviewed) before it is saved, the keyboard layout is not, and leaving without saving shows the saved look again.
+void testLookSettingsArePreviewedAndSaved() {
+    namespace theme = typing::ui::theme;
+    QTemporaryDir directory;
+    assert(directory.isValid());
+    const std::string file = directory.filePath(QStringLiteral("profile.json")).toStdString();
+    auto service = std::make_shared<ProgressService>(std::make_shared<JsonProgressRepository>(file));
+    SettingsView view(service);
+    std::vector<ProfilePreferences> previews;
+    QObject::connect(&view, &SettingsView::lookPreviewed,
+                     [&previews](const ProfilePreferences &look) { previews.push_back(look); });
+    view.show();
+    QApplication::processEvents();
+
+    auto *themeCombo = view.findChild<QComboBox *>(QStringLiteral("colorSchemeCombo"));
+    auto *accent = view.findChild<QPushButton *>(QStringLiteral("accentColorButton"));
+    auto *resetAccent = view.findChild<QPushButton *>(QStringLiteral("resetAccentColorButton"));
+    auto *corners = view.findChild<QComboBox *>(QStringLiteral("cornerStyleCombo"));
+    auto *density = view.findChild<QComboBox *>(QStringLiteral("densityCombo"));
+    auto *layoutCombo = view.findChild<QComboBox *>(QStringLiteral("keyboardLayoutCombo"));
+    auto *save = view.findChild<QPushButton *>(QStringLiteral("saveSettingsButton"));
+    assert(themeCombo && accent && resetAccent && corners && density && layoutCombo && save);
+
+    // Every theme a profile can save is offered, in the same order, each with a swatch.
+    assert(themeCombo->count() == static_cast<int>(typing::domain::kColorSchemes.size()));
+    for (int i = 0; i < themeCombo->count(); ++i) {
+        assert(themeCombo->itemData(i).toString().toStdString() == typing::domain::kColorSchemes[static_cast<std::size_t>(i)]);
+        assert(!themeCombo->itemIcon(i).isNull());
+    }
+    assert(themeCombo->itemText(themeCombo->findData(QStringLiteral("color"))) == QStringLiteral("Teal"));
+    // The defaults: the theme's own accent, rounded corners, comfortable spacing. Filling the form previews nothing.
+    assert(accent->text().startsWith(QStringLiteral("Theme accent: ")));
+    assert(corners->currentData().toString() == QStringLiteral("rounded"));
+    assert(density->currentData().toString() == QStringLiteral("comfortable"));
+    assert(previews.empty());
+
+    // Each look change is previewed at once on top of the saved settings; nothing is saved yet.
+    themeCombo->setCurrentIndex(themeCombo->findData(QStringLiteral("ocean")));
+    assert(previews.size() == 1 && previews.back().colorScheme == "ocean");
+    view.setAccentColor(QColor("#123456"));
+    assert(accent->text() == QStringLiteral("Custom: #123456"));
+    assert(previews.back().accentColor == "#123456" && previews.back().colorScheme == "ocean");
+    corners->setCurrentIndex(corners->findData(QStringLiteral("square")));
+    assert(previews.back().cornerStyle == "square");
+    density->setCurrentIndex(density->findData(QStringLiteral("compact")));
+    assert(previews.back().density == "compact");
+    assert(service->profile().preferences().colorScheme == "monochrome");
+    const std::size_t lookChanges = previews.size();
+    if (layoutCombo->count() > 1) {
+        layoutCombo->setCurrentIndex(1);
+        assert(previews.size() == lookChanges);  // the keyboard layout is not part of the look
+    }
+
+    // Leaving without saving drops the changes and previews the saved look again.
+    answerNextDialog(QMessageBox::Discard);
+    view.requestBack();
+    assert(themeCombo->currentData().toString() == QStringLiteral("monochrome"));
+    assert(corners->currentData().toString() == QStringLiteral("rounded"));
+    assert(density->currentData().toString() == QStringLiteral("comfortable"));
+    assert(accent->text().startsWith(QStringLiteral("Theme accent: ")));
+    const ProfilePreferences &reverted = previews.back();
+    assert(reverted.colorScheme == "monochrome" && reverted.accentColor.empty());
+    assert(reverted.cornerStyle == "rounded" && reverted.density == "comfortable");
+
+    // Saved, they are kept on disk.
+    themeCombo->setCurrentIndex(themeCombo->findData(QStringLiteral("ocean")));
+    view.setAccentColor(QColor("#123456"));
+    corners->setCurrentIndex(corners->findData(QStringLiteral("square")));
+    density->setCurrentIndex(density->findData(QStringLiteral("compact")));
+    save->click();
+    for (const ProfilePreferences &kept : {service->profile().preferences(), JsonProgressRepository(file).load().profile.preferences()}) {
+        assert(kept.colorScheme == "ocean" && kept.accentColor == "#123456");
+        assert(kept.cornerStyle == "square" && kept.density == "compact");
+    }
+
+    // "Use theme accent" brings back the theme's own accent for the appearance in use.
+    resetAccent->click();
+    const bool systemDark = theme::systemPalette().color(QPalette::Window).lightness() < 128;
+    const QColor oceanAccent = theme::appearancePalette(systemDark, theme::ColorScheme::Ocean).color(QPalette::Highlight);
+    assert(accent->text() == QStringLiteral("Theme accent: %1").arg(oceanAccent.name()));
+    save->click();
+    assert(service->profile().preferences().accentColor.empty());
+
+    // With the system appearance, Teal keeps the system's own highlight, and Monochrome its grey: the swatch shows the
+    // accent the app really uses, not the one Teal has in an explicit light or dark appearance.
+    themeCombo->setCurrentIndex(themeCombo->findData(QStringLiteral("color")));
+    const QColor systemHighlight = theme::systemPalette().color(QPalette::Highlight);
+    assert(systemHighlight != theme::appearancePalette(systemDark, theme::ColorScheme::Color).color(QPalette::Highlight));
+    assert(accent->text() == QStringLiteral("Theme accent: %1").arg(systemHighlight.name()));
+    themeCombo->setCurrentIndex(themeCombo->findData(QStringLiteral("monochrome")));
+    assert(accent->text() == QStringLiteral("Theme accent: %1")
+                                 .arg(theme::grayscale(theme::systemPalette()).color(QPalette::Highlight).name()));
+}
+
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     testUsers();
     testKeyboardLayoutSetting();
+    testLookSettingsArePreviewedAndSaved();
     QTemporaryDir directory;
     assert(directory.isValid());
     auto service = std::make_shared<ProgressService>(
@@ -201,7 +298,7 @@ int main(int argc, char *argv[]) {
             directory.filePath(QStringLiteral("profile.json")).toStdString()));
 
     ProfilePreferences initial;
-    initial.textScalePercent = 125;
+    initial.textSizePx = 17;
     initial.showCharacterFeedback = false;
     initial.soundEnabled = true;
     assert(service->updatePreferences(initial).ok);
@@ -209,7 +306,7 @@ int main(int argc, char *argv[]) {
     SettingsView view(service);
     view.show();
     view.activateWindow();
-    QTest::qWaitForWindowActive(&view);
+    (void)QTest::qWaitForWindowActive(&view);
     QApplication::processEvents();
     auto *scale = view.findChild<QComboBox *>(QStringLiteral("textScaleCombo"));
     auto *visual = view.findChild<QCheckBox *>(QStringLiteral("visualFeedbackCheck"));
@@ -230,22 +327,32 @@ int main(int argc, char *argv[]) {
     QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
     assert(scale->hasFocus());
 
-    assert(scale->currentData().toInt() == 125);
+    // Text size goes by pixels: the system's own size first, then every pixel from 12 to 24.
+    assert(scale->currentData().toInt() == 17);
+    assert(scale->count() == 14 && scale->itemData(0).toInt() == 0);
+    assert(scale->itemText(0).startsWith(QStringLiteral("Default (")) && scale->itemText(0).endsWith(QStringLiteral(" px)")));
+    for (int i = 1; i < scale->count(); ++i) {
+        assert(scale->itemData(i).toInt() == 11 + i && scale->itemText(i) == QStringLiteral("%1 px").arg(11 + i));
+    }
     assert(!visual->isChecked());
     assert(sound->isChecked());
+    auto *unlockAll = view.findChild<QCheckBox *>(QStringLiteral("unlockAllLessonsCheck"));
+    assert(unlockAll != nullptr && !unlockAll->isChecked());
 
-    scale->setCurrentIndex(scale->findData(150));
+    scale->setCurrentIndex(scale->findData(20));
     visual->setChecked(true);
     sound->setChecked(false);
+    unlockAll->setChecked(true);
     save->click();
 
     const auto &saved = service->profile().preferences();
-    assert(saved.textScalePercent == 150);
+    assert(saved.textSizePx == 20);
     assert(saved.showCharacterFeedback);
     assert(!saved.soundEnabled);
+    assert(saved.unlockAllLessons);
 
     auto reloaded = JsonProgressRepository(directory.filePath(QStringLiteral("profile.json")).toStdString()).load();
-    assert(reloaded.profile.preferences().textScalePercent == 150);
+    assert(reloaded.profile.preferences().textSizePx == 20);
     assert(reloaded.profile.preferences().showCharacterFeedback);
     assert(!reloaded.profile.preferences().soundEnabled);
 
@@ -337,6 +444,28 @@ int main(int argc, char *argv[]) {
     schemeCombo->setCurrentIndex(schemeCombo->findData(QStringLiteral("monochrome")));
     save->click();
     assert(service->profile().preferences().colorScheme == "monochrome");
+
+    // Appearance: the button flips between dark and light, saving keeps it, leaving without saving drops it.
+    auto *appearance = view.findChild<QPushButton *>(QStringLiteral("appearanceButton"));
+    assert(appearance != nullptr);
+    assert(service->profile().preferences().appearance == "system");
+    const bool systemDark = typing::ui::theme::systemPalette().color(QPalette::Window).lightness() < 128;
+    assert(appearance->text().startsWith(systemDark ? QStringLiteral("Dark") : QStringLiteral("Light")));
+    appearance->click();
+    assert(appearance->text().startsWith(systemDark ? QStringLiteral("Light") : QStringLiteral("Dark")));
+    answerNextDialog(QMessageBox::Discard);
+    view.requestBack();
+    assert(service->profile().preferences().appearance == "system");  // discarded
+    assert(appearance->text().startsWith(systemDark ? QStringLiteral("Dark") : QStringLiteral("Light")));
+    appearance->click();
+    save->click();
+    const std::string flipped = systemDark ? "light" : "dark";
+    assert(service->profile().preferences().appearance == flipped);
+    assert(JsonProgressRepository(directory.filePath(QStringLiteral("profile.json")).toStdString())
+               .load().profile.preferences().appearance == flipped);
+    appearance->click();
+    save->click();
+    assert(service->profile().preferences().appearance == (systemDark ? "dark" : "light"));
 
     // A file that is not a font is refused and nothing changes.
     assert(!view.addFontFile(directory.filePath(QStringLiteral("missing.ttf"))));

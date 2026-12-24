@@ -74,7 +74,7 @@ bool LessonRunner::isLessonUnlocked(
     if (!selected) {
         return false;
     }
-    if (profile.hasCompletedLesson(selected->id)) {
+    if (profile.preferences().unlockAllLessons || profile.hasCompletedLesson(selected->id)) {
         return true;
     }
 

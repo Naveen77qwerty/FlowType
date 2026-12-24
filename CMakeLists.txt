@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(FlowType
-    VERSION 1.0.0
+    VERSION 2.0.0
     DESCRIPTION "FlowType cross-platform desktop typing tutor"
     LANGUAGES CXX
 )

@@ -18,6 +18,8 @@
 #include <QKeyEvent>
 #include <QListWidget>
 #include <QLabel>
+#include <QLayout>
+#include <QMessageBox>
 #include <QPalette>
 #include <QPushButton>
 #include <QScrollArea>
@@ -218,6 +220,111 @@ void testAppearanceSettingsReachTheWholeApp() {
     assert(allGray(window.palette()) && allGray(QApplication::palette()));
     assert(typing::ui::fingerColor(typing::application::Finger::Middle).saturation() == 0);
     assert(typing::ui::fingerColor(typing::application::Finger::Index) == QColor("#ff8800"));  // still chosen
+
+    // The appearance button flips the whole app between dark and light, in either scheme: at once, and Save keeps it.
+    auto *appearance = settings->findChild<QPushButton *>(QStringLiteral("appearanceButton"));
+    assert(appearance != nullptr);
+    const auto isDark = [&window]() { return window.palette().color(QPalette::Window).lightness() < 128; };
+    const bool startedDark = isDark();
+    appearance->click();
+    assert(isDark() == !startedDark);  // shown straight away, before it is saved
+    save->click();
+    assert(isDark() == !startedDark && (QApplication::palette().color(QPalette::Window).lightness() < 128) != startedDark);
+    assert(allGray(window.palette()));
+    appearance->click();
+    save->click();
+    assert(isDark() == startedDark);
+    schemeCombo->setCurrentIndex(schemeCombo->findData(QStringLiteral("color")));
+    appearance->click();
+    save->click();
+    assert(isDark() == !startedDark);
+    assert(theme::fromPalette(window.palette()).dark == !startedDark);
+}
+
+/// Theme, accent, corners and spacing reach the whole app as soon as they are picked in settings, before Save; leaving
+/// without saving puts the saved look back everywhere, and a saved look is worn by a window started later.
+void testLookPreviewReachesTheWholeApp() {
+    namespace theme = typing::ui::theme;
+    auto service = std::make_shared<typing::application::ProgressService>(nullptr);
+    typing::domain::ProfilePreferences preferences;
+    preferences.appearance = "light";  // a fixed appearance, so each theme's light palette is expected
+    (void)service->updatePreferences(preferences);
+    MainWindow window(nullptr, service, 0);
+    window.show();
+    window.activateWindow();
+    (void)QTest::qWaitForWindowActive(&window);
+    QTest::keyClick(&window, Qt::Key_S);
+    QTest::keyClick(&window, Qt::Key_Return);
+    auto *settings = window.findChild<typing::ui::SettingsView *>();
+    assert(settings->isVisible());
+    auto *themeCombo = settings->findChild<QComboBox *>(QStringLiteral("colorSchemeCombo"));
+    auto *corners = settings->findChild<QComboBox *>(QStringLiteral("cornerStyleCombo"));
+    auto *density = settings->findChild<QComboBox *>(QStringLiteral("densityCombo"));
+    auto *save = settings->findChild<QPushButton *>(QStringLiteral("saveSettingsButton"));
+    auto *stack = window.findChild<QStackedWidget *>();
+    auto *practiceCard = window.findChild<QWidget *>(QStringLiteral("homePracticeCard"));
+    QLayout *column = settings->findChild<QWidget *>(QStringLiteral("contentColumn"))->layout();
+    assert(themeCombo && corners && density && save && stack && practiceCard && column);
+    assert(column->spacing() == theme::metrics::spacing);
+
+    // The theme: the palette, the typing colours and the finger colours change before anything is saved.
+    themeCombo->setCurrentIndex(themeCombo->findData(QStringLiteral("ocean")));
+    assert(theme::activeScheme() == theme::ColorScheme::Ocean);
+    assert(window.palette().color(QPalette::Window) == QColor("#EDF3F8"));
+    assert(QApplication::palette().color(QPalette::Highlight) == QColor("#1D65A6"));
+    assert(theme::fromPalette(window.palette()).target == QColor("#1D65A6"));
+    assert(typing::ui::fingerColor(typing::application::Finger::Index) == QColor("#C9890D"));
+    assert(service->profile().preferences().colorScheme == "monochrome");  // not saved
+
+    // The accent replaces the theme's in the palette and on the next key, with text that reads on it.
+    settings->setAccentColor(QColor("#FFD000"));
+    assert(window.palette().color(QPalette::Highlight) == QColor("#FFD000"));
+    assert(window.palette().color(QPalette::HighlightedText) == QColor(Qt::black));
+    const auto tokens = theme::fromPalette(window.palette());
+    assert(tokens.target == QColor("#FFD000") && tokens.onTarget == QColor(Qt::black));
+
+    // Square corners and compact spacing reach style sheets set long before, and every layout.
+    corners->setCurrentIndex(corners->findData(QStringLiteral("square")));
+    assert(stack->styleSheet().contains(QStringLiteral("border-radius: 0px")));
+    assert(!stack->styleSheet().contains(QStringLiteral("border-radius: 10px")));
+    assert(practiceCard->styleSheet().contains(QStringLiteral("border-radius: 0px")));
+    density->setCurrentIndex(density->findData(QStringLiteral("compact")));
+    assert(column->spacing() == theme::spaced(theme::metrics::spacing));
+    assert(column->spacing() < theme::metrics::spacing);
+
+    // Leaving without saving puts the saved look back everywhere.
+    QTimer::singleShot(0, []() {
+        auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+        assert(box != nullptr);
+        box->button(QMessageBox::Discard)->click();
+    });
+    QTest::keyClick(&window, Qt::Key_Escape);
+    assert(!settings->isVisible());
+    assert(theme::activeScheme() == theme::ColorScheme::Monochrome);
+    assert(window.palette().color(QPalette::Window) == QColor("#F4F4F4"));
+    assert(!theme::customAccent().isValid());
+    assert(theme::activeCorners() == theme::Corners::Rounded);
+    assert(stack->styleSheet().contains(QStringLiteral("border-radius: 10px")));
+    assert(practiceCard->styleSheet().contains(QStringLiteral("border-radius: 14px")));
+    assert(column->spacing() == theme::metrics::spacing);
+
+    // Saved, the look stays once settings close, and a window started later wears it from the start.
+    QTest::keyClick(&window, Qt::Key_S);
+    QTest::keyClick(&window, Qt::Key_Return);
+    themeCombo->setCurrentIndex(themeCombo->findData(QStringLiteral("ocean")));
+    settings->setAccentColor(QColor("#FFD000"));
+    corners->setCurrentIndex(corners->findData(QStringLiteral("square")));
+    density->setCurrentIndex(density->findData(QStringLiteral("compact")));
+    save->click();
+    QTest::keyClick(&window, Qt::Key_Escape);
+    assert(!settings->isVisible());
+    assert(theme::activeScheme() == theme::ColorScheme::Ocean && theme::activeCorners() == theme::Corners::Square);
+    assert(window.palette().color(QPalette::Highlight) == QColor("#FFD000"));
+    MainWindow later(nullptr, service, 0);
+    assert(later.palette().color(QPalette::Window) == QColor("#EDF3F8"));
+    assert(later.palette().color(QPalette::Highlight) == QColor("#FFD000"));
+    QLayout *laterColumn = later.findChild<typing::ui::SettingsView *>()->findChild<QWidget *>(QStringLiteral("contentColumn"))->layout();
+    assert(laterColumn->spacing() == theme::spaced(theme::metrics::spacing));
 }
 
 /// The font chosen in settings reaches every label, a window started with it uses it, and "System default" undoes it.
@@ -406,7 +513,7 @@ int main(int argc, char *argv[]) {
     MainWindow window(nullptr, std::make_shared<typing::application::ProgressService>(nullptr), 0);
     window.show();
     window.activateWindow();
-    QTest::qWaitForWindowActive(&window);
+    (void)QTest::qWaitForWindowActive(&window);
     QApplication::processEvents();
 
     auto *practiceButton = window.findChild<QPushButton *>(QStringLiteral("homePracticeButton"));
@@ -515,7 +622,7 @@ int main(int argc, char *argv[]) {
     assert(settings->findChild<QPushButton *>(QStringLiteral("addUserButton"))->hasFocus());
     QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
     assert(scale->hasFocus());
-    scale->setCurrentIndex(scale->findData(150));
+    scale->setCurrentIndex(scale->findData(20));
     QTest::keyClick(scale, Qt::Key_Tab);
     assert(settings->findChild<QComboBox *>(QStringLiteral("fontFamilyCombo"))->hasFocus());
     QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
@@ -524,6 +631,16 @@ int main(int argc, char *argv[]) {
     assert(settings->findChild<QComboBox *>(QStringLiteral("keyboardLayoutCombo"))->hasFocus());
     QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
     assert(settings->findChild<QComboBox *>(QStringLiteral("colorSchemeCombo"))->hasFocus());
+    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+    assert(settings->findChild<QPushButton *>(QStringLiteral("appearanceButton"))->hasFocus());
+    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+    assert(settings->findChild<QPushButton *>(QStringLiteral("accentColorButton"))->hasFocus());
+    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+    assert(settings->findChild<QPushButton *>(QStringLiteral("resetAccentColorButton"))->hasFocus());
+    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+    assert(settings->findChild<QComboBox *>(QStringLiteral("cornerStyleCombo"))->hasFocus());
+    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+    assert(settings->findChild<QComboBox *>(QStringLiteral("densityCombo"))->hasFocus());
     for (int i = 0; i < 5; ++i) {
         QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
         assert(settings->findChild<QPushButton *>(QStringLiteral("fingerAccentButton%1").arg(i))->hasFocus());
@@ -534,6 +651,8 @@ int main(int argc, char *argv[]) {
     assert(visual->hasFocus());
     QTest::keyClick(visual, Qt::Key_Tab);
     QTest::keyClick(sound, Qt::Key_Tab);
+    assert(settings->findChild<QCheckBox *>(QStringLiteral("unlockAllLessonsCheck"))->hasFocus());
+    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
     assert(save->hasFocus());
     QTest::keyClick(save, Qt::Key_Space);
 
@@ -545,4 +664,5 @@ int main(int argc, char *argv[]) {
     testKeyboardLayoutReachesTheKeyboardAndLessons();
     testKeyboardSettingsLinkReturnsToWhereItWasOpened();
     testQuickSettingsChangeTheLayoutWithoutLeavingThePage();
+    testLookPreviewReachesTheWholeApp();
 }

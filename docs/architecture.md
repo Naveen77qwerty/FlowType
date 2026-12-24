@@ -89,7 +89,10 @@ Initial names are guidance; keep each interface small and stable:
 - `ProgressRepository`: loads and saves a versioned local profile and results.
 - `LessonRunner`: tracks lesson screen, target keys, instructions, completion criteria, retakes, and course progression.
 - `KeyErrorAnalyzer`: aggregates wrong, missed, and corrected keys from attempts.
-- `AdaptivePracticeGenerator`: selects short existing content for the strongest weak-key match and includes keys from completed lessons where available.
+- `AdaptivePracticeGenerator`: writes a personalized drill from the skill model once it has enough evidence; otherwise selects short existing content for the strongest weak-key match and includes keys from completed lessons where available.
+- `PracticeCoach`: turns a drill's focus targets into what the learner reads: the evidence, a tip based on where the key sits and what they type instead, and after the drill how each target went.
+- `SentenceGenerator`: writes fresh practice passages from sentence frames with choices, numbers and names, by topic and level. It shuffles without repeats, so no sentence or passage comes back within a session.
+- `SkillModel`, `SkillAssessor`, `ExerciseGenerator`: the personalization engine. They track keys, letter pairs and triples, rank them, and write a passage within a `KeySet` of allowed keys (see `FlowType_Algorithm_README.md`, section 12).
 - `PersonalizationProvider`: optional interface that can return a short explanation or drill suggestion from compact key statistics. Deterministic local logic remains the fallback.
 
 ## Local data and privacy

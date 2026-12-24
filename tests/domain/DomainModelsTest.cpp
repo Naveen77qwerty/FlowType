@@ -1,6 +1,7 @@
 #include "domain/Attempt.h"
 #include "domain/CharacterStatus.h"
 #include "domain/TestResult.h"
+#include "domain/TypingObservation.h"
 #include "domain/UserProfile.h"
 
 #include <cassert>
@@ -231,6 +232,93 @@ void testLessonProgressKeepsBestAndLatestAccuracyAcrossRetakes() {
 
 }  // namespace
 
+const typing::domain::TargetObservation *find(const std::vector<typing::domain::TargetObservation> &targets,
+                                             const std::string &name) {
+    for (const auto &target : targets) {
+        if (target.target == name) {
+            return &target;
+        }
+    }
+    return nullptr;
+}
+
+// What one attempt shows about each key and each run of two or three letters: first-try errors (a fixed mistake still
+// counts), how many were fixed, and the pause before each keystroke that landed right first time.
+void testObservationsCountFirstTryErrorsCorrectionsAndLatency() {
+    const Attempt::TimePoint t0{};
+    Attempt attempt("the then");  // t h e _ t h e n
+    assert(attempt.applyInput(U't', t0));          // 0: right; the first keystroke has no pause to measure
+    assert(attempt.applyInput(U'h', t0 + 100ms));  // 1: right after 100 ms
+    assert(attempt.applyInput(U'r', t0 + 250ms));  // 2: wrong first try...
+    assert(attempt.backspace(t0 + 400ms));
+    assert(attempt.applyInput(U'e', t0 + 500ms));  // ...fixed
+    assert(attempt.applyInput(U' ', t0 + 600ms));  // 3: right, 100 ms
+    assert(attempt.applyInput(U't', t0 + 700ms));  // 4: right, 100 ms
+    assert(attempt.applyInput(U'h', t0 + 1000ms)); // 5: right, 300 ms: a slow "th"
+    assert(attempt.applyInput(U'w', t0 + 1100ms)); // 6: wrong, left in
+    assert(attempt.applyInput(U'n', t0 + 1200ms)); // 7: right, 100 ms
+    const typing::domain::AttemptObservations seen = attempt.observations();
+
+    const auto *e = find(seen.keys, "e");
+    assert(e && e->exposures == 2 && e->errors == 2 && e->corrected == 1 && e->timed == 0);
+    const auto *h = find(seen.keys, "h");
+    assert(h && h->exposures == 2 && h->errors == 0 && h->timed == 2 && std::abs(h->totalLatencyMs - 400.0) < 1e-6);
+    const auto *space = find(seen.keys, "space");
+    assert(space && space->exposures == 1 && space->errors == 0);
+
+    // A run is charged with an error only when its earlier letters were typed right first time, so one wrong key is
+    // blamed on the run that leads into it, not on the runs after it. Runs are letters only.
+    const auto *th = find(seen.bigrams, "th");
+    assert(th && th->exposures == 2 && th->errors == 0 && th->timed == 2 && std::abs(th->totalLatencyMs - 400.0) < 1e-6);
+    const auto *he = find(seen.bigrams, "he");
+    assert(he && he->exposures == 2 && he->errors == 2 && he->corrected == 1);
+    assert(find(seen.bigrams, "en") == nullptr);  // follows a wrong "e": not a clean observation
+    const auto *the = find(seen.trigrams, "the");
+    assert(the && the->exposures == 2 && the->errors == 2);
+    assert(find(seen.trigrams, "hen") == nullptr);
+    for (const auto &bigram : seen.bigrams) {
+        assert(bigram.target.find(' ') == std::string::npos);
+    }
+    assert(std::abs(seen.medianLatencyMs - 100.0) < 1e-6);  // the typist's usual pause in this attempt
+}
+
+// A pause, or a gap long enough that the learner looked away, says nothing about a key: it is not timed.
+void testObservationLatencySkipsPausesAndLongGaps() {
+    const Attempt::TimePoint t0{};
+    Attempt attempt("abcd");
+    assert(attempt.applyInput(U'a', t0));
+    assert(attempt.pause(t0 + 50ms));
+    assert(attempt.resume(t0 + 9s));
+    assert(attempt.applyInput(U'b', t0 + 9100ms));  // first keystroke after a pause: untimed
+    assert(attempt.applyInput(U'c', t0 + 9200ms));  // 100 ms
+    assert(attempt.applyInput(U'd', t0 + 15s));     // nearly 6 s: looked away, untimed
+    const auto seen = attempt.observations();
+    assert(find(seen.keys, "b")->timed == 0);
+    assert(find(seen.keys, "c")->timed == 1);
+    assert(find(seen.keys, "d")->timed == 0 && find(seen.keys, "d")->exposures == 1);
+}
+
+// Keys never reached (the learner stopped early) are not evidence of anything.
+void testObservationsIgnoreUnreachedText() {
+    Attempt attempt("abc");
+    assert(attempt.applyInput(U'a', Attempt::TimePoint{}));
+    assert(attempt.finish(Attempt::TimePoint{} + 1s));
+    const auto seen = attempt.observations();
+    assert(find(seen.keys, "a")->exposures == 1);
+    assert(find(seen.keys, "b") == nullptr && find(seen.keys, "c") == nullptr);
+}
+
+// What personalized practice has learned comes from saved attempts, so clearing the history clears it too.
+void testClearingHistoryAlsoClearsSkills() {
+    UserProfile profile;
+    typing::domain::AttemptObservations seen;
+    seen.keys = {{"a", 5, 1, 0, 0.0, 0}};
+    profile.skills().record(seen);
+    assert(!profile.skills().empty());
+    profile.clearHistory();
+    assert(profile.skills().empty() && profile.skills().sessions() == 0);
+}
+
 int main() {
     testEmptyPromptRejected();
     testInitialUnstartedState();
@@ -241,5 +329,9 @@ int main() {
     testUtf8CodePointLength();
     testResultAndUserProfileInvariants();
     testLessonProgressKeepsBestAndLatestAccuracyAcrossRetakes();
+    testObservationsCountFirstTryErrorsCorrectionsAndLatency();
+    testObservationLatencySkipsPausesAndLongGaps();
+    testObservationsIgnoreUnreachedText();
+    testClearingHistoryAlsoClearsSkills();
     return 0;
 }

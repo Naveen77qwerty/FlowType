@@ -13,8 +13,11 @@
 namespace typing::ui {
 
 /// The colour a scheme gives a finger when the learner has not chosen one: a ramp of greys in Monochrome, the original
-/// hues in Color.
+/// hues in Color, and each other theme's own set.
 inline QColor defaultFingerColor(theme::ColorScheme scheme, application::Finger finger) {
+    if (const theme::ThemeSpec *spec = theme::themeSpec(scheme)) {
+        return spec->fingers[static_cast<std::size_t>(finger)];
+    }
     if (scheme == theme::ColorScheme::Monochrome) {
         switch (finger) {
             case application::Finger::Pinky: return QColor("#6A6A6A");
@@ -46,6 +49,20 @@ inline std::array<QColor, 5>& customFingerAccents() {
 inline QColor fingerColor(application::Finger finger) {
     const QColor& custom = customFingerAccents()[static_cast<std::size_t>(finger)];
     return custom.isValid() ? custom : defaultFingerColor(theme::activeScheme(), finger);
+}
+
+/// A key cap tinted with its finger's colour: a third of the tint on light themes, half on dark ones.
+inline QColor tintedKeyFill(const QColor &tint, const theme::Tokens &tokens) {
+    const int keep = tokens.dark ? 1 : 2;
+    return QColor((tint.red() + tokens.keyCap.red() * keep) / (keep + 1),
+                  (tint.green() + tokens.keyCap.green() * keep) / (keep + 1),
+                  (tint.blue() + tokens.keyCap.blue() * keep) / (keep + 1));
+}
+
+/// The label colour on a key filled with `fill`: the theme's own where it reads at WCAG AA, else black or white,
+/// whichever reads better (one of them always reaches 4.5:1). A bright tint on a dark theme needs dark text.
+inline QColor keyLabelColor(const QColor &fill, const theme::Tokens &tokens) {
+    return theme::contrastRatio(tokens.keyText, fill) >= 4.5 ? tokens.keyText : theme::readableOn(fill);
 }
 
 inline const char *fingerWord(application::Finger finger) {

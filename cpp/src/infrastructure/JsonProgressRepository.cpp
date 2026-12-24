@@ -14,9 +14,11 @@
 #include <QRegularExpression>
 #include <QStandardPaths>
 #include <QString>
+#include <QStringList>
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <utility>
 
 namespace typing::infrastructure {
@@ -184,6 +186,98 @@ QJsonObject serializeLessonProgress(const domain::LessonProgress& progress) {
     return obj;
 }
 
+/// Where each kind of target is kept in the saved skills section.
+QString kindSection(domain::SkillTargetKind kind) {
+    switch (kind) {
+        case domain::SkillTargetKind::Key:
+            return QStringLiteral("keys");
+        case domain::SkillTargetKind::Bigram:
+            return QStringLiteral("bigrams");
+        case domain::SkillTargetKind::Trigram:
+            return QStringLiteral("trigrams");
+    }
+    return QStringLiteral("keys");
+}
+
+/// Each target is saved as one line of numbers in this order, which keeps a full model to tens of kilobytes.
+const QString kSkillFields = QStringLiteral(
+    "recentExposures recentErrors longExposures longErrors latencyMs timedWeight exposures errors corrected "
+    "cleanSessions lastSession");
+constexpr qsizetype kSkillFieldCount = 11;
+
+/// Three decimals are plenty for discounted counts and pauses.
+QString number(double value) {
+    return QString::number(std::round(value * 1000.0) / 1000.0, 'g', 15);
+}
+
+QJsonObject serializeSkills(const domain::SkillModel& model) {
+    QJsonObject sections[3];
+    for (const domain::TargetSkill& skill : model.targets()) {
+        const QStringList fields{number(skill.recentExposures), number(skill.recentErrors),
+                                 number(skill.longExposures),   number(skill.longErrors),
+                                 number(skill.latencyMs),       number(skill.timedWeight),
+                                 QString::number(skill.exposures), QString::number(skill.errors),
+                                 QString::number(skill.corrected), QString::number(skill.cleanSessions),
+                                 QString::number(skill.lastSession)};
+        sections[static_cast<int>(skill.kind)].insert(QString::fromStdString(skill.target), fields.join(u' '));
+    }
+    QJsonObject obj;
+    obj.insert(QStringLiteral("sessions"), static_cast<qint64>(model.sessions()));
+    obj.insert(QStringLiteral("fields"), kSkillFields);
+    for (const auto kind : {domain::SkillTargetKind::Key, domain::SkillTargetKind::Bigram,
+                            domain::SkillTargetKind::Trigram}) {
+        obj.insert(kindSection(kind), sections[static_cast<int>(kind)]);
+    }
+    return obj;
+}
+
+/// A saved skill model. Entries that cannot be read are dropped and impossible numbers are brought into range, so a
+/// damaged file loses only what is damaged.
+domain::SkillModel parseSkills(const QJsonObject& obj) {
+    const auto amount = [](double number) {
+        return std::isfinite(number) && number > 0.0 ? std::min(number, 1e12) : 0.0;
+    };
+    const auto count = [&amount](double number) {
+        return static_cast<std::size_t>(amount(number));
+    };
+    const std::size_t sessions = count(obj.value(QStringLiteral("sessions")).toDouble(0.0));
+    std::vector<domain::TargetSkill> targets;
+    for (const auto kind : {domain::SkillTargetKind::Key, domain::SkillTargetKind::Bigram,
+                            domain::SkillTargetKind::Trigram}) {
+        const QJsonObject section = obj.value(kindSection(kind)).toObject();
+        for (auto it = section.begin(); it != section.end(); ++it) {
+            const QStringList fields = it.value().toString().split(u' ', Qt::SkipEmptyParts);
+            if (it.key().isEmpty() || fields.size() != kSkillFieldCount) {
+                continue;
+            }
+            double value[kSkillFieldCount];
+            bool readable = true;
+            for (qsizetype i = 0; i < kSkillFieldCount && readable; ++i) {
+                value[i] = fields[i].toDouble(&readable);
+            }
+            if (!readable) {
+                continue;
+            }
+            domain::TargetSkill skill;
+            skill.kind = kind;
+            skill.target = it.key().toStdString();
+            skill.recentExposures = amount(value[0]);
+            skill.recentErrors = std::min(amount(value[1]), skill.recentExposures);
+            skill.longExposures = amount(value[2]);
+            skill.longErrors = std::min(amount(value[3]), skill.longExposures);
+            skill.latencyMs = amount(value[4]);
+            skill.timedWeight = amount(value[5]);
+            skill.exposures = count(value[6]);
+            skill.errors = std::min(count(value[7]), skill.exposures);
+            skill.corrected = std::min(count(value[8]), skill.errors);
+            skill.cleanSessions = count(value[9]);
+            skill.lastSession = std::min(count(value[10]), sessions);
+            targets.push_back(std::move(skill));
+        }
+    }
+    return domain::SkillModel::restore(std::move(targets), sessions);
+}
+
 }  // namespace
 
 std::string JsonProgressRepository::defaultFilePath() {
@@ -243,18 +337,30 @@ application::ProgressLoadResult JsonProgressRepository::load() {
         prefsObj.value(QStringLiteral("preferredCategory")).toString().toStdString();
     prefs.preferredDifficulty =
         prefsObj.value(QStringLiteral("preferredDifficulty")).toString().toStdString();
-    const int textScalePercent = prefsObj.value(QStringLiteral("textScalePercent")).toInt(100);
-    prefs.textScalePercent = (textScalePercent == 125 || textScalePercent == 150)
-                                 ? textScalePercent
-                                 : 100;
+    // Text size in pixels, if the app offers it. Profiles from when it was a percentage keep about their size: 125%
+    // and 150% of the usual 13 px.
+    if (const QJsonValue size = prefsObj.value(QStringLiteral("textSizePx")); size.isDouble()) {
+        const int px = size.toInt();
+        prefs.textSizePx =
+            std::find(domain::kTextSizesPx.begin(), domain::kTextSizesPx.end(), px) != domain::kTextSizesPx.end() ? px : 0;
+    } else {
+        const int percent = prefsObj.value(QStringLiteral("textScalePercent")).toInt(100);
+        prefs.textSizePx = percent == 125 ? 17 : percent == 150 ? 20 : 0;
+    }
     prefs.fontFamily = prefsObj.value(QStringLiteral("fontFamily")).toString().toStdString();
     // A layout this version does not know, or does not yet offer, is not applied: the profile uses US.
     const application::KeyboardLayout &savedLayout =
         application::KeyboardLayout::byId(prefsObj.value(QStringLiteral("keyboardLayout")).toString().toStdString());
     prefs.keyboardLayout = savedLayout.lessonsReady() ? savedLayout.id() : application::KeyboardLayout::usQwerty().id();
-    prefs.colorScheme = prefsObj.value(QStringLiteral("colorScheme")).toString() == QLatin1String("color")
-                            ? "color"
+    const std::string scheme = prefsObj.value(QStringLiteral("colorScheme")).toString().toStdString();
+    prefs.colorScheme = std::find(domain::kColorSchemes.begin(), domain::kColorSchemes.end(), scheme) !=
+                                domain::kColorSchemes.end()
+                            ? scheme
                             : "monochrome";
+    const QString appearance = prefsObj.value(QStringLiteral("appearance")).toString();
+    prefs.appearance = (appearance == QLatin1String("light") || appearance == QLatin1String("dark"))
+                           ? appearance.toStdString()
+                           : "system";
     const QJsonArray accentsArr = prefsObj.value(QStringLiteral("fingerAccents")).toArray();
     static const QRegularExpression hexColor(QStringLiteral("^#[0-9A-Fa-f]{6}$"));
     for (qsizetype i = 0; i < static_cast<qsizetype>(prefs.fingerAccents.size()); ++i) {
@@ -262,6 +368,10 @@ application::ProgressLoadResult JsonProgressRepository::load() {
         prefs.fingerAccents[static_cast<std::size_t>(i)] =
             hexColor.match(accent).hasMatch() ? accent.toLower().toStdString() : std::string();
     }
+    const QString accentColor = prefsObj.value(QStringLiteral("accentColor")).toString();
+    prefs.accentColor = hexColor.match(accentColor).hasMatch() ? accentColor.toLower().toStdString() : std::string();
+    prefs.cornerStyle = prefsObj.value(QStringLiteral("cornerStyle")).toString() == QLatin1String("square") ? "square" : "rounded";
+    prefs.density = prefsObj.value(QStringLiteral("density")).toString() == QLatin1String("compact") ? "compact" : "comfortable";
     for (const QJsonValue& file : prefsObj.value(QStringLiteral("customFontFiles")).toArray()) {
         if (file.isString() && !file.toString().isEmpty()) {
             prefs.customFontFiles.push_back(file.toString().toStdString());
@@ -270,6 +380,7 @@ application::ProgressLoadResult JsonProgressRepository::load() {
     prefs.showCharacterFeedback =
         prefsObj.value(QStringLiteral("showCharacterFeedback")).toBool(true);
     prefs.soundEnabled = prefsObj.value(QStringLiteral("soundEnabled")).toBool(false);
+    prefs.unlockAllLessons = prefsObj.value(QStringLiteral("unlockAllLessons")).toBool(false);
     profile.setPreferences(std::move(prefs));
 
     const QJsonArray historyArr = root.value(QStringLiteral("history")).toArray();
@@ -284,6 +395,18 @@ application::ProgressLoadResult JsonProgressRepository::load() {
         for (const QJsonValue& item : lessonProgressArr) {
             if (item.isObject()) {
                 profile.restoreLessonProgress(parseLessonProgressObject(item.toObject()));
+            }
+        }
+    }
+
+    // What personalized practice has learned. A profile saved before it existed is seeded from the per-key counts in
+    // its saved results.
+    if (const QJsonValue skills = root.value(QStringLiteral("skills")); skills.isObject()) {
+        profile.skills() = parseSkills(skills.toObject());
+    } else {
+        for (const domain::TestResult& result : profile.history()) {
+            if (!result.keyErrors.empty()) {
+                profile.skills().recordKeyErrors(result.keyErrors);
             }
         }
     }
@@ -317,7 +440,7 @@ application::ProgressSaveResult JsonProgressRepository::save(const domain::UserP
     prefsObj.insert(
         QStringLiteral("preferredDifficulty"),
         QString::fromStdString(profile.preferences().preferredDifficulty));
-    prefsObj.insert(QStringLiteral("textScalePercent"), profile.preferences().textScalePercent);
+    prefsObj.insert(QStringLiteral("textSizePx"), profile.preferences().textSizePx);
     prefsObj.insert(QStringLiteral("fontFamily"), QString::fromStdString(profile.preferences().fontFamily));
     prefsObj.insert(QStringLiteral("keyboardLayout"), QString::fromStdString(profile.preferences().keyboardLayout));
     QJsonArray fontFilesArr;
@@ -326,14 +449,19 @@ application::ProgressSaveResult JsonProgressRepository::save(const domain::UserP
     }
     prefsObj.insert(QStringLiteral("customFontFiles"), fontFilesArr);
     prefsObj.insert(QStringLiteral("colorScheme"), QString::fromStdString(profile.preferences().colorScheme));
+    prefsObj.insert(QStringLiteral("appearance"), QString::fromStdString(profile.preferences().appearance));
     QJsonArray accentsArr;
     for (const std::string& accent : profile.preferences().fingerAccents) {
         accentsArr.append(QString::fromStdString(accent));
     }
     prefsObj.insert(QStringLiteral("fingerAccents"), accentsArr);
+    prefsObj.insert(QStringLiteral("accentColor"), QString::fromStdString(profile.preferences().accentColor));
+    prefsObj.insert(QStringLiteral("cornerStyle"), QString::fromStdString(profile.preferences().cornerStyle));
+    prefsObj.insert(QStringLiteral("density"), QString::fromStdString(profile.preferences().density));
     prefsObj.insert(QStringLiteral("showCharacterFeedback"),
                     profile.preferences().showCharacterFeedback);
     prefsObj.insert(QStringLiteral("soundEnabled"), profile.preferences().soundEnabled);
+    prefsObj.insert(QStringLiteral("unlockAllLessons"), profile.preferences().unlockAllLessons);
 
     QJsonArray historyArr;
     for (const auto& result : profile.history()) {
@@ -351,6 +479,7 @@ application::ProgressSaveResult JsonProgressRepository::save(const domain::UserP
     root.insert(QStringLiteral("preferences"), prefsObj);
     root.insert(QStringLiteral("history"), historyArr);
     root.insert(QStringLiteral("lessonProgress"), lessonProgressArr);
+    root.insert(QStringLiteral("skills"), serializeSkills(profile.skills()));
 
     QSaveFile saveFile(qPath);
     if (!saveFile.open(QIODevice::WriteOnly)) {

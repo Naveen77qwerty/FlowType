@@ -722,7 +722,7 @@
         {
           "id": "01-intro",
           "kind": "instruction",
-          "instruction": "This is a timed practice session of 2 minutes. The clock starts with your first keystroke and pauses when you pause. Weak keys come from your recent attempts; this session uses a built-in passage."
+          "instruction": "Two timed minutes; the clock pauses when you pause. The passage works on the keys and letter pairs you find hardest, using only keys you know."
         },
         {
           "id": "02-personal",
@@ -1509,7 +1509,7 @@
         {
           "id": "01-intro",
           "kind": "instruction",
-          "instruction": "This is a timed practice session of 2 minutes. The clock starts with your first keystroke and pauses when you pause. Weak keys come from your recent attempts; this session uses a built-in passage."
+          "instruction": "Two timed minutes; the clock pauses when you pause. The passage works on the keys and letter pairs you find hardest, using only keys you know."
         },
         {
           "id": "02-personal",
@@ -2200,7 +2200,7 @@
         {
           "id": "01-intro",
           "kind": "instruction",
-          "instruction": "This is a timed practice session of 2 minutes. The clock starts with your first keystroke and pauses when you pause. Weak keys come from your recent attempts; this session uses a built-in passage."
+          "instruction": "Two timed minutes; the clock pauses when you pause. The passage works on the keys and letter pairs you find hardest, using only keys you know."
         },
         {
           "id": "02-personal",
@@ -3643,7 +3643,7 @@
         {
           "id": "01-intro",
           "kind": "instruction",
-          "instruction": "This is a one-minute practice session. The clock starts with your first keystroke and pauses when you pause. Weak keys come from your recent attempts; this session uses a built-in passage."
+          "instruction": "One timed minute; the clock pauses when you pause. The passage works on the keys and letter pairs you find hardest, using only keys you know."
         },
         {
           "id": "02-personal",

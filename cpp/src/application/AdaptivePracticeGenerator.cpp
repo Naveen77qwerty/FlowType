@@ -76,11 +76,60 @@ struct Candidate {
 AdaptivePracticeGenerator::AdaptivePracticeGenerator(
     std::shared_ptr<ContentRepository> contentRepository,
     AdaptivePracticeConfig config)
-    : contentRepository_(std::move(contentRepository)), config_(std::move(config)) {}
+    : contentRepository_(std::move(contentRepository)),
+      config_(std::move(config)),
+      rng_(config_.seed ? *config_.seed : std::random_device{}()) {}
+
+std::optional<AdaptiveDrill> AdaptivePracticeGenerator::writeDrill(const domain::UserProfile& profile,
+                                                                   const std::vector<std::string>& learnedKeys) {
+    const domain::SkillModel& skills = profile.skills();
+    if (skills.empty()) {
+        return std::nullopt;
+    }
+    // Keys the learner knows: those their finished lessons taught, and any they have typed. With no lessons
+    // finished, free practice has already shown them every key.
+    KeySet allowed;
+    if (!learnedKeys.empty()) {
+        std::vector<std::string> keys = learnedKeys;
+        for (const domain::TargetSkill& skill : skills.targets()) {
+            if (skill.kind == domain::SkillTargetKind::Key) {
+                keys.push_back(skill.target);
+            }
+        }
+        allowed = KeySet::fromKeys(keys);
+    }
+    const SkillReport report = assessSkills(skills, allowed);
+    if (!report.sufficientData) {
+        return std::nullopt;
+    }
+    const std::vector<TargetAssessment> focus =
+        chooseFocus(report, std::max<std::size_t>(1, config_.maximumWeakKeys), rng_);
+    const std::size_t length = config_.maximumPromptCharacters > 80 ? config_.maximumPromptCharacters - 20 : 60;
+    PersonalizedExercise exercise = exercises_.generate(focus, allowed, length, rng_);
+    if (exercise.text.empty()) {
+        return std::nullopt;
+    }
+    AdaptiveDrill drill;
+    drill.prompt.id = "personalized-" + std::to_string(++drillsWritten_);
+    drill.prompt.category = "personalized";
+    drill.prompt.text = std::move(exercise.text);
+    for (const TargetAssessment& target : focus) {
+        drill.selectedWeakKeys.push_back(target.target);
+    }
+    drill.includedLearnedKeys = learnedKeys;
+    drill.explanation = explainFocus(focus, report);
+    drill.personalized = true;
+    drill.focus = focus;
+    drill.insights = coachFocus(focus, report, commonSlips(profile));
+    return drill;
+}
 
 std::optional<AdaptiveDrill> AdaptivePracticeGenerator::recommend(
     const domain::UserProfile& profile,
     const std::vector<std::string>& alreadyLearnedKeys) {
+    if (auto written = writeDrill(profile, alreadyLearnedKeys)) {
+        return written;
+    }
     if (!contentRepository_) {
         return std::nullopt;
     }
@@ -96,7 +145,9 @@ std::optional<AdaptiveDrill> AdaptivePracticeGenerator::recommend(
             {},
             {},
             "There is not enough saved key-error data yet, so this is a regular practice prompt.",
-            false};
+            false,
+            {},
+            {}};
     }
 
     const std::size_t weakLimit = std::max<std::size_t>(1, config_.maximumWeakKeys);
@@ -216,7 +267,9 @@ std::optional<AdaptiveDrill> AdaptivePracticeGenerator::recommend(
         selected->weakKeys,
         selected->learnedKeys,
         explanation.str(),
-        true};
+        true,
+        {},
+        {}};
 }
 
 std::string AdaptivePracticeGenerator::focusSignature(

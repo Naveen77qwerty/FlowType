@@ -44,7 +44,7 @@ namespace {
 struct Setup {
     const char *name;
     QSize window;
-    int textScalePercent;
+    int textSizePx;  // 0: the system's size
 };
 
 QWidget *keyTarget(MainWindow &window) {
@@ -91,7 +91,11 @@ bool insideWindow(MainWindow &window, QWidget *w) {
 void keepWindowActive(MainWindow &window) {
     if (!QApplication::activeWindow()) {
         window.activateWindow();
+        // Deprecated, but activateWindow() alone does not bring activation back on the offscreen platform.
+        QT_WARNING_PUSH
+        QT_WARNING_DISABLE_DEPRECATED
         QApplication::setActiveWindow(&window);
+        QT_WARNING_POP
         QApplication::processEvents();
     }
 }
@@ -174,7 +178,7 @@ std::vector<std::string> walkCourse(const Setup &setup, std::size_t &screensChec
     std::vector<std::string> problems;
     auto service = std::make_shared<ProgressService>(nullptr);
     typing::domain::ProfilePreferences preferences = service->profile().preferences();
-    preferences.textScalePercent = setup.textScalePercent;
+    preferences.textSizePx = setup.textSizePx;
     (void)service->updatePreferences(preferences);
 
     MainWindow window(nullptr, service, 0);
@@ -293,9 +297,9 @@ std::vector<std::string> walkCourse(const Setup &setup, std::size_t &screensChec
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     const Setup setups[] = {
-        {"normal", QSize(1280, 820), 100},
-        {"large text", QSize(1280, 820), 150},
-        {"small window", QSize(1024, 640), 100},
+        {"normal", QSize(1280, 820), 0},
+        {"large text", QSize(1280, 820), 24},
+        {"small window", QSize(1024, 640), 0},
     };
     bool ok = true;
     for (const Setup &setup : setups) {

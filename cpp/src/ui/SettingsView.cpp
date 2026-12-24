@@ -20,6 +20,7 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMessageBox>
+#include <QPainter>
 #include <QPushButton>
 #include <QResizeEvent>
 #include <QShowEvent>
@@ -53,6 +54,22 @@ QString userStatsText(const application::UserStats &stats) {
     return QStringLiteral("WPM %1 · Accuracy %2 · %3").arg(wpm, accuracy, lesson);
 }
 
+theme::ColorScheme schemeIn(const QComboBox *themeCombo) {
+    return theme::schemeFromId(themeCombo->currentData().toString().toStdString());
+}
+
+/// A theme's menu swatch: its light background with its accent beside it.
+QIcon themeSwatch(theme::ColorScheme scheme) {
+    const QPalette palette = theme::appearancePalette(false, scheme);
+    QPixmap swatch(20, 20);
+    swatch.fill(palette.color(QPalette::Window));
+    QPainter painter(&swatch);
+    painter.fillRect(10, 0, 10, 20, palette.color(QPalette::Highlight));
+    painter.setPen(palette.color(QPalette::Mid));
+    painter.drawRect(0, 0, 19, 19);
+    return QIcon(swatch);
+}
+
 }  // namespace
 
 SettingsView::SettingsView(
@@ -78,7 +95,8 @@ SettingsView::SettingsView(
     layout->addLayout(header);
 
     auto *description = new typewriter::TypewriterLabel(
-        QStringLiteral("Adjust reading size and typing feedback. Sound is off unless you enable it."),
+        QStringLiteral("Adjust reading size, the look and typing feedback. Look changes show at once; Save settings "
+                       "keeps them. Sound is off unless you enable it."),
         this);
     description->setWordWrap(true);
     layout->addWidget(description);
@@ -120,9 +138,11 @@ SettingsView::SettingsView(
     form->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);  // rows differ in height (the Add font button)
     auto *scaleCombo = new QComboBox(this);
     scaleCombo->setObjectName(QStringLiteral("textScaleCombo"));
-    scaleCombo->addItem(QStringLiteral("100%"), 100);
-    scaleCombo->addItem(QStringLiteral("125%"), 125);
-    scaleCombo->addItem(QStringLiteral("150%"), 150);
+    // In pixels: the system's own size, then every size offered.
+    scaleCombo->addItem(QStringLiteral("Default (%1 px)").arg(qRound(theme::systemTextPx())), 0);
+    for (const int px : domain::kTextSizesPx) {
+        scaleCombo->addItem(QStringLiteral("%1 px").arg(px), px);
+    }
     scaleCombo->setAccessibleName(QStringLiteral("Text size"));
 
     auto *fontCombo = new QComboBox(this);
@@ -139,11 +159,13 @@ SettingsView::SettingsView(
 
     auto *schemeCombo = new QComboBox(this);
     schemeCombo->setObjectName(QStringLiteral("colorSchemeCombo"));
-    schemeCombo->setAccessibleName(QStringLiteral("Color scheme"));
-    schemeCombo->setAccessibleDescription(
-        QStringLiteral("Monochrome uses only shades of grey. Color adds the teal accent and coloured keyboard fingers."));
-    schemeCombo->addItem(QStringLiteral("Monochrome"), QStringLiteral("monochrome"));
-    schemeCombo->addItem(QStringLiteral("Color"), QStringLiteral("color"));
+    schemeCombo->setAccessibleName(QStringLiteral("Theme"));
+    schemeCombo->setAccessibleDescription(QStringLiteral(
+        "Monochrome uses only shades of grey. Teal is the original colour look. Paper, Ocean, Forest and Plum are colour "
+        "themes, and High contrast uses black, white and one strong accent. Each has a light and a dark appearance."));
+    for (const theme::ThemeInfo &info : theme::themes) {
+        schemeCombo->addItem(themeSwatch(info.scheme), QString::fromLatin1(info.name), QString::fromLatin1(info.id));
+    }
 
     // Only layouts whose lessons are ready are offered; the others are drawn correctly but wait for their drills.
     auto *layoutCombo = new QComboBox(this);
@@ -159,6 +181,49 @@ SettingsView::SettingsView(
     auto *layoutNote = new typewriter::TypewriterLabel(
         QStringLiteral("Pick the layout your system keyboard is set to. FlowType cannot change your system setting."), this);
     layoutNote->setWordWrap(true);
+
+    auto *appearanceButton = new typewriter::TypewriterButton(this);
+    appearanceButton->setObjectName(QStringLiteral("appearanceButton"));
+    connect(appearanceButton, &QPushButton::clicked, this, [this]() {
+        appearance_ = appearanceIsDark() ? QStringLiteral("light") : QStringLiteral("dark");
+        refreshAppearanceButton();
+        refreshAccentColorButton();  // the theme's accent differs between light and dark
+        saveStatusLabel_->clear();
+        previewLook();
+    });
+
+    // The app's accent (buttons, focus, selections, the next key): the button shows it and opens a colour chooser.
+    auto *accentColorButton = new typewriter::TypewriterButton(this);
+    accentColorButton->setObjectName(QStringLiteral("accentColorButton"));
+    connect(accentColorButton, &QPushButton::clicked, this, [this, accentColorButton]() {
+        const QColor chosen = QColorDialog::getColor(accentColorButton->property("effectiveColor").value<QColor>(), this,
+                                                     QStringLiteral("Accent color"));
+        if (chosen.isValid()) {
+            setAccentColor(chosen);
+        }
+    });
+    auto *resetAccentColorButton = new typewriter::TypewriterButton(QStringLiteral("Use theme accent"), this);
+    resetAccentColorButton->setObjectName(QStringLiteral("resetAccentColorButton"));
+    resetAccentColorButton->setAccessibleName(QStringLiteral("Use the theme's own accent color"));
+    connect(resetAccentColorButton, &QPushButton::clicked, this, [this]() { setAccentColor(QColor()); });
+    auto *accentColorRow = new QHBoxLayout();
+    accentColorRow->addWidget(accentColorButton, 1);
+    accentColorRow->addWidget(resetAccentColorButton);
+
+    auto *cornersCombo = new QComboBox(this);
+    cornersCombo->setObjectName(QStringLiteral("cornerStyleCombo"));
+    cornersCombo->setAccessibleName(QStringLiteral("Corners"));
+    cornersCombo->setAccessibleDescription(QStringLiteral("The corners of cards, buttons, menus and text boxes."));
+    cornersCombo->addItem(QStringLiteral("Rounded"), QStringLiteral("rounded"));
+    cornersCombo->addItem(QStringLiteral("Square"), QStringLiteral("square"));
+
+    auto *densityCombo = new QComboBox(this);
+    densityCombo->setObjectName(QStringLiteral("densityCombo"));
+    densityCombo->setAccessibleName(QStringLiteral("Spacing"));
+    densityCombo->setAccessibleDescription(
+        QStringLiteral("Comfortable leaves room around everything. Compact fits more on the screen."));
+    densityCombo->addItem(QStringLiteral("Comfortable"), QStringLiteral("comfortable"));
+    densityCombo->addItem(QStringLiteral("Compact"), QStringLiteral("compact"));
 
     // One button per finger shows the accent that finger's keys have and opens a colour chooser.
     auto *accentBox = new QGroupBox(QStringLiteral("Keyboard finger accents"), this);
@@ -191,21 +256,34 @@ SettingsView::SettingsView(
     auto *soundCheck = new QCheckBox(QStringLiteral("Play a sound for an incorrect key"), this);
     soundCheck->setObjectName(QStringLiteral("soundFeedbackCheck"));
     soundCheck->setAccessibleDescription(QStringLiteral("Sound is disabled by default."));
+    auto *unlockAllCheck = new QCheckBox(QStringLiteral("Unlock every lesson (for testing)"), this);
+    unlockAllCheck->setObjectName(QStringLiteral("unlockAllLessonsCheck"));
+    unlockAllCheck->setAccessibleDescription(
+        QStringLiteral("Opens every lesson in the course without finishing the ones before it."));
 
     auto *scaleLabel = new typewriter::TypewriterLabel(QStringLiteral("Text size:"), this);
     auto *fontLabel = new typewriter::TypewriterLabel(QStringLiteral("Font:"), this);
-    auto *schemeLabel = new typewriter::TypewriterLabel(QStringLiteral("Color scheme:"), this);
+    auto *schemeLabel = new typewriter::TypewriterLabel(QStringLiteral("Theme:"), this);
     auto *layoutLabel = new typewriter::TypewriterLabel(QStringLiteral("Keyboard layout:"), this);
+    auto *appearanceLabel = new typewriter::TypewriterLabel(QStringLiteral("Appearance:"), this);
+    auto *accentColorLabel = new typewriter::TypewriterLabel(QStringLiteral("Accent color:"), this);
+    auto *cornersLabel = new typewriter::TypewriterLabel(QStringLiteral("Corners:"), this);
+    auto *densityLabel = new typewriter::TypewriterLabel(QStringLiteral("Spacing:"), this);
     form->addRow(scaleLabel, scaleCombo);
     form->addRow(fontLabel, fontRow);
     form->addRow(layoutLabel, layoutCombo);
     form->addRow(layoutNote);
     form->addRow(schemeLabel, schemeCombo);
+    form->addRow(appearanceLabel, appearanceButton);
+    form->addRow(accentColorLabel, accentColorRow);
+    form->addRow(cornersLabel, cornersCombo);
+    form->addRow(densityLabel, densityCombo);
     layout->addLayout(form);
     layout->addWidget(accentBox);
     auto *feedbackForm = new QFormLayout();
     feedbackForm->addRow(visualCheck);
     feedbackForm->addRow(soundCheck);
+    feedbackForm->addRow(unlockAllCheck);
     layout->addLayout(feedbackForm);
 
     saveStatusLabel_ = new QLabel(this);
@@ -231,7 +309,12 @@ SettingsView::SettingsView(
     QWidget::setTabOrder(fontCombo, addFontButton);
     QWidget::setTabOrder(addFontButton, layoutCombo);
     QWidget::setTabOrder(layoutCombo, schemeCombo);
-    QWidget *previous = schemeCombo;
+    QWidget::setTabOrder(schemeCombo, appearanceButton);
+    QWidget::setTabOrder(appearanceButton, accentColorButton);
+    QWidget::setTabOrder(accentColorButton, resetAccentColorButton);
+    QWidget::setTabOrder(resetAccentColorButton, cornersCombo);
+    QWidget::setTabOrder(cornersCombo, densityCombo);
+    QWidget *previous = densityCombo;
     for (int i = 0; i < 5; ++i) {
         auto *accentButton = accentBox->findChild<QPushButton *>(QStringLiteral("fingerAccentButton%1").arg(i));
         QWidget::setTabOrder(previous, accentButton);
@@ -240,11 +323,13 @@ SettingsView::SettingsView(
     QWidget::setTabOrder(previous, resetAccentsButton);
     QWidget::setTabOrder(resetAccentsButton, visualCheck);
     QWidget::setTabOrder(visualCheck, soundCheck);
-    QWidget::setTabOrder(soundCheck, saveButton);
+    QWidget::setTabOrder(soundCheck, unlockAllCheck);
+    QWidget::setTabOrder(unlockAllCheck, saveButton);
 
     // Every time the page appears: the header, then the description, then the labels and buttons, then Save.
     std::vector<typewriter::Typewritable *> accentTyping{switchUserButton, addUserButton, addFontButton, resetAccentsButton,
-                                                         scaleLabel, fontLabel, layoutLabel, layoutNote, schemeLabel};
+                                                         scaleLabel, fontLabel, layoutLabel, layoutNote, schemeLabel, appearanceLabel, appearanceButton,
+                                                         accentColorLabel, accentColorButton, resetAccentColorButton, cornersLabel, densityLabel};
     for (auto *accentButton : accentBox->findChildren<QPushButton *>()) {
         if (auto *typed = dynamic_cast<typewriter::Typewritable *>(accentButton)) {
             accentTyping.push_back(typed);
@@ -252,19 +337,27 @@ SettingsView::SettingsView(
     }
     typewriter::animateOnShow(this, {{backButton, heading}, {description}, accentTyping, {saveButton}});
 
-    // A changed control makes "Settings saved." stale, so clear it until the next save.
+    // A changed control makes "Settings saved." stale, so clear it until the next save. A change to the look also shows
+    // in the window straight away.
     const auto clearStatus = [this]() { saveStatusLabel_->clear(); };
-    connect(scaleCombo, &QComboBox::currentIndexChanged, this, clearStatus);
-    connect(fontCombo, &QComboBox::currentIndexChanged, this, clearStatus);
+    const auto lookChanged = [this]() {
+        saveStatusLabel_->clear();
+        previewLook();
+    };
+    connect(scaleCombo, &QComboBox::currentIndexChanged, this, lookChanged);
+    connect(fontCombo, &QComboBox::currentIndexChanged, this, lookChanged);
     connect(layoutCombo, &QComboBox::currentIndexChanged, this, clearStatus);
-    connect(schemeCombo, &QComboBox::currentIndexChanged, this, [this, clearStatus]() {
+    connect(schemeCombo, &QComboBox::currentIndexChanged, this, [this, lookChanged]() {
         refreshAccentButtons();  // each finger shows its colour under the scheme now chosen
-        clearStatus();
+        refreshAccentColorButton();
+        lookChanged();
     });
-    connect(resetAccentsButton, &QPushButton::clicked, this, [this]() {
+    connect(cornersCombo, &QComboBox::currentIndexChanged, this, lookChanged);
+    connect(densityCombo, &QComboBox::currentIndexChanged, this, lookChanged);
+    connect(resetAccentsButton, &QPushButton::clicked, this, [this, lookChanged]() {
         fingerAccents_.fill(QString());
         refreshAccentButtons();
-        saveStatusLabel_->clear();
+        lookChanged();
     });
     connect(addFontButton, &QPushButton::clicked, this, [this]() {
         const QString path = QFileDialog::getOpenFileName(
@@ -289,6 +382,7 @@ SettingsView::SettingsView(
     connect(newUserEdit, &QLineEdit::returnPressed, this, &SettingsView::addUser);
     connect(visualCheck, &QCheckBox::toggled, this, clearStatus);
     connect(soundCheck, &QCheckBox::toggled, this, clearStatus);
+    connect(unlockAllCheck, &QCheckBox::toggled, this, clearStatus);
     connect(backButton, &QPushButton::clicked, this, &SettingsView::requestBack);
     connect(saveButton, &QPushButton::clicked, this, &SettingsView::saveSettings);
 }
@@ -308,6 +402,7 @@ bool SettingsView::resolveUnsavedChanges() {
         return saveSettings();  // on failure the status line says why; stay so nothing is lost
     }
     showSavedPreferences();  // the form must show what the app is actually using
+    previewLook();  // and the window drops the look it was previewing
     return true;
 }
 
@@ -389,17 +484,54 @@ void SettingsView::addUser() {
     emit activeUserChanged();
 }
 
+bool SettingsView::appearanceIsDark() const {
+    if (appearance_ == QLatin1String("system")) {
+        return theme::systemPalette().color(QPalette::Window).lightness() < 128;
+    }
+    return appearance_ == QLatin1String("dark");
+}
+
+void SettingsView::refreshAppearanceButton() {
+    auto *button = findChild<QPushButton *>(QStringLiteral("appearanceButton"));
+    const bool dark = appearanceIsDark();
+    button->setText(dark ? QStringLiteral("Dark mode: switch to light") : QStringLiteral("Light mode: switch to dark"));
+    button->setAccessibleName(QStringLiteral("Appearance, currently %1 mode. Activate to switch to %2 mode")
+                                  .arg(dark ? QStringLiteral("dark") : QStringLiteral("light"),
+                                       dark ? QStringLiteral("light") : QStringLiteral("dark")));
+}
+
 void SettingsView::setFingerAccent(application::Finger finger, const QColor &color) {
     fingerAccents_[static_cast<std::size_t>(finger)] = color.isValid() ? color.name() : QString();
     refreshAccentButtons();
     saveStatusLabel_->clear();
+    previewLook();
+}
+
+void SettingsView::setAccentColor(const QColor &color) {
+    accentColor_ = color.isValid() ? color.name() : QString();
+    refreshAccentColorButton();
+    saveStatusLabel_->clear();
+    previewLook();
+}
+
+void SettingsView::refreshAccentColorButton() {
+    auto *button = findChild<QPushButton *>(QStringLiteral("accentColorButton"));
+    const QColor shown = accentColor_.isEmpty()
+                             ? theme::lookPalette(appearance_, schemeIn(findChild<QComboBox *>(QStringLiteral("colorSchemeCombo"))))
+                                   .color(QPalette::Highlight)
+                             : QColor(accentColor_);
+    QPixmap swatch(20, 20);
+    swatch.fill(shown);
+    button->setIcon(QIcon(swatch));
+    button->setProperty("effectiveColor", shown);
+    button->setText(accentColor_.isEmpty() ? QStringLiteral("Theme accent: %1").arg(shown.name())
+                                           : QStringLiteral("Custom: %1").arg(shown.name()));
+    button->setAccessibleName(QStringLiteral("Accent color, %1%2. Activate to choose another")
+                                  .arg(shown.name(), accentColor_.isEmpty() ? QStringLiteral(" (theme default)") : QString()));
 }
 
 void SettingsView::refreshAccentButtons() {
-    const auto scheme = findChild<QComboBox *>(QStringLiteral("colorSchemeCombo"))->currentData().toString() ==
-                                QLatin1String("color")
-                            ? theme::ColorScheme::Color
-                            : theme::ColorScheme::Monochrome;
+    const theme::ColorScheme scheme = schemeIn(findChild<QComboBox *>(QStringLiteral("colorSchemeCombo")));
     for (int i = 0; i < 5; ++i) {
         auto *button = findChild<QPushButton *>(QStringLiteral("fingerAccentButton%1").arg(i));
         const auto finger = static_cast<application::Finger>(i);
@@ -445,8 +577,7 @@ void SettingsView::fillFontCombo(const QString &selectedFamily) {
 domain::ProfilePreferences SettingsView::preferencesFromForm() const {
     domain::ProfilePreferences preferences =
         progressService_ ? progressService_->profile().preferences() : domain::ProfilePreferences{};
-    preferences.textScalePercent =
-        findChild<QComboBox *>(QStringLiteral("textScaleCombo"))->currentData().toInt();
+    preferences.textSizePx = findChild<QComboBox *>(QStringLiteral("textScaleCombo"))->currentData().toInt();
     preferences.fontFamily =
         findChild<QComboBox *>(QStringLiteral("fontFamilyCombo"))->currentData().toString().toStdString();
     preferences.customFontFiles = customFontFiles_;
@@ -454,6 +585,11 @@ domain::ProfilePreferences SettingsView::preferencesFromForm() const {
         findChild<QComboBox *>(QStringLiteral("keyboardLayoutCombo"))->currentData().toString().toStdString();
     preferences.colorScheme =
         findChild<QComboBox *>(QStringLiteral("colorSchemeCombo"))->currentData().toString().toStdString();
+    preferences.appearance = appearance_.toStdString();
+    preferences.accentColor = accentColor_.toStdString();
+    preferences.cornerStyle =
+        findChild<QComboBox *>(QStringLiteral("cornerStyleCombo"))->currentData().toString().toStdString();
+    preferences.density = findChild<QComboBox *>(QStringLiteral("densityCombo"))->currentData().toString().toStdString();
     preferences.fingerAccents.assign(fingerAccents_.size(), std::string());
     for (std::size_t i = 0; i < fingerAccents_.size(); ++i) {
         preferences.fingerAccents[i] = fingerAccents_[i].toStdString();
@@ -461,6 +597,7 @@ domain::ProfilePreferences SettingsView::preferencesFromForm() const {
     preferences.showCharacterFeedback =
         findChild<QCheckBox *>(QStringLiteral("visualFeedbackCheck"))->isChecked();
     preferences.soundEnabled = findChild<QCheckBox *>(QStringLiteral("soundFeedbackCheck"))->isChecked();
+    preferences.unlockAllLessons = findChild<QCheckBox *>(QStringLiteral("unlockAllLessonsCheck"))->isChecked();
     return preferences;
 }
 
@@ -470,19 +607,44 @@ bool SettingsView::hasUnsavedChanges() const {
     }
     const domain::ProfilePreferences saved = progressService_->profile().preferences();
     const domain::ProfilePreferences form = preferencesFromForm();
-    return form.textScalePercent != saved.textScalePercent || form.fontFamily != saved.fontFamily ||
+    return form.textSizePx != saved.textSizePx || form.fontFamily != saved.fontFamily ||
            form.customFontFiles != saved.customFontFiles || form.keyboardLayout != saved.keyboardLayout ||
-           form.colorScheme != saved.colorScheme ||
-           form.fingerAccents != saved.fingerAccents ||
-           form.showCharacterFeedback != saved.showCharacterFeedback || form.soundEnabled != saved.soundEnabled;
+           form.colorScheme != saved.colorScheme || form.appearance != saved.appearance ||
+           form.accentColor != saved.accentColor || form.cornerStyle != saved.cornerStyle ||
+           form.density != saved.density || form.fingerAccents != saved.fingerAccents ||
+           form.showCharacterFeedback != saved.showCharacterFeedback || form.soundEnabled != saved.soundEnabled ||
+           form.unlockAllLessons != saved.unlockAllLessons;
+}
+
+domain::ProfilePreferences SettingsView::lookFromForm() const {
+    domain::ProfilePreferences look =
+        progressService_ ? progressService_->profile().preferences() : domain::ProfilePreferences{};
+    const domain::ProfilePreferences form = preferencesFromForm();
+    look.textSizePx = form.textSizePx;
+    look.fontFamily = form.fontFamily;
+    look.customFontFiles = form.customFontFiles;
+    look.colorScheme = form.colorScheme;
+    look.appearance = form.appearance;
+    look.accentColor = form.accentColor;
+    look.fingerAccents = form.fingerAccents;
+    look.cornerStyle = form.cornerStyle;
+    look.density = form.density;
+    return look;
+}
+
+void SettingsView::previewLook() {
+    if (!fillingForm_) {
+        emit lookPreviewed(lookFromForm());
+    }
 }
 
 void SettingsView::showSavedPreferences() {
+    fillingForm_ = true;  // the controls change one by one; nothing is previewed until they all show the saved look
     const domain::ProfilePreferences preferences = progressService_
         ? progressService_->profile().preferences()
         : domain::ProfilePreferences{};
     auto *scaleCombo = findChild<QComboBox *>(QStringLiteral("textScaleCombo"));
-    const int index = scaleCombo->findData(preferences.textScalePercent);
+    const int index = scaleCombo->findData(preferences.textSizePx);
     scaleCombo->setCurrentIndex(index >= 0 ? index : 0);
     customFontFiles_ = preferences.customFontFiles;
     for (const std::string &file : customFontFiles_) {
@@ -495,12 +657,24 @@ void SettingsView::showSavedPreferences() {
     auto *schemeCombo = findChild<QComboBox *>(QStringLiteral("colorSchemeCombo"));
     const int schemeIndex = schemeCombo->findData(QString::fromStdString(preferences.colorScheme));
     schemeCombo->setCurrentIndex(schemeIndex >= 0 ? schemeIndex : 0);
+    appearance_ = QString::fromStdString(preferences.appearance);
+    refreshAppearanceButton();
+    accentColor_ = QString::fromStdString(preferences.accentColor);
+    refreshAccentColorButton();
+    auto *cornersCombo = findChild<QComboBox *>(QStringLiteral("cornerStyleCombo"));
+    const int cornersIndex = cornersCombo->findData(QString::fromStdString(preferences.cornerStyle));
+    cornersCombo->setCurrentIndex(cornersIndex >= 0 ? cornersIndex : 0);
+    auto *densityCombo = findChild<QComboBox *>(QStringLiteral("densityCombo"));
+    const int densityIndex = densityCombo->findData(QString::fromStdString(preferences.density));
+    densityCombo->setCurrentIndex(densityIndex >= 0 ? densityIndex : 0);
     for (std::size_t i = 0; i < fingerAccents_.size(); ++i) {
         fingerAccents_[i] = i < preferences.fingerAccents.size() ? QString::fromStdString(preferences.fingerAccents[i]) : QString();
     }
     refreshAccentButtons();
     findChild<QCheckBox *>(QStringLiteral("visualFeedbackCheck"))->setChecked(preferences.showCharacterFeedback);
     findChild<QCheckBox *>(QStringLiteral("soundFeedbackCheck"))->setChecked(preferences.soundEnabled);
+    findChild<QCheckBox *>(QStringLiteral("unlockAllLessonsCheck"))->setChecked(preferences.unlockAllLessons);
+    fillingForm_ = false;
 }
 
 bool SettingsView::saveSettings() {

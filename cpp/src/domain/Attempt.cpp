@@ -101,13 +101,31 @@ std::string keyName(char32_t codePoint) {
     return key;
 }
 
+/// Letters of any script: ASCII letters and everything from Latin-1's letters up, except its two maths signs.
+bool isLetter(char32_t codePoint) {
+    return (codePoint >= U'a' && codePoint <= U'z') || (codePoint >= U'A' && codePoint <= U'Z') ||
+           (codePoint >= 0xC0 && codePoint != 0xD7 && codePoint != 0xF7);
+}
+
+/// A run of letters as a target name: lower case (ASCII and Latin-1), UTF-8.
+std::string letterRun(std::u32string run) {
+    for (char32_t &codePoint : run) {
+        if ((codePoint >= U'A' && codePoint <= U'Z') || (codePoint >= 0xC0 && codePoint <= 0xDE && codePoint != 0xD7)) {
+            codePoint += 0x20;
+        }
+    }
+    return encodeUtf8(run);
+}
+
 }  // namespace
 
 Attempt::Attempt(std::string_view utf8Prompt)
     : prompt_(decodeUtf8(utf8Prompt)),
       substitutionsByPosition_(prompt_.size(), 0),
       correctedByPosition_(prompt_.size(), 0),
-      typedSubstitutionsByPosition_(prompt_.size()) {
+      typedSubstitutionsByPosition_(prompt_.size()),
+      firstTryByPosition_(prompt_.size(), 0),
+      latencyMsByPosition_(prompt_.size(), -1.0) {
     if (prompt_.empty()) {
         throw std::invalid_argument("Attempt prompt cannot be empty");
     }
@@ -128,6 +146,7 @@ bool Attempt::pause(TimePoint now) {
     }
     state_ = AttemptState::Paused;
     pauseStartTime_ = now;
+    lastKeystrokeTime_.reset();  // the time away says nothing about the next key
     return true;
 }
 
@@ -156,7 +175,18 @@ bool Attempt::applyInput(char32_t codePoint, TimePoint now) {
     }
 
     const std::size_t index = input_.size();
-    if (codePoint != prompt_[index]) {
+    const bool correct = codePoint == prompt_[index];
+    if (firstTryByPosition_[index] == 0) {
+        firstTryByPosition_[index] = correct ? 1 : -1;
+        if (correct && lastKeystrokeTime_.has_value() && now >= *lastKeystrokeTime_) {
+            const double pauseMs = std::chrono::duration<double, std::milli>(now - *lastKeystrokeTime_).count();
+            if (pauseMs <= kMaxTimedPauseMs) {
+                latencyMsByPosition_[index] = pauseMs;
+            }
+        }
+    }
+    lastKeystrokeTime_ = now;
+    if (!correct) {
         ++errorEvents_;
         ++substitutionsByPosition_[index];
         const std::string typedKey = keyName(codePoint);
@@ -190,10 +220,11 @@ std::size_t Attempt::applyUtf8Input(std::string_view utf8Text, TimePoint now) {
     return accepted;
 }
 
-bool Attempt::backspace() {
+bool Attempt::backspace(TimePoint now) {
     if (state_ != AttemptState::InProgress || input_.empty()) {
         return false;
     }
+    lastKeystrokeTime_ = now;
     const std::size_t index = input_.size() - 1;
     if (input_[index] != prompt_[index]) {
         ++correctedByPosition_[index];
@@ -268,6 +299,69 @@ std::vector<KeyErrorSummary> Attempt::keyErrorSummaries() const {
     for (auto& [key, summary] : summaries) {
         (void)key;
         result.push_back(std::move(summary));
+    }
+    return result;
+}
+
+AttemptObservations Attempt::observations() const {
+    std::map<std::string, TargetObservation> keys;
+    std::map<std::string, TargetObservation> bigrams;
+    std::map<std::string, TargetObservation> trigrams;
+    std::vector<double> latencies;
+    const auto record = [this](std::map<std::string, TargetObservation> &targets, const std::string &name,
+                               std::size_t index) {
+        TargetObservation &target = targets[name];
+        target.target = name;
+        ++target.exposures;
+        if (firstTryByPosition_[index] < 0) {
+            ++target.errors;
+            if (input_[index] == prompt_[index]) {
+                ++target.corrected;
+            }
+        } else if (latencyMsByPosition_[index] >= 0.0) {
+            ++target.timed;
+            target.totalLatencyMs += latencyMsByPosition_[index];
+        }
+    };
+    for (std::size_t i = 0; i < input_.size(); ++i) {
+        record(keys, keyName(prompt_[i]), i);
+        if (latencyMsByPosition_[i] >= 0.0) {
+            latencies.push_back(latencyMsByPosition_[i]);
+        }
+        const auto cleanLetter = [this](std::size_t at) {
+            return isLetter(prompt_[at]) && firstTryByPosition_[at] > 0;
+        };
+        if (!isLetter(prompt_[i])) {
+            continue;
+        }
+        if (i >= 1 && cleanLetter(i - 1)) {
+            record(bigrams, letterRun(prompt_.substr(i - 1, 2)), i);
+            if (i >= 2 && cleanLetter(i - 2)) {
+                record(trigrams, letterRun(prompt_.substr(i - 2, 3)), i);
+            }
+        }
+    }
+
+    AttemptObservations result;
+    const auto flatten = [](std::map<std::string, TargetObservation> &targets) {
+        std::vector<TargetObservation> list;
+        list.reserve(targets.size());
+        for (auto &[name, target] : targets) {
+            (void)name;
+            list.push_back(std::move(target));
+        }
+        return list;
+    };
+    result.keys = flatten(keys);
+    result.bigrams = flatten(bigrams);
+    result.trigrams = flatten(trigrams);
+    if (!latencies.empty()) {
+        const auto middle = latencies.begin() + static_cast<std::ptrdiff_t>(latencies.size() / 2);
+        std::nth_element(latencies.begin(), middle, latencies.end());
+        result.medianLatencyMs = *middle;
+        if (latencies.size() % 2 == 0) {
+            result.medianLatencyMs = (result.medianLatencyMs + *std::max_element(latencies.begin(), middle)) / 2.0;
+        }
     }
     return result;
 }
