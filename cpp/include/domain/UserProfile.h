@@ -2,6 +2,7 @@
 
 #include "domain/TestResult.h"
 #include "domain/LessonProgress.h"
+#include "domain/SkillModel.h"
 
 #include <algorithm>
 #include <array>
@@ -68,7 +69,15 @@ public:
         history_.push_back(std::move(result));
     }
 
-    void clearHistory() noexcept { history_.clear(); }
+    /// Clears saved attempts and what personalized practice learned from them.
+    void clearHistory() noexcept {
+        history_.clear();
+        skills_ = SkillModel{};
+    }
+
+    /// What personalized practice has learned about this learner's typing.
+    [[nodiscard]] const SkillModel& skills() const noexcept { return skills_; }
+    [[nodiscard]] SkillModel& skills() noexcept { return skills_; }
 
     [[nodiscard]] const std::vector<TestResult>& history() const noexcept { return history_; }
     [[nodiscard]] std::size_t totalAttempts() const noexcept { return history_.size(); }
@@ -171,6 +180,7 @@ private:
     ProfilePreferences preferences_;
     std::vector<TestResult> history_;
     std::vector<LessonProgress> lessonProgress_;
+    SkillModel skills_;
 };
 
 }  // namespace typing::domain

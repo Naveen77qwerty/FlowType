@@ -39,8 +39,13 @@ public:
     /// Makes the user at `index` the active one and remembers the choice.
     [[nodiscard]] ProgressSaveResult switchUser(std::size_t index);
 
-    /// Records a completed result in memory and attempts to persist it.
-    [[nodiscard]] ProgressSaveResult recordResult(domain::TestResult result);
+    /// Records a completed result in memory and attempts to persist it. `observations`, what the attempt showed about
+    /// each key and run of letters, teach the learner's skill model in the same save.
+    [[nodiscard]] ProgressSaveResult recordResult(domain::TestResult result,
+                                                  const domain::AttemptObservations &observations = {});
+
+    /// Teaches the skill model from an attempt that is not saved as a result (a lesson screen), and saves it.
+    [[nodiscard]] ProgressSaveResult recordObservations(const domain::AttemptObservations &observations);
 
     /// Updates saved preferences in memory and attempts to persist them.
     [[nodiscard]] ProgressSaveResult updatePreferences(domain::ProfilePreferences preferences);

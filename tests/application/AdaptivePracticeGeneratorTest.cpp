@@ -1,6 +1,8 @@
 #include "application/AdaptivePracticeGenerator.h"
+#include "application/KeySet.h"
 #include "application/PracticeContentPool.h"
 
+#include <algorithm>
 #include <cassert>
 #include <memory>
 #include <string>
@@ -152,6 +154,55 @@ void testNoContentAlsoReturnsNoFallback() {
 
 }  // namespace
 
+/// A learner whose skill model shows "k" missed far more than the rest, over three sessions.
+UserProfile learnerWeakOnK() {
+    UserProfile profile;
+    typing::domain::AttemptObservations seen;
+    seen.keys = {{"j", 40, 1, 0, 0.0, 0}, {"f", 40, 1, 0, 0.0, 0}, {"d", 40, 1, 0, 0.0, 0}, {"e", 40, 1, 0, 0.0, 0},
+                 {"i", 40, 1, 0, 0.0, 0}, {"n", 40, 1, 0, 0.0, 0}, {"k", 40, 10, 0, 0.0, 0}, {"space", 40, 0, 0, 0.0, 0}};
+    for (int i = 0; i < 3; ++i) {
+        profile.skills().record(seen);
+    }
+    return profile;
+}
+
+double share(const std::string &text, char c) {
+    return static_cast<double>(std::count(text.begin(), text.end(), c)) / static_cast<double>(text.size());
+}
+
+// Once the skill model has enough evidence, the drill is written for the learner: its focus is their weakness, it
+// says why, and it uses only keys they know.
+void testSkillModelGivesAGeneratedDrillAroundTheWeakness() {
+    auto content = std::make_shared<PracticeContentPool>(prompts(), 23ULL);
+    typing::application::AdaptivePracticeConfig config;
+    config.seed = 5;
+    AdaptivePracticeGenerator generator(content, config);
+    const std::vector<std::string> learned{"j", "f", "u", "r", "k", "d", "e", "i", "c", "g", "n", "space"};
+
+    const auto drill = generator.recommend(learnerWeakOnK(), learned);
+    assert(drill.has_value() && drill->personalized);
+    assert(std::find(drill->selectedWeakKeys.begin(), drill->selectedWeakKeys.end(), "k") !=
+           drill->selectedWeakKeys.end());
+    assert(drill->explanation.find("k") != std::string::npos);
+    assert(typing::application::KeySet::fromKeys(learned).allowsText(drill->prompt.text));
+    assert(share(drill->prompt.text, 'k') > 0.06);  // "k" is about 1% of ordinary English
+    assert(drill->prompt.text.size() <= 200);
+    assert(drill->prompt.id.rfind("personalized", 0) == 0);
+}
+
+// The same seed writes the same drill; the next request writes a fresh one.
+void testGeneratedDrillsAreSeededAndFresh() {
+    auto content = std::make_shared<PracticeContentPool>(prompts(), 29ULL);
+    typing::application::AdaptivePracticeConfig config;
+    config.seed = 9;
+    AdaptivePracticeGenerator first(content, config);
+    AdaptivePracticeGenerator second(content, config);
+    const UserProfile learner = learnerWeakOnK();
+    const auto a = first.recommend(learner, {});
+    assert(a->prompt.text == second.recommend(learner, {})->prompt.text);
+    assert(a->prompt.text != first.recommend(learner, {})->prompt.text);
+}
+
 int main() {
     testNoHistoryFallsBackToRegularPractice();
     testUsesTopWeakKeysAndPreviouslyLearnedKeys();
@@ -162,5 +213,7 @@ int main() {
     testRepeatedRecommendationsAvoidReuseUntilCandidatesAreExhausted();
     testUnavailableMatchingContentReturnsNoDrill();
     testNoContentAlsoReturnsNoFallback();
+    testSkillModelGivesAGeneratedDrillAroundTheWeakness();
+    testGeneratedDrillsAreSeededAndFresh();
     return 0;
 }

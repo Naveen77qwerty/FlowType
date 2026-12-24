@@ -11,6 +11,7 @@
 #include <QPushButton>
 #include <QSignalSpy>
 
+#include <algorithm>
 #include <cassert>
 #include <memory>
 #include <utility>
@@ -159,6 +160,31 @@ void testAdaptiveRecommendationCanBeDismissedOrStartedAndSaved() {
     assert(view.typingWidget()->attempt()->isComplete());
     assert(progress->profile().history().back().contextId == "adaptive:regular");
     assert(!progress->profile().history().back().keyErrors.empty());
+    assert(progress->profile().skills().sessions() == 1);  // the attempt also taught the skill model
+}
+
+// Once the skill model has enough evidence, the drill on offer is written around the learner's weakness and says so;
+// starting it types that passage.
+void testAdaptiveDrillIsWrittenFromTheSkillModel() {
+    auto content = std::make_shared<PracticeContentPool>(
+        std::vector<PracticePrompt>{{"regular", "everyday", PracticeDifficulty::Easy, "calm day"}}, 31ULL);
+    auto progress = std::make_shared<ProgressService>(nullptr);
+    typing::domain::AttemptObservations seen;
+    seen.keys = {{"a", 40, 1, 0, 0.0, 0}, {"s", 40, 1, 0, 0.0, 0}, {"d", 40, 1, 0, 0.0, 0}, {"e", 40, 1, 0, 0.0, 0},
+                 {"t", 40, 1, 0, 0.0, 0}, {"k", 40, 12, 0, 0.0, 0}, {"space", 40, 0, 0, 0.0, 0}};
+    for (int i = 0; i < 3; ++i) {
+        assert(progress->recordObservations(seen).ok);
+    }
+    PracticeView view(content, progress, std::make_shared<MemoryLessonRepository>(std::vector<Lesson>{}));
+    view.show();
+    view.findChild<QPushButton *>(QStringLiteral("adaptiveRecommendButton"))->click();
+    assert(view.isAdaptiveDrillVisible());
+    assert(view.adaptiveDrillText().contains(QStringLiteral("Focus on")));
+    assert(view.adaptiveDrillText().contains(QStringLiteral("you miss it")));
+    view.findChild<QPushButton *>(QStringLiteral("adaptiveStartButton"))->click();
+    const std::string passage = view.typingWidget()->attempt()->promptUtf8();
+    assert(passage != "calm day" && passage.size() > 60);
+    assert(std::count(passage.begin(), passage.end(), 'k') >= 6);
 }
 
 }  // namespace
@@ -225,5 +251,6 @@ int main(int argc, char *argv[]) {
     testQuickSettingsLayoutChoiceKeepsThePassage();
     testMetricsCompletionRetryAndNewPrompt();
     testAdaptiveRecommendationCanBeDismissedOrStartedAndSaved();
+    testAdaptiveDrillIsWrittenFromTheSkillModel();
     return 0;
 }

@@ -1,5 +1,9 @@
 #include "ui/TeachingView.h"
 
+#include "application/ExerciseGenerator.h"
+#include "application/KeySet.h"
+#include "application/SkillAssessor.h"
+
 #include "domain/ScoreCalculator.h"
 #include "ui/LiveTypingWidget.h"
 #include "application/KeyboardLayout.h"
@@ -28,6 +32,7 @@
 
 #include <QStringList>
 #include <algorithm>
+#include <tuple>
 #include <map>
 #include <utility>
 
@@ -82,31 +87,15 @@ QString screenKindLabel(domain::LessonScreenKind kind) {
         case domain::LessonScreenKind::TimedTest:
             return QStringLiteral("Timed test");
         case domain::LessonScreenKind::PersonalizedPractice:
-            return QStringLiteral("Upcoming feature");
+            return QStringLiteral("Personalized practice");
     }
     return QStringLiteral("Lesson");
 }
 
-/// Screens that are answered by typing a passage in the live typing widget. Personalized practice is not built yet,
-/// so its screen is a notice and does not type anything.
+/// Screens that are answered by typing a passage in the live typing widget.
 bool usesTypingWidget(domain::LessonScreenKind kind) {
-    return kind == domain::LessonScreenKind::Typing ||
-           kind == domain::LessonScreenKind::TimedTest;
-}
-
-/// A lesson that is only an introduction to personalized practice and the practice itself. A lesson that also teaches
-/// keys or types passages is played from its start as usual.
-bool isPersonalizedPracticeLesson(const domain::Lesson &lesson) {
-    const auto isIntroduction = [](const domain::LessonScreen &screen) {
-        return screen.kind == domain::LessonScreenKind::Instruction && screen.targetKey.empty();
-    };
-    const auto isPractice = [](const domain::LessonScreen &screen) {
-        return screen.kind == domain::LessonScreenKind::PersonalizedPractice;
-    };
-    return std::any_of(lesson.screens.begin(), lesson.screens.end(), isPractice) &&
-           std::all_of(lesson.screens.begin(), lesson.screens.end(), [&](const domain::LessonScreen &screen) {
-               return isIntroduction(screen) || isPractice(screen);
-           });
+    return kind == domain::LessonScreenKind::Typing || kind == domain::LessonScreenKind::TimedTest ||
+           kind == domain::LessonScreenKind::PersonalizedPractice;
 }
 
 int countWords(const QString &text) {
@@ -300,6 +289,7 @@ void TeachingView::buildLessonPage() {
     fingerGuidanceLabel_ = new typewriter::TypewriterLabel(QString(), lessonPage_);
     fingerGuidanceLabel_->setWordWrap(true);
     screenInstructionLabel_ = new typewriter::TypewriterLabel(QString(), lessonPage_);
+    screenInstructionLabel_->setObjectName(QStringLiteral("lessonScreenInstruction"));
     screenInstructionLabel_->setWordWrap(true);
 
     screenContentStack_ = new QStackedWidget(lessonPage_);
@@ -640,14 +630,6 @@ void TeachingView::startSelectedLesson() {
 }
 
 void TeachingView::openStartedLesson() {
-    // A lesson that is only personalized practice opens straight on the "upcoming feature" notice: its introduction
-    // describes a session that does not exist yet.
-    const domain::Lesson *lesson = runner_.currentLesson();
-    if (lesson && isPersonalizedPracticeLesson(*lesson)) {
-        while (runner_.currentScreen()->kind != domain::LessonScreenKind::PersonalizedPractice &&
-               runner_.completeCurrentScreen() == application::ScreenTransition::Advanced) {
-        }
-    }
     pages_->setCurrentWidget(lessonPage_);
     renderCurrentScreen();
 }
@@ -678,13 +660,8 @@ void TeachingView::requestReturnToCourseList() {
     const domain::Lesson *lesson = runner_.currentLesson();
     if (lesson && !runner_.isFinished()) {
         const auto &attempt = typingWidget_->attempt();
-        // The upcoming-feature notice holds nothing to lose, even though the lesson opened on its second screen.
-        const bool onNotice = runner_.currentScreen() &&
-                              runner_.currentScreen()->kind == domain::LessonScreenKind::PersonalizedPractice;
-        const bool hasProgress = !onNotice &&
-                                 (runner_.currentScreenIndex() > 0 || runner_.completedTypingScreens() > 0 ||
-                                  targetKeyFound_ ||
-                                  (attempt && attempt->state() != domain::AttemptState::NotStarted));
+        const bool hasProgress = runner_.currentScreenIndex() > 0 || runner_.completedTypingScreens() > 0 ||
+                                 targetKeyFound_ || (attempt && attempt->state() != domain::AttemptState::NotStarted);
         if (hasProgress && QMessageBox::question(
                                this, QStringLiteral("Leave this lesson?"),
                                QStringLiteral("Your progress in this lesson hasn't been saved. Leave and discard it?"),
@@ -763,6 +740,11 @@ void TeachingView::onTypingScreenCompleted() {
         return;
     }
     timedTestTimer_->stop();
+    if (progressService_) {
+        // Every typed screen teaches the skill model what this learner finds hard. A failed save is reported when the
+        // lesson's result is saved.
+        (void)progressService_->recordObservations(typingWidget_->attempt()->observations());
+    }
     const domain::ScoreMetrics metrics = domain::ScoreCalculator::evaluate(*typingWidget_->attempt());
     const double threshold = lesson->completion.minimumAccuracyPercent;
     const domain::LessonScreen *screen = runner_.currentScreen();
@@ -816,6 +798,26 @@ void TeachingView::repeatCurrentLesson() {
     }
     nextLessonId_.clear();
     openStartedLesson();
+}
+
+std::pair<std::string, QString> TeachingView::personalizedPassage(const domain::Lesson &lesson,
+                                                                 const domain::LessonScreen &screen) {
+    std::vector<std::string> keys = lesson.targetKeys;
+    keys.insert(keys.end(), lesson.previouslyLearnedKeys.begin(), lesson.previouslyLearnedKeys.end());
+    const application::KeySet allowed = application::KeySet::fromKeys(keys);
+    if (progressService_) {
+        const application::SkillReport report = application::assessSkills(progressService_->profile().skills(), allowed);
+        if (report.sufficientData) {
+            const auto focus = application::chooseFocus(report, 3, rng_);
+            const std::size_t length = std::max<std::size_t>(screen.text.size(), 200);
+            application::PersonalizedExercise exercise = exercises_.generate(focus, allowed, length, rng_);
+            if (!exercise.text.empty()) {
+                return {std::move(exercise.text), QString::fromStdString(application::explainFocus(focus, report))};
+            }
+        }
+    }
+    return {screen.text, QStringLiteral("FlowType has not seen enough of your typing yet to tailor this session, so it "
+                                        "uses the lesson's built-in passage. Every screen you type teaches it more.")};
 }
 
 void TeachingView::renderCurrentScreen() {
@@ -915,21 +917,16 @@ void TeachingView::renderCurrentScreen() {
             updateFreeResponseState();
             freeResponseEdit_->setFocus(Qt::OtherFocusReason);
             break;
-        case domain::LessonScreenKind::PersonalizedPractice:
-            // Not built yet. Continue stays available so a lesson that only holds this screen does not block the course.
-            screenInstructionLabel_->setVisible(false);
-            setKeyboardWanted(false);
-            keyboardGuidanceLabel_->setVisible(false);
-            keyboardWidget_->setTarget(0);
-            instructionCard_->showInfo(
-                QStringLiteral("Upcoming feature: keep waiting.\n\nPersonalized practice, built from the keys you miss, "
-                               "is not ready yet. Press Continue to finish this lesson and move on."),
-                false);
-            screenContentStack_->setCurrentWidget(instructionCard_);
-            continueButton_->setFocus(Qt::OtherFocusReason);
-            break;
         case domain::LessonScreenKind::Typing:
         case domain::LessonScreenKind::TimedTest:
+        case domain::LessonScreenKind::PersonalizedPractice: {
+            std::string passage = screen->text;
+            if (screen->kind == domain::LessonScreenKind::PersonalizedPractice) {
+                QString about;
+                std::tie(passage, about) = personalizedPassage(*lesson, *screen);
+                screenInstructionLabel_->typeOut(
+                    QStringLiteral("%1\n\n%2").arg(QString::fromStdString(screen->instruction), about));
+            }
             if (screen->timeLimitSeconds > 0) {
                 timerLabel_->setText(QStringLiteral("Time left: %1")
                                          .arg(formatSeconds(screen->timeLimitSeconds)));
@@ -942,12 +939,13 @@ void TeachingView::renderCurrentScreen() {
             screenInstructionLabel_->setVisible(true);
             screenContentStack_->setCurrentWidget(typingWidget_);
             typingWidget_->setPresentation(screen->presentation);
-            typingWidget_->setPrompt(QString::fromStdString(screen->text));
+            typingWidget_->setPrompt(QString::fromStdString(passage));
             keyboardWidget_->setTarget(typingWidget_->currentExpected());
             typingWidget_->setFocus(Qt::OtherFocusReason);
             continueButton_->setVisible(true);
             continueButton_->setEnabled(false);
             break;
+        }
         case domain::LessonScreenKind::Reflection:
             setKeyboardWanted(false);
             keyboardGuidanceLabel_->setVisible(false);

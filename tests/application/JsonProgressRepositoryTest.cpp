@@ -3,6 +3,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QTemporaryDir>
 
 #include <cassert>
@@ -12,6 +13,8 @@
 #include <string>
 
 using typing::application::ProgressLoadStatus;
+using typing::domain::AttemptObservations;
+using typing::domain::SkillTargetKind;
 using typing::application::ProgressService;
 using typing::domain::ProfilePreferences;
 using typing::domain::SessionMode;
@@ -331,6 +334,120 @@ void testHugeSavedTimesAreHeldToWhatTheClockCanHold() {
 
 }  // namespace
 
+// What personalized practice has learned is saved with the profile and comes back exactly (to four decimals).
+void testSkillModelIsSavedAndRestored() {
+    QTemporaryDir tempDir;
+    assert(tempDir.isValid());
+    const std::string path = tempDir.filePath(QStringLiteral("progress.json")).toStdString();
+    auto repo = std::make_shared<JsonProgressRepository>(path);
+    ProgressService service(repo);
+    AttemptObservations seen;
+    seen.keys = {{"e", 10, 2, 1, 2000.0, 8}, {"space", 3, 0, 0, 600.0, 3}};
+    seen.bigrams = {{"th", 4, 1, 0, 0.0, 0}};
+    seen.trigrams = {{"the", 3, 1, 1, 0.0, 0}};
+    assert(service.recordObservations(seen).ok);
+    assert(service.profile().totalAttempts() == 0);  // a lesson screen teaches the model without adding a result
+
+    const auto loaded = JsonProgressRepository(path).load();
+    assert(loaded.status == ProgressLoadStatus::Loaded);
+    const auto &skills = loaded.profile.skills();
+    assert(skills.sessions() == 1);
+    assert(skills.targets().size() == 4);
+    const auto *e = skills.find(SkillTargetKind::Key, "e");
+    assert(e && e->exposures == 10 && e->errors == 2 && e->corrected == 1 && e->lastSession == 1);
+    assert(std::abs(e->latencyMs - 250.0) < 1e-3 && std::abs(e->recentErrors - 2.0) < 1e-3);
+    assert(skills.find(SkillTargetKind::Bigram, "th")->errors == 1);
+    assert(skills.find(SkillTargetKind::Trigram, "the")->corrected == 1);
+}
+
+// A practice result and what it showed are recorded together, in one save.
+void testRecordResultAlsoTeachesTheModel() {
+    QTemporaryDir tempDir;
+    assert(tempDir.isValid());
+    const std::string path = tempDir.filePath(QStringLiteral("progress.json")).toStdString();
+    ProgressService service(std::make_shared<JsonProgressRepository>(path));
+    AttemptObservations seen;
+    seen.keys = {{"k", 5, 1, 0, 0.0, 0}};
+    TestResult result;
+    result.contextId = "p1";
+    result.promptLength = 5;
+    result.typedLength = 5;
+    assert(service.recordResult(result, seen).ok);
+    const auto loaded = JsonProgressRepository(path).load();
+    assert(loaded.profile.totalAttempts() == 1);
+    assert(loaded.profile.skills().find(SkillTargetKind::Key, "k")->errors == 1);
+}
+
+// A profile saved before the model existed is seeded from the per-key counts in its saved results, one session each.
+void testProfileWithoutSkillsIsSeededFromSavedKeyErrors() {
+    QTemporaryDir tempDir;
+    assert(tempDir.isValid());
+    const QString path = tempDir.filePath(QStringLiteral("progress-v3.json"));
+    QFile file(path);
+    assert(file.open(QIODevice::WriteOnly));
+    file.write(R"({"schemaVersion":3,"history":[
+        {"contextId":"one","promptLength":20,"typedLength":20,"correctCharacters":18,
+         "keyErrors":[{"expectedKey":"a","exposures":10,"substitutions":3,"misses":0,"correctedMistakes":1}]},
+        {"contextId":"two","promptLength":20,"typedLength":20,"correctCharacters":20,
+         "keyErrors":[{"expectedKey":"a","exposures":5,"substitutions":0,"misses":0,"correctedMistakes":0}]}]})");
+    file.close();
+
+    const auto loaded = JsonProgressRepository(path.toStdString()).load();
+    const auto &skills = loaded.profile.skills();
+    assert(skills.sessions() == 2);
+    const auto *a = skills.find(SkillTargetKind::Key, "a");
+    assert(a && a->exposures == 15 && a->errors == 3 && a->corrected == 1);
+}
+
+// A full skill model (600 targets) is saved on every result, so it is kept to tens of kilobytes, not hundreds.
+void testFullSkillModelStaysSmallOnDisk() {
+    QTemporaryDir tempDir;
+    assert(tempDir.isValid());
+    const QString path = tempDir.filePath(QStringLiteral("progress.json"));
+    ProgressService service(std::make_shared<JsonProgressRepository>(path.toStdString()));
+    AttemptObservations seen;
+    for (char a = 'a'; a <= 'z'; ++a) {
+        seen.keys.push_back({std::string(1, a), 37, 3, 1, 37 * 213.457, 35});
+        for (char b = 'a'; b <= 'z'; ++b) {
+            seen.bigrams.push_back({std::string{a, b}, 13, 1, 1, 13 * 187.913, 12});
+        }
+    }
+    assert(service.recordObservations(seen).ok);
+    assert(service.profile().skills().targets().size() == typing::domain::SkillModel::kCapacity);
+    const qint64 bytes = QFileInfo(path).size();
+    assert(bytes < 60 * 1024);
+    const auto loaded = JsonProgressRepository(path.toStdString()).load();
+    assert(loaded.profile.skills().targets().size() == typing::domain::SkillModel::kCapacity);
+    const auto &original = service.profile().skills().targets().back();
+    const auto *restored = loaded.profile.skills().find(original.kind, original.target);
+    assert(restored && restored->exposures == original.exposures);
+    assert(std::abs(restored->latencyMs - original.latencyMs) < 1e-2);
+    assert(std::abs(restored->recentExposures - original.recentExposures) < 1e-2);
+}
+
+// A damaged skills section loses only the damaged entries.
+void testDamagedSkillEntriesAreSkipped() {
+    QTemporaryDir tempDir;
+    assert(tempDir.isValid());
+    const QString path = tempDir.filePath(QStringLiteral("progress.json"));
+    QFile file(path);
+    assert(file.open(QIODevice::WriteOnly));
+    file.write(R"({"schemaVersion":3,"history":[],"skills":{"sessions":4,
+        "keys":{"a":"10 2 10 2 200 8 10 2 1 0 4", "b":"1 2 3", "c":"1 2 x 4 5 6 7 8 9 10 11", "":"1 1 1 1 1 1 1 1 1 1 1",
+                "d":7},
+        "bigrams":{"ab":"-5 99 0 0 0 0 2 9 0 0 1"},
+        "quadgrams":{"abcd":"1 1 1 1 1 1 1 1 1 1 1"}}})");
+    file.close();
+
+    const auto loaded = JsonProgressRepository(path.toStdString()).load();
+    const auto &skills = loaded.profile.skills();
+    assert(skills.sessions() == 4);
+    assert(skills.targets().size() == 2);
+    assert(skills.find(SkillTargetKind::Key, "a")->errors == 2);
+    const auto *ab = skills.find(SkillTargetKind::Bigram, "ab");
+    assert(ab && ab->recentExposures == 0.0 && ab->recentErrors == 0.0 && ab->errors == 2);
+}
+
 int main() {
     testHugeSavedTimesAreHeldToWhatTheClockCanHold();
     testRoundTripAndClear();
@@ -340,5 +457,10 @@ int main() {
     testUnknownSchemeAndBadAccentsFallBackToDefaults();
     testKeyboardLayoutFallsBackToUs();
     testSaveFailurePreservesSession();
+    testSkillModelIsSavedAndRestored();
+    testRecordResultAlsoTeachesTheModel();
+    testProfileWithoutSkillsIsSeededFromSavedKeyErrors();
+    testDamagedSkillEntriesAreSkipped();
+    testFullSkillModelStaysSmallOnDisk();
     return 0;
 }

@@ -14,9 +14,11 @@
 #include <QRegularExpression>
 #include <QStandardPaths>
 #include <QString>
+#include <QStringList>
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <utility>
 
 namespace typing::infrastructure {
@@ -184,6 +186,98 @@ QJsonObject serializeLessonProgress(const domain::LessonProgress& progress) {
     return obj;
 }
 
+/// Where each kind of target is kept in the saved skills section.
+QString kindSection(domain::SkillTargetKind kind) {
+    switch (kind) {
+        case domain::SkillTargetKind::Key:
+            return QStringLiteral("keys");
+        case domain::SkillTargetKind::Bigram:
+            return QStringLiteral("bigrams");
+        case domain::SkillTargetKind::Trigram:
+            return QStringLiteral("trigrams");
+    }
+    return QStringLiteral("keys");
+}
+
+/// Each target is saved as one line of numbers in this order, which keeps a full model to tens of kilobytes.
+const QString kSkillFields = QStringLiteral(
+    "recentExposures recentErrors longExposures longErrors latencyMs timedWeight exposures errors corrected "
+    "cleanSessions lastSession");
+constexpr qsizetype kSkillFieldCount = 11;
+
+/// Three decimals are plenty for discounted counts and pauses.
+QString number(double value) {
+    return QString::number(std::round(value * 1000.0) / 1000.0, 'g', 15);
+}
+
+QJsonObject serializeSkills(const domain::SkillModel& model) {
+    QJsonObject sections[3];
+    for (const domain::TargetSkill& skill : model.targets()) {
+        const QStringList fields{number(skill.recentExposures), number(skill.recentErrors),
+                                 number(skill.longExposures),   number(skill.longErrors),
+                                 number(skill.latencyMs),       number(skill.timedWeight),
+                                 QString::number(skill.exposures), QString::number(skill.errors),
+                                 QString::number(skill.corrected), QString::number(skill.cleanSessions),
+                                 QString::number(skill.lastSession)};
+        sections[static_cast<int>(skill.kind)].insert(QString::fromStdString(skill.target), fields.join(u' '));
+    }
+    QJsonObject obj;
+    obj.insert(QStringLiteral("sessions"), static_cast<qint64>(model.sessions()));
+    obj.insert(QStringLiteral("fields"), kSkillFields);
+    for (const auto kind : {domain::SkillTargetKind::Key, domain::SkillTargetKind::Bigram,
+                            domain::SkillTargetKind::Trigram}) {
+        obj.insert(kindSection(kind), sections[static_cast<int>(kind)]);
+    }
+    return obj;
+}
+
+/// A saved skill model. Entries that cannot be read are dropped and impossible numbers are brought into range, so a
+/// damaged file loses only what is damaged.
+domain::SkillModel parseSkills(const QJsonObject& obj) {
+    const auto amount = [](double number) {
+        return std::isfinite(number) && number > 0.0 ? std::min(number, 1e12) : 0.0;
+    };
+    const auto count = [&amount](double number) {
+        return static_cast<std::size_t>(amount(number));
+    };
+    const std::size_t sessions = count(obj.value(QStringLiteral("sessions")).toDouble(0.0));
+    std::vector<domain::TargetSkill> targets;
+    for (const auto kind : {domain::SkillTargetKind::Key, domain::SkillTargetKind::Bigram,
+                            domain::SkillTargetKind::Trigram}) {
+        const QJsonObject section = obj.value(kindSection(kind)).toObject();
+        for (auto it = section.begin(); it != section.end(); ++it) {
+            const QStringList fields = it.value().toString().split(u' ', Qt::SkipEmptyParts);
+            if (it.key().isEmpty() || fields.size() != kSkillFieldCount) {
+                continue;
+            }
+            double value[kSkillFieldCount];
+            bool readable = true;
+            for (qsizetype i = 0; i < kSkillFieldCount && readable; ++i) {
+                value[i] = fields[i].toDouble(&readable);
+            }
+            if (!readable) {
+                continue;
+            }
+            domain::TargetSkill skill;
+            skill.kind = kind;
+            skill.target = it.key().toStdString();
+            skill.recentExposures = amount(value[0]);
+            skill.recentErrors = std::min(amount(value[1]), skill.recentExposures);
+            skill.longExposures = amount(value[2]);
+            skill.longErrors = std::min(amount(value[3]), skill.longExposures);
+            skill.latencyMs = amount(value[4]);
+            skill.timedWeight = amount(value[5]);
+            skill.exposures = count(value[6]);
+            skill.errors = std::min(count(value[7]), skill.exposures);
+            skill.corrected = std::min(count(value[8]), skill.errors);
+            skill.cleanSessions = count(value[9]);
+            skill.lastSession = std::min(count(value[10]), sessions);
+            targets.push_back(std::move(skill));
+        }
+    }
+    return domain::SkillModel::restore(std::move(targets), sessions);
+}
+
 }  // namespace
 
 std::string JsonProgressRepository::defaultFilePath() {
@@ -298,6 +392,18 @@ application::ProgressLoadResult JsonProgressRepository::load() {
         }
     }
 
+    // What personalized practice has learned. A profile saved before it existed is seeded from the per-key counts in
+    // its saved results.
+    if (const QJsonValue skills = root.value(QStringLiteral("skills")); skills.isObject()) {
+        profile.skills() = parseSkills(skills.toObject());
+    } else {
+        for (const domain::TestResult& result : profile.history()) {
+            if (!result.keyErrors.empty()) {
+                profile.skills().recordKeyErrors(result.keyErrors);
+            }
+        }
+    }
+
     if (schemaVersion < kCurrentSchemaVersion) {
         return {
             std::move(profile),
@@ -365,6 +471,7 @@ application::ProgressSaveResult JsonProgressRepository::save(const domain::UserP
     root.insert(QStringLiteral("preferences"), prefsObj);
     root.insert(QStringLiteral("history"), historyArr);
     root.insert(QStringLiteral("lessonProgress"), lessonProgressArr);
+    root.insert(QStringLiteral("skills"), serializeSkills(profile.skills()));
 
     QSaveFile saveFile(qPath);
     if (!saveFile.open(QIODevice::WriteOnly)) {

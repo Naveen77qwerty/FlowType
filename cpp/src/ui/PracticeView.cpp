@@ -598,7 +598,7 @@ void PracticeView::onAttemptCompleted() {
             *typingWidget_->attempt(),
             domain::SessionMode::Practice,
             currentPromptId_);
-        const auto saveRes = progressService_->recordResult(result);
+        const auto saveRes = progressService_->recordResult(result, typingWidget_->attempt()->observations());
         refreshHistorySummary(
             saveRes.ok ? QString() : QString::fromStdString(saveRes.errorMessage));
     }

@@ -1,11 +1,14 @@
 #pragma once
 
 #include "application/ContentRepository.h"
+#include "application/ExerciseGenerator.h"
 #include "application/KeyErrorAnalyzer.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
+#include <random>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -24,9 +27,15 @@ struct AdaptivePracticeConfig {
     KeyErrorAnalyzerConfig analysis;
     std::size_t maximumWeakKeys = 3;
     std::size_t maximumPromptCharacters = 180;
+    /// Seeds the generated drills; unset, every run differs.
+    std::optional<std::uint32_t> seed;
 };
 
-/// Selects short curated content that exercises locally identified weak keys.
+/// Finds a short focused drill for a learner.
+///
+/// Once their skill model has enough evidence, the drill is written for them: a few focus targets (keys, or runs of
+/// letters) drawn by weakness, built into a passage of real words using only keys they know. Before that, it falls
+/// back to the curated prompt that covers the most weak keys in their saved results.
 class AdaptivePracticeGenerator {
 public:
     explicit AdaptivePracticeGenerator(
@@ -39,6 +48,8 @@ public:
         const std::vector<std::string>& alreadyLearnedKeys);
 
 private:
+    [[nodiscard]] std::optional<AdaptiveDrill> writeDrill(const domain::UserProfile& profile,
+                                                          const std::vector<std::string>& learnedKeys);
     [[nodiscard]] std::string focusSignature(
         const std::vector<std::string>& weakKeys,
         const std::vector<std::string>& learnedKeys) const;
@@ -46,6 +57,9 @@ private:
     std::shared_ptr<ContentRepository> contentRepository_;
     AdaptivePracticeConfig config_;
     KeyErrorAnalyzer analyzer_;
+    ExerciseGenerator exercises_;
+    std::mt19937 rng_;
+    std::size_t drillsWritten_ = 0;
     std::unordered_map<std::string, std::vector<std::string>> usedPromptIds_;
     std::unordered_map<std::string, std::string> lastPromptIds_;
 };

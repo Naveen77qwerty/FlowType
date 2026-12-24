@@ -187,3 +187,25 @@ target_link_libraries(resource_locator_tests
 )
 
 add_test(NAME resource_locator_tests COMMAND resource_locator_tests)
+
+add_executable(personalization_tests
+    PersonalizationTest.cpp
+)
+
+target_link_libraries(personalization_tests
+    PRIVATE
+        typing_application
+)
+
+add_test(NAME personalization_tests COMMAND personalization_tests)
+
+add_executable(personalization_simulation_tests
+    PersonalizationSimulationTest.cpp
+)
+
+target_link_libraries(personalization_simulation_tests
+    PRIVATE
+        typing_application
+)
+
+add_test(NAME personalization_simulation_tests COMMAND personalization_simulation_tests)
