@@ -413,6 +413,10 @@ The explanation the learner sees uses these verdicts:
 - **Tentative:** signs below these bars are shown as "you may be ...;
   this drill checks", never as findings.
 
+A practice drill explains each focus target on its own line. A lesson
+screen's text column is narrow, so it gets one sentence instead: the
+focus and the strongest finding behind it.
+
 A target is **mastered** when it is not slow and has at least 20
 presses, 3 clean sessions in a row (under 5% errors each), and an error
 rate under 8% including its uncertainty. A mastered target keeps a
@@ -438,6 +442,7 @@ practice (any key before the first lesson is finished).
   ("jfj", or the run with a letter on either side). Patterns that
   would spell something rude are drawn again.
 - Digits are practised as numbers.
+- A passage is never longer than asked, full stops included.
 - Punctuation in focus follows a word.
 - Once the full stop is taught the passage forms sentences, with
   capitals once shift is taught.
@@ -451,20 +456,23 @@ focus, and patterns fill the gaps.
 judge. Simulated typists with weaknesses planted on purpose type real
 passages through the real `Attempt`, keystroke by keystroke. The runs
 are seeded and give the same numbers on every platform. The results
-for 60 learners each:
+for 200 learners each (the slow-key and lesson-keys rows: 60):
 
 | Check | Result |
 |---|---|
-| Two planted weak keys both in the top 3 after 4 ordinary sessions | 46/60 (an oracle with every lifetime count: 49/60); in the focus pool 55/60 |
-| A planted weak pair in the top 3 | 53/60; above its own last key 54/60 |
-| A planted slow key (twice the usual pause) in the top 2 | 60/60 |
+| Two planted weak keys both in the top 3 after 4 ordinary sessions | 83% (an oracle with every lifetime count: 88.5%); in the focus pool 94% |
+| A planted weak pair in the top 3 | 82.5%; above its own last key 88.5% |
+| A planted slow key (twice the usual pause) in the top 2 | 59/60 |
 | False alarms on an even typist | 0 |
-| Sessions until a fixed weakness leaves the top 3 | median 3, worst 8 |
-| Planted weakness left after 10 sessions | 15% with personalized passages, 27% with ordinary ones; personalized better for 58/60 |
-| Inside a lesson's keys, a weak key found | 60/60 |
+| Sessions until a fixed weakness leaves the top 3 | median 3, nine in ten within 6, slowest 10 |
+| Planted weakness left after 10 sessions | 17% with personalized passages, 27% with ordinary ones; personalized better for 95.5% |
+| Inside a lesson's keys, a weak key found | 59/60 |
 
-The test suite runs the same checks on 20 learners with pass bars, in
-about 4 seconds.
+The test suite runs the same checks on 60 learners in about 11
+seconds. Each pass bar is set below the measured rate, so that a
+correct model fails it by chance about once in a hundred runs and a
+drop of 15 points is usually caught. A change to the passages
+reshuffles every learner, which moves the numbers by a few each time.
 
 ## Current status
 

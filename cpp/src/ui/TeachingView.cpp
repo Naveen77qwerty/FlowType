@@ -812,7 +812,7 @@ std::pair<std::string, QString> TeachingView::personalizedPassage(const domain::
             const std::size_t length = std::max<std::size_t>(screen.text.size(), 200);
             application::PersonalizedExercise exercise = exercises_.generate(focus, allowed, length, rng_);
             if (!exercise.text.empty()) {
-                return {std::move(exercise.text), QString::fromStdString(application::explainFocus(focus, report))};
+                return {std::move(exercise.text), QString::fromStdString(application::explainFocusBriefly(focus, report))};
             }
         }
     }

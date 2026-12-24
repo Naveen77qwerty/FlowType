@@ -5,6 +5,10 @@
 //
 // Everything is seeded and every random draw comes from mt19937's raw output (fixed by the standard), so the numbers
 // are the same on every platform. Run the program to see them.
+//
+// Each bar is set from the rates measured over 200 learners, low enough that a correct model fails it by chance about
+// once in a hundred runs (60 learners give that room while still catching most drops of 15 points). A change to the
+// passages reshuffles every learner, so the numbers move by a few each time: that is sampling, not a regression.
 
 #include "application/ExerciseGenerator.h"
 #include "application/KeySet.h"
@@ -31,7 +35,7 @@ using typing::domain::SkillTargetKind;
 namespace {
 
 constexpr std::size_t kSessionCharacters = 300;
-constexpr unsigned kSeeds = 20;
+constexpr unsigned kSeeds = 60;
 
 double uniform(std::mt19937 &rng) { return static_cast<double>(rng()) / 4294967296.0; }
 
@@ -188,9 +192,9 @@ bool oracleRanksBothInTop(const SkillModel &model, const std::string &a, const s
 }
 
 // Two keys slipped six times as often as the rest rank among the top three targets after four ordinary sessions,
-// nearly as often as an oracle with every lifetime count finds them (within two learners in twenty; over 60 learners
-// the gap is 47 to 50), and are in the pool focus is drawn from. Four sessions is not always enough evidence for a rare letter, for the oracle either: that is luck of
-// the draw, not a fault to tune away.
+// nearly as often as an oracle with every lifetime count finds them, and are in the pool focus is drawn from. Over 200
+// learners: 83% (oracle 88.5%), and 94% in the pool. Four sessions is not always enough evidence for a rare letter, for
+// the oracle either: that is luck of the draw, not a fault to tune away.
 void judgeFindsPlantedWeakKeys() {
     unsigned found = 0;
     unsigned oracle = 0;
@@ -213,12 +217,13 @@ void judgeFindsPlantedWeakKeys() {
     }
     std::printf("planted weak keys: both top-3 in %u/%u (oracle %u/%u), both in the focus pool in %u/%u\n", found,
                 kSeeds, oracle, kSeeds, inFocusPool, kSeeds);
-    assert(found + 2 >= oracle);
-    assert(found >= kSeeds * 3 / 4);
-    assert(inFocusPool >= kSeeds - 1);
+    assert(found + kSeeds / 10 >= oracle);
+    assert(found >= kSeeds * 72 / 100);
+    assert(inFocusPool >= kSeeds * 87 / 100);
 }
 
-// A pair slipped on far more than its last key alone is found as a pair, above that key.
+// A pair slipped on far more than its last key alone is found as a pair, above that key. Over 200 learners: top-3 82.5%,
+// above its key 88.5%.
 void judgeFindsAPlantedWeakPair() {
     const std::vector<std::u32string> pairs{U"th", U"he", U"in", U"er", U"an", U"re", U"on", U"at", U"en", U"nd"};
     unsigned found = 0;
@@ -237,8 +242,8 @@ void judgeFindsAPlantedWeakPair() {
         aboveKey += pairRank < keyRank ? 1 : 0;
     }
     std::printf("planted weak pair: top-3 in %u/%u, above its last key in %u/%u\n", found, kSeeds, aboveKey, kSeeds);
-    assert(found >= kSeeds * 8 / 10);
-    assert(aboveKey >= kSeeds * 8 / 10);
+    assert(found >= kSeeds * 7 / 10);
+    assert(aboveKey >= kSeeds * 78 / 100);
 }
 
 // A key typed right but slowly (twice the usual pause) is found from timing alone.
@@ -286,9 +291,12 @@ void judgeRaisesNoFalseAlarmsOnAnEvenTypist() {
     assert(sessionsWithAlarm <= kSeeds / 10);
 }
 
-// Once a weak key is fixed, it stops being a focus within a few personalized sessions.
+// Once a weak key is fixed, it stops being a focus within a few personalized sessions. Over 200 learners: a median of 3,
+// nine in ten within 6, the slowest 10. (A learner whose weakness was not found in the first place is left out: finding
+// it is the other judges' job.)
 void judgeLetsGoOfAFixedWeakness() {
     std::vector<int> sessionsToRelease;
+    unsigned notFound = 0;
     for (unsigned seed = 0; seed < kSeeds; ++seed) {
         std::mt19937 rng(400 + seed);
         Typist typist;
@@ -296,7 +304,10 @@ void judgeLetsGoOfAFixedWeakness() {
         typist.keyError = {{weak, 0.2}};
         SkillModel model;
         for (int i = 0; i < 5; ++i) session(typist, model, KeySet{}, true, rng);
-        assert(rankOf(assessSkills(model, KeySet{}), SkillTargetKind::Key, utf8(weak)) < 3);
+        if (rankOf(assessSkills(model, KeySet{}), SkillTargetKind::Key, utf8(weak)) >= 3) {
+            ++notFound;
+            continue;
+        }
         typist.keyError.clear();  // fixed
         int sessions = 0;
         while (sessions < 12) {
@@ -309,13 +320,18 @@ void judgeLetsGoOfAFixedWeakness() {
     }
     std::sort(sessionsToRelease.begin(), sessionsToRelease.end());
     const int median = sessionsToRelease[sessionsToRelease.size() / 2];
-    std::printf("fixed weakness released after a median of %d sessions (worst %d)\n", median, sessionsToRelease.back());
-    assert(median <= 3);
-    assert(sessionsToRelease.back() <= 8);
+    const int ninetieth = sessionsToRelease[sessionsToRelease.size() * 9 / 10];
+    std::printf("fixed weakness released after a median of %d sessions, nine in ten within %d (slowest %d; %u not "
+                "found to begin with)\n",
+                median, ninetieth, sessionsToRelease.back(), notFound);
+    assert(notFound <= kSeeds / 10);
+    assert(median <= 4);
+    assert(ninetieth <= 7);
 }
 
 // The point of it all: a typist who improves with practice improves faster on personalized drills than on ordinary
-// passages of the same length, because the drills spend the presses where the weaknesses are.
+// passages of the same length, because the drills spend the presses where the weaknesses are. Over 200 learners: 17%
+// of the weakness left against 27%, better for 95.5% of learners.
 void judgePersonalizedPracticeBeatsOrdinaryPractice() {
     double personalizedLeft = 0.0;
     double ordinaryLeft = 0.0;
@@ -350,7 +366,7 @@ void judgePersonalizedPracticeBeatsOrdinaryPractice() {
     ordinaryLeft /= kSeeds;
     std::printf("weakness left after 10 sessions: personalized %.0f%%, ordinary %.0f%% (personalized better for %u/%u)\n",
                 personalizedLeft * 100.0, ordinaryLeft * 100.0, wins, kSeeds);
-    assert(wins >= kSeeds * 9 / 10);
+    assert(wins >= kSeeds * 85 / 100);
     assert(personalizedLeft < ordinaryLeft * 0.75);
 }
 

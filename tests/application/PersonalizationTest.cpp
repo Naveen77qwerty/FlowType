@@ -374,6 +374,23 @@ void testExerciseFallsBackToKeyPatternsWhenNoWordFits() {
 }
 
 
+// A lesson screen has room for its built-in passage, so a written passage is never longer than asked: full stops and
+// the last word included.
+void testPassageIsNeverLongerThanAsked() {
+    const ExerciseGenerator generator;
+    const KeySet withSentences = KeySet::fromKeys({"j", "f", "u", "r", "k", "d", "e", "i", "c", "g", "n", "t", "s", "l",
+                                                   "o", "b", "a", "v", "h", "m", "comma", "period", "space"});
+    for (unsigned seed = 0; seed < 40; ++seed) {
+        std::mt19937 rng(seed);
+        const std::vector<TargetAssessment> focus{focusOn(SkillTargetKind::Key, "k"), focusOn(SkillTargetKind::Key, ",")};
+        for (const KeySet &keys : {withSentences, KeySet{}}) {
+            const std::string text = generator.generate(focus, keys, 387, rng).text;
+            assert(text.size() <= 387 && text.size() >= 340);
+            assert(text.back() == '.' || !keys.allowsKey("."));
+        }
+    }
+}
+
 // A made-up pattern is a letter or two around the focus, so "d" + "ick" could spell something rude. It never does.
 void testPatternsNeverSpellRudeWords() {
     const ExerciseGenerator generator;
@@ -478,6 +495,36 @@ void testExplanationNamesEachFocusAndItsReason() {
 
 }  // namespace
 
+// A lesson screen has a narrow column for its words, so it gets one short sentence: what the passage works on and the
+// strongest finding behind it, never a line per target.
+void testBriefExplanationIsOneShortSentence() {
+    TargetAssessment k = focusOn(SkillTargetKind::Key, "k");
+    k.exposures = 120;
+    k.errorRate = 0.54;
+    k.excess = 0.49;
+    k.weak = true;
+    TargetAssessment ck = focusOn(SkillTargetKind::Trigram, "ick");
+    ck.exposures = 30;
+    ck.errorRate = 0.6;
+    ck.weak = true;
+    TargetAssessment p = focusOn(SkillTargetKind::Key, "p");
+    p.exposures = 40;
+    p.slowness = 14.9;
+    p.slow = true;
+    SkillReport report;
+    report.averageErrorRate = 0.05;
+    using typing::application::explainFocusBriefly;
+    const std::string weak = explainFocusBriefly({ck, k, p}, report);
+    assert(weak.find('\n') == std::string::npos && weak.size() <= 120);
+    assert(weak.find("\"ick\", k and p") != std::string::npos);
+    assert(weak.find("60%") != std::string::npos);  // the first finding in focus order
+    const std::string slow = explainFocusBriefly({p}, report);
+    assert(slow.find("14.9") != std::string::npos && slow.size() <= 120);
+    TargetAssessment fresh = focusOn(SkillTargetKind::Key, "d");
+    const std::string none = explainFocusBriefly({fresh}, report);
+    assert(none.find("d") != std::string::npos && none.find('%') == std::string::npos && none.size() <= 120);
+}
+
 int main() {
     testKeySetUnderstandsLessonKeyIdsAndCharacters();
     testEmptyKeySetAllowsEverything();
@@ -499,10 +546,12 @@ int main() {
     testNoWordTakesOverThePassage();
     testExerciseIsReproducibleAndVaries();
     testExerciseFallsBackToKeyPatternsWhenNoWordFits();
+    testPassageIsNeverLongerThanAsked();
     testPatternsNeverSpellRudeWords();
     testDigitsArePractisedAsNumbers();
     testExerciseFormsSentencesOnceShiftAndPeriodAreTaught();
     testExercisePractisesPunctuationInFocus();
     testExplanationNamesEachFocusAndItsReason();
+    testBriefExplanationIsOneShortSentence();
     return 0;
 }

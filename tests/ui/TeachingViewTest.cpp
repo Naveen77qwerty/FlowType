@@ -312,6 +312,7 @@ void testPersonalizedLessonIsWrittenAroundTheLearnersWeakness() {
     assert(std::count(passage.begin(), passage.end(), 'k') * 10 > static_cast<long>(passage.size()) / 2);
     assert(screenInstruction(view).contains(QStringLiteral("Focus on")));
     assert(screenInstruction(view).contains(QStringLiteral("k")));
+    assert(!screenInstruction(view).contains(QStringLiteral("\n- ")));  // one sentence: the column is narrow
 
     const std::size_t sessions = progress->profile().skills().sessions();
     completeScreen(view, continueButton);

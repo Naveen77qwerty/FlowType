@@ -267,33 +267,85 @@ PersonalizedExercise ExerciseGenerator::generate(const std::vector<TargetAssessm
     // Sentences once the full stop is taught: capitals too once shift is.
     const bool stops = allowed.allowsKey(".");
     const bool capitals = allowed.allowsText("A");
-    if (stops && chosen.size() >= 3) {
+    const bool sentences = stops && chosen.size() >= 3;
+    if (sentences) {
         std::size_t sentenceEnd = 4 + rng() % 5;
         for (std::size_t i = 0; i < chosen.size(); ++i) {
-            if (i + 1 == chosen.size() || i == sentenceEnd) {
+            if (i == sentenceEnd) {
                 punctuation[i] = '.';
                 sentenceEnd = i + 5 + rng() % 5;
             }
         }
     }
-    std::string text;
-    bool sentenceStart = true;
-    for (std::size_t i = 0; i < chosen.size(); ++i) {
-        std::string word = chosen[i];
-        if (capitals && stops && sentenceStart && word.front() >= 'a' && word.front() <= 'z') {
-            word.front() = static_cast<char>(word.front() - 'a' + 'A');
+    const auto assemble = [&]() {
+        std::string text;
+        bool sentenceStart = true;
+        for (std::size_t i = 0; i < chosen.size(); ++i) {
+            std::string word = chosen[i];
+            if (capitals && stops && sentenceStart && word.front() >= 'a' && word.front() <= 'z') {
+                word.front() = static_cast<char>(word.front() - 'a' + 'A');
+            }
+            if (!text.empty()) {
+                text += ' ';
+            }
+            text += word;
+            const bool last = i + 1 == chosen.size();
+            const char mark = !last ? punctuation[i] : (sentences || punctuation[i] == '.') ? '.' : 0;
+            if (mark != 0) {
+                text += mark;
+            }
+            sentenceStart = mark == '.';
         }
-        if (!text.empty()) {
-            text += ' ';
-        }
-        text += word;
-        const bool last = i + 1 == chosen.size();
-        if (punctuation[i] != 0 && (!last || punctuation[i] == '.')) {
-            text += punctuation[i];
-        }
-        sentenceStart = punctuation[i] == '.';
+        return text;
+    };
+    // Words were drawn until the passage was long enough; drop the last ones until it fits, full stops included.
+    std::string text = assemble();
+    while (text.size() > characters && chosen.size() > 1) {
+        chosen.pop_back();
+        punctuation.pop_back();
+        text = assemble();
     }
     return {std::move(text), focus};
+}
+
+namespace {
+
+/// "Focus on k, n and "in"" (no full stop).
+std::string focusLine(const std::vector<TargetAssessment> &focus) {
+    std::string text = "Focus on ";
+    for (std::size_t i = 0; i < focus.size(); ++i) {
+        if (i > 0) {
+            text += i + 1 == focus.size() ? " and " : ", ";
+        }
+        text += displayName(focus[i]);
+    }
+    return text;
+}
+
+}  // namespace
+
+std::string explainFocusBriefly(const std::vector<TargetAssessment> &focus, const SkillReport &report) {
+    if (focus.empty()) {
+        return {};
+    }
+    std::string text = focusLine(focus);
+    for (const TargetAssessment &target : focus) {
+        if (target.weak) {
+            text += (target.kind == SkillTargetKind::Key ? ": you miss " : ": you slip on ") + displayName(target) + " " +
+                    percent(target.errorRate) + " of the time";
+            if (target.kind == SkillTargetKind::Key) {
+                text += " (your average is " + percent(report.averageErrorRate) + ")";
+            }
+            break;
+        }
+        if (target.slow) {
+            char ratio[16];
+            std::snprintf(ratio, sizeof ratio, "%.1f", target.slowness);
+            text += std::string(": you pause ") + ratio + "x longer than usual before " + displayName(target);
+            break;
+        }
+    }
+    return text + ".";
 }
 
 std::string explainFocus(const std::vector<TargetAssessment> &focus, const SkillReport &report) {
@@ -301,14 +353,7 @@ std::string explainFocus(const std::vector<TargetAssessment> &focus, const Skill
         return {};
     }
     std::ostringstream text;
-    text << "Focus on ";
-    for (std::size_t i = 0; i < focus.size(); ++i) {
-        if (i > 0) {
-            text << (i + 1 == focus.size() ? " and " : ", ");
-        }
-        text << displayName(focus[i]);
-    }
-    text << '.';
+    text << focusLine(focus) << '.';
     for (const TargetAssessment &target : focus) {
         text << "\n- " << displayName(target) << ": ";
         if (target.exposures == 0) {

@@ -39,4 +39,7 @@ private:
 /// One plain sentence per focus target saying why it was chosen.
 [[nodiscard]] std::string explainFocus(const std::vector<TargetAssessment> &focus, const SkillReport &report);
 
+/// The same in one short sentence, for a narrow column: what the passage works on and its strongest finding.
+[[nodiscard]] std::string explainFocusBriefly(const std::vector<TargetAssessment> &focus, const SkillReport &report);
+
 }  // namespace typing::application
