@@ -410,6 +410,11 @@ MainWindow::MainWindow(
                 }
             });
 
+    // The major version, in the top-left corner: "v2".
+    auto *versionLabel = new QLabel(QStringLiteral("v%1").arg(FLOWTYPE_VERSION_MAJOR), homeContent);
+    versionLabel->setObjectName(QStringLiteral("homeVersionLabel"));
+    versionLabel->setAccessibleName(QStringLiteral("FlowType version %1").arg(FLOWTYPE_VERSION_MAJOR));
+    rootLayout->addWidget(versionLabel, 0, Qt::AlignLeft | Qt::AlignTop);
     rootLayout->addStretch(1);
     rootLayout->addWidget(titleLabel);
     rootLayout->addLayout(subtitleRow);

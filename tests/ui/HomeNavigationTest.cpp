@@ -407,6 +407,20 @@ void testWindowHasItsOwnCloseButtonOnLinux() {
 #endif
 }
 
+/// The home shows the major version ("v2") in its top-left corner.
+void testHomeShowsTheVersionTopLeft() {
+    MainWindow window(nullptr, service(), 0);
+    window.resize(1280, 800);
+    window.show();
+    QApplication::processEvents();
+    auto *version = window.findChild<QLabel *>(QStringLiteral("homeVersionLabel"));
+    assert(version != nullptr && version->isVisible());
+    assert(version->text() == QStringLiteral("v%1").arg(FLOWTYPE_VERSION_MAJOR));
+    const QPoint corner = version->mapTo(&window, QPoint());
+    const QWidget *title = window.findChild<QWidget *>(QStringLiteral("homeTitleLabel"));
+    assert(corner.x() < window.width() / 4 && corner.y() < title->mapTo(&window, QPoint()).y());
+}
+
 /// Text size is chosen in pixels: body text is drawn at exactly that size, and Default keeps the system's.
 void testTextSizeIsInPixels() {
     auto progress = service();
@@ -440,6 +454,7 @@ int main(int argc, char **argv) {
     testWindowHasKeysForQuitAndFullScreen();
     testWindowHasItsOwnCloseButtonOnLinux();
     testUnlockingEveryLessonShowsAtOnce();
+    testHomeShowsTheVersionTopLeft();
     testTextSizeIsInPixels();
     return 0;
 }

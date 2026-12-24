@@ -107,6 +107,8 @@ add_library(typing_ui STATIC
     include/ui/TypingViews.h
 )
 target_include_directories(typing_ui PUBLIC "${TYPING_INCLUDE_DIR}")
+# The home page shows the major version ("v2"); the program and the tests that open the window both see it.
+target_compile_definitions(typing_ui PUBLIC FLOWTYPE_VERSION_MAJOR=${PROJECT_VERSION_MAJOR})
 target_link_libraries(typing_ui
     PUBLIC typing_application typing_infrastructure typing_domain Qt6::Widgets Qt6::Svg
 )

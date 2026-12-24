@@ -55,8 +55,8 @@ An AppImage is one self-contained file, not an installer: `chmod +x` makes it ru
 application menu until you ask for it. FlowType carries its own installer, so that is one more command:
 
 ```sh
-chmod +x FlowType-1.0.0-x86_64.AppImage
-./FlowType-1.0.0-x86_64.AppImage --install
+chmod +x FlowType-2.0.0-x86_64.AppImage
+./FlowType-2.0.0-x86_64.AppImage --install
 ```
 
 That copies FlowType to `~/.local/bin/flowtype`, where a program belonging to one user goes, and adds it to your menu
@@ -104,7 +104,7 @@ From the home screen, **P**, **L** and **S** highlight Practice, Lessons and Set
 | **F11** | Full screen on and off |
 | **Ctrl+Q** (**Cmd+Q** on macOS) | Quit |
 
-Settings cover text size, font (including font files you add), theme (Monochrome, Teal, Paper, Ocean, Forest, Plum or High contrast, each in light and dark), an accent colour of your own, rounded or square corners, comfortable or compact spacing, per-finger accent colours, character feedback, and an optional sound on a wrong key. Look changes show in the app as you pick them; Save settings keeps them. Sound is off by default.
+Settings cover text size (in pixels), font (including font files you add), theme (Monochrome, Teal, Paper, Ocean, Forest, Plum or High contrast, each in light and dark), an accent colour of your own, rounded or square corners, comfortable or compact spacing, per-finger accent colours, character feedback, and an optional sound on a wrong key. Look changes show in the app as you pick them; Save settings keeps them. Sound is off by default.
 
 ### Window controls
 
@@ -115,7 +115,7 @@ Minimise, maximise and close belong to the title bar, and the desktop draws the 
 One script builds and runs everything the way CI does:
 
 ```sh
-scripts/check.sh            # build, then all 31 checks
+scripts/check.sh            # build, then all 36 checks
 scripts/check.sh --quick    # skip the two-minute walk through every lesson
 scripts/check.sh --bare     # run with no fonts, as the CI machines have none
 ```
@@ -139,8 +139,8 @@ The checks use `assert()`, so they only mean anything in a Debug build; a Releas
 ```sh
 # 1. Set the version in CMakeLists.txt, commit and push.
 # 2. Wait for the "Build and test" workflow to pass on all three systems.
-git tag v1.0.0
-git push origin v1.0.0
+git tag v2.0.0
+git push origin v2.0.0
 ```
 
 That builds the three downloads and attaches them to a **draft** release, which stays a draft until you publish it.
