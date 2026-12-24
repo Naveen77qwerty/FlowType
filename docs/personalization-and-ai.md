@@ -1,5 +1,3 @@
-git 
-
 # Personalization and Optional AI
 
 ## Product rule
@@ -26,7 +24,13 @@ Alongside the per-key analysis above, a skill model follows keys, letter pairs a
 
 ## Adaptive drill generation
 
-Generate a short, local drill from up to the three weakest eligible keys plus already learned keys. Once the skill model has enough evidence, the drill is written for the learner: real words that carry the focus targets, using only keys they have learned, with patterns only where no word fits. Otherwise the curated path applies: it searches the existing original passage library, prefers passages that cover more weak keys and learned keys, and avoids repeating matching passages until that set is exhausted. The course's personalized lessons write their passages the same way, within the lesson's keys. The UI previews the passage and explanation; the learner can start or dismiss it. With no eligible error history, offer a regular practice prompt. If no curated passage covers a weak key, leave regular practice available and explain that no focused content was found. Feed completed drill results back into the same local history and key statistics. Do not produce nonsensical strings when a readable passage is available.
+Generate a short, local drill from up to the three weakest eligible keys plus already learned keys. Once the skill model has enough evidence, the drill is written for the learner: real words that carry the focus targets, using only keys they have learned, with patterns only where no word fits. Otherwise the curated path applies: it searches the existing original passage library, prefers passages that cover more weak keys and learned keys, and avoids repeating matching passages until that set is exhausted. The course's personalized lessons write their passages the same way, within the lesson's keys. The practice screen offers three sources:
+
+- **Fresh sentences**, the default: new sentences every time, written by `SentenceGenerator` from hand-written sentence frames over seven topics and three levels. No sentence or passage repeats in a session.
+- **Classic passages**: the hand-written library.
+- **My weak spots**: the drill, loaded at once. Above the passage it says why each focus target was chosen and how to work on it, and after the run how each one went (see section 12 of the algorithm README).
+
+A finished passage of any source offers a drill on the learner's weak spots. With no eligible error history, the drill source says so and offers an easy fresh-sentence passage instead. If no curated passage covers a weak key, leave regular practice available and explain that no focused content was found. Feed completed drill results back into the same local history and key statistics. Do not produce nonsensical strings when a readable passage is available.
 
 ## AI experiment boundary
 

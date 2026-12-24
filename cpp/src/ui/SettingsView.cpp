@@ -138,9 +138,11 @@ SettingsView::SettingsView(
     form->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);  // rows differ in height (the Add font button)
     auto *scaleCombo = new QComboBox(this);
     scaleCombo->setObjectName(QStringLiteral("textScaleCombo"));
-    scaleCombo->addItem(QStringLiteral("100%"), 100);
-    scaleCombo->addItem(QStringLiteral("125%"), 125);
-    scaleCombo->addItem(QStringLiteral("150%"), 150);
+    // In pixels: the system's own size, then every size offered.
+    scaleCombo->addItem(QStringLiteral("Default (%1 px)").arg(qRound(theme::systemTextPx())), 0);
+    for (const int px : domain::kTextSizesPx) {
+        scaleCombo->addItem(QStringLiteral("%1 px").arg(px), px);
+    }
     scaleCombo->setAccessibleName(QStringLiteral("Text size"));
 
     auto *fontCombo = new QComboBox(this);
@@ -254,6 +256,10 @@ SettingsView::SettingsView(
     auto *soundCheck = new QCheckBox(QStringLiteral("Play a sound for an incorrect key"), this);
     soundCheck->setObjectName(QStringLiteral("soundFeedbackCheck"));
     soundCheck->setAccessibleDescription(QStringLiteral("Sound is disabled by default."));
+    auto *unlockAllCheck = new QCheckBox(QStringLiteral("Unlock every lesson (for testing)"), this);
+    unlockAllCheck->setObjectName(QStringLiteral("unlockAllLessonsCheck"));
+    unlockAllCheck->setAccessibleDescription(
+        QStringLiteral("Opens every lesson in the course without finishing the ones before it."));
 
     auto *scaleLabel = new typewriter::TypewriterLabel(QStringLiteral("Text size:"), this);
     auto *fontLabel = new typewriter::TypewriterLabel(QStringLiteral("Font:"), this);
@@ -277,6 +283,7 @@ SettingsView::SettingsView(
     auto *feedbackForm = new QFormLayout();
     feedbackForm->addRow(visualCheck);
     feedbackForm->addRow(soundCheck);
+    feedbackForm->addRow(unlockAllCheck);
     layout->addLayout(feedbackForm);
 
     saveStatusLabel_ = new QLabel(this);
@@ -316,7 +323,8 @@ SettingsView::SettingsView(
     QWidget::setTabOrder(previous, resetAccentsButton);
     QWidget::setTabOrder(resetAccentsButton, visualCheck);
     QWidget::setTabOrder(visualCheck, soundCheck);
-    QWidget::setTabOrder(soundCheck, saveButton);
+    QWidget::setTabOrder(soundCheck, unlockAllCheck);
+    QWidget::setTabOrder(unlockAllCheck, saveButton);
 
     // Every time the page appears: the header, then the description, then the labels and buttons, then Save.
     std::vector<typewriter::Typewritable *> accentTyping{switchUserButton, addUserButton, addFontButton, resetAccentsButton,
@@ -374,6 +382,7 @@ SettingsView::SettingsView(
     connect(newUserEdit, &QLineEdit::returnPressed, this, &SettingsView::addUser);
     connect(visualCheck, &QCheckBox::toggled, this, clearStatus);
     connect(soundCheck, &QCheckBox::toggled, this, clearStatus);
+    connect(unlockAllCheck, &QCheckBox::toggled, this, clearStatus);
     connect(backButton, &QPushButton::clicked, this, &SettingsView::requestBack);
     connect(saveButton, &QPushButton::clicked, this, &SettingsView::saveSettings);
 }
@@ -508,8 +517,7 @@ void SettingsView::setAccentColor(const QColor &color) {
 void SettingsView::refreshAccentColorButton() {
     auto *button = findChild<QPushButton *>(QStringLiteral("accentColorButton"));
     const QColor shown = accentColor_.isEmpty()
-                             ? theme::appearancePalette(appearanceIsDark(),
-                                                        schemeIn(findChild<QComboBox *>(QStringLiteral("colorSchemeCombo"))))
+                             ? theme::lookPalette(appearance_, schemeIn(findChild<QComboBox *>(QStringLiteral("colorSchemeCombo"))))
                                    .color(QPalette::Highlight)
                              : QColor(accentColor_);
     QPixmap swatch(20, 20);
@@ -569,8 +577,7 @@ void SettingsView::fillFontCombo(const QString &selectedFamily) {
 domain::ProfilePreferences SettingsView::preferencesFromForm() const {
     domain::ProfilePreferences preferences =
         progressService_ ? progressService_->profile().preferences() : domain::ProfilePreferences{};
-    preferences.textScalePercent =
-        findChild<QComboBox *>(QStringLiteral("textScaleCombo"))->currentData().toInt();
+    preferences.textSizePx = findChild<QComboBox *>(QStringLiteral("textScaleCombo"))->currentData().toInt();
     preferences.fontFamily =
         findChild<QComboBox *>(QStringLiteral("fontFamilyCombo"))->currentData().toString().toStdString();
     preferences.customFontFiles = customFontFiles_;
@@ -590,6 +597,7 @@ domain::ProfilePreferences SettingsView::preferencesFromForm() const {
     preferences.showCharacterFeedback =
         findChild<QCheckBox *>(QStringLiteral("visualFeedbackCheck"))->isChecked();
     preferences.soundEnabled = findChild<QCheckBox *>(QStringLiteral("soundFeedbackCheck"))->isChecked();
+    preferences.unlockAllLessons = findChild<QCheckBox *>(QStringLiteral("unlockAllLessonsCheck"))->isChecked();
     return preferences;
 }
 
@@ -599,19 +607,20 @@ bool SettingsView::hasUnsavedChanges() const {
     }
     const domain::ProfilePreferences saved = progressService_->profile().preferences();
     const domain::ProfilePreferences form = preferencesFromForm();
-    return form.textScalePercent != saved.textScalePercent || form.fontFamily != saved.fontFamily ||
+    return form.textSizePx != saved.textSizePx || form.fontFamily != saved.fontFamily ||
            form.customFontFiles != saved.customFontFiles || form.keyboardLayout != saved.keyboardLayout ||
            form.colorScheme != saved.colorScheme || form.appearance != saved.appearance ||
            form.accentColor != saved.accentColor || form.cornerStyle != saved.cornerStyle ||
            form.density != saved.density || form.fingerAccents != saved.fingerAccents ||
-           form.showCharacterFeedback != saved.showCharacterFeedback || form.soundEnabled != saved.soundEnabled;
+           form.showCharacterFeedback != saved.showCharacterFeedback || form.soundEnabled != saved.soundEnabled ||
+           form.unlockAllLessons != saved.unlockAllLessons;
 }
 
 domain::ProfilePreferences SettingsView::lookFromForm() const {
     domain::ProfilePreferences look =
         progressService_ ? progressService_->profile().preferences() : domain::ProfilePreferences{};
     const domain::ProfilePreferences form = preferencesFromForm();
-    look.textScalePercent = form.textScalePercent;
+    look.textSizePx = form.textSizePx;
     look.fontFamily = form.fontFamily;
     look.customFontFiles = form.customFontFiles;
     look.colorScheme = form.colorScheme;
@@ -635,7 +644,7 @@ void SettingsView::showSavedPreferences() {
         ? progressService_->profile().preferences()
         : domain::ProfilePreferences{};
     auto *scaleCombo = findChild<QComboBox *>(QStringLiteral("textScaleCombo"));
-    const int index = scaleCombo->findData(preferences.textScalePercent);
+    const int index = scaleCombo->findData(preferences.textSizePx);
     scaleCombo->setCurrentIndex(index >= 0 ? index : 0);
     customFontFiles_ = preferences.customFontFiles;
     for (const std::string &file : customFontFiles_) {
@@ -664,6 +673,7 @@ void SettingsView::showSavedPreferences() {
     refreshAccentButtons();
     findChild<QCheckBox *>(QStringLiteral("visualFeedbackCheck"))->setChecked(preferences.showCharacterFeedback);
     findChild<QCheckBox *>(QStringLiteral("soundFeedbackCheck"))->setChecked(preferences.soundEnabled);
+    findChild<QCheckBox *>(QStringLiteral("unlockAllLessonsCheck"))->setChecked(preferences.unlockAllLessons);
     fillingForm_ = false;
 }
 

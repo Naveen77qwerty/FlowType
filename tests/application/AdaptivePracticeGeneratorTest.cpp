@@ -188,6 +188,13 @@ void testSkillModelGivesAGeneratedDrillAroundTheWeakness() {
     assert(share(drill->prompt.text, 'k') > 0.06);  // "k" is about 1% of ordinary English
     assert(drill->prompt.text.size() <= 200);
     assert(drill->prompt.id.rfind("personalized", 0) == 0);
+    // Each focus target comes with its evidence and a tip on how to work on it.
+    assert(drill->focus.size() == drill->selectedWeakKeys.size());
+    assert(drill->insights.size() == drill->selectedWeakKeys.size());
+    const auto k = std::find_if(drill->insights.begin(), drill->insights.end(),
+                                [](const typing::application::FocusInsight &insight) { return insight.target == "k"; });
+    assert(k != drill->insights.end());
+    assert(k->finding.find("%") != std::string::npos && k->tip.find("right middle finger") != std::string::npos);
 }
 
 // The same seed writes the same drill; the next request writes a fresh one.

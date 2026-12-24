@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFont>
+#include <QGuiApplication>
 #include <QImage>
 #include <QPainter>
 #include <QPen>
@@ -13,6 +14,7 @@
 #include <QHBoxLayout>
 #include <QPalette>
 #include <QRegularExpression>
+#include <QScreen>
 #include <QScrollArea>
 #include <QString>
 #include <QStringList>
@@ -53,6 +55,22 @@ inline constexpr int practiceKeyboardMinViewHeight = 780;
 
 /// Type roles. Sizes are base point sizes; MainWindow::applyPreferences() scales them with the text-size setting.
 enum class TextRole { Title, Heading, Subheading };
+
+/// The system's body text size in pixels: what text size 0 ("Default") keeps.
+inline qreal systemTextPx() {
+    const QFont font = QApplication::font();
+    if (font.pixelSize() > 0) {
+        return font.pixelSize();
+    }
+    const QScreen *screen = QGuiApplication::primaryScreen();
+    return font.pointSizeF() * (screen ? screen->logicalDotsPerInchY() : 96.0) / 72.0;
+}
+
+/// How much every font grows so body text is `textSizePx` pixels high (headings keep their proportion); 0 keeps the
+/// system's size.
+inline qreal textScale(int textSizePx) {
+    return textSizePx > 0 ? textSizePx / systemTextPx() : 1.0;
+}
 
 inline void setTextRole(QWidget* widget, TextRole role) {
     QFont font = widget->font();
@@ -581,12 +599,23 @@ inline QPalette appearancePalette(bool dark, ColorScheme scheme) {
     return palette;
 }
 
-/// The active scheme's own tokens, before any accent the learner chose.
+/// The palette the app uses for a scheme in an appearance ("system", "light" or "dark"), before any accent the learner
+/// chose. With the system appearance Color keeps the system palette and Monochrome the same palette in greys, so no
+/// system accent survives in a monochrome app; the other themes use their own palette for the system's light or dark.
+inline QPalette lookPalette(const QString& appearance, ColorScheme scheme, const QPalette& system = systemPalette()) {
+    const bool explicitAppearance = appearance == QLatin1String("light") || appearance == QLatin1String("dark");
+    const QPalette base = explicitAppearance ? appearancePalette(appearance == QLatin1String("dark"), scheme)
+                          : themeSpec(scheme) ? appearancePalette(system.color(QPalette::Window).lightness() < 128, scheme)
+                                              : system;
+    return scheme == ColorScheme::Monochrome ? grayscale(base) : base;
+}
+
+/// The active scheme's own tokens, before any accent the learner chose. fromPalette() sets onTarget.
 inline Tokens schemeTokens(bool dark) {
     if (const ThemeSpec* spec = themeSpec(activeScheme())) {
         const ThemeColors& c = dark ? spec->dark : spec->light;
         return {c.window, c.base, dark ? c.button : c.base, c.keyText, c.highlight, c.correct, c.incorrect,
-                c.incorrectBackground, c.pending, dark};
+                c.incorrectBackground, c.pending, dark, QColor()};
     }
     if (activeScheme() == ColorScheme::Monochrome) {
         // Right and wrong are told apart by the wrong character's own background (and by the strike-through the typing
@@ -599,7 +628,7 @@ inline Tokens schemeTokens(bool dark) {
                 dark ? QColor("#F2F2F2") : QColor("#111111"),
                 dark ? QColor("#FFFFFF") : QColor("#000000"),
                 dark ? QColor("#4A4A4A") : QColor("#D2D2D2"),
-                dark ? QColor("#B0B0B0") : QColor("#5E5E5E"), dark};
+                dark ? QColor("#B0B0B0") : QColor("#5E5E5E"), dark, QColor()};
     }
     return {dark ? QColor("#1C2127") : QColor("#F6F7F9"),
             dark ? QColor("#242B33") : QColor("#FFFFFF"),
@@ -609,7 +638,7 @@ inline Tokens schemeTokens(bool dark) {
             dark ? QColor(125, 226, 150) : QColor(17, 110, 47),
             dark ? QColor(255, 138, 138) : QColor(175, 25, 25),
             dark ? QColor(90, 28, 28) : QColor(255, 224, 224),
-            dark ? QColor(175, 182, 194) : QColor(95, 102, 114), dark};
+            dark ? QColor(175, 182, 194) : QColor(95, 102, 114), dark, QColor()};
 }
 
 inline Tokens fromPalette(const QPalette& palette) {

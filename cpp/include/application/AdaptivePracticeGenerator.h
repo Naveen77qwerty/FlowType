@@ -3,6 +3,7 @@
 #include "application/ContentRepository.h"
 #include "application/ExerciseGenerator.h"
 #include "application/KeyErrorAnalyzer.h"
+#include "application/PracticeCoach.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -21,6 +22,10 @@ struct AdaptiveDrill {
     std::vector<std::string> includedLearnedKeys;
     std::string explanation;
     bool personalized = false;
+    /// A written drill's focus targets as they stood when it was written, and why each was chosen with a tip on how
+    /// to work on it. Empty for a curated prompt.
+    std::vector<TargetAssessment> focus;
+    std::vector<FocusInsight> insights;
 };
 
 struct AdaptivePracticeConfig {

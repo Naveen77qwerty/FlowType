@@ -20,10 +20,14 @@ namespace typing::domain {
 inline constexpr std::array<std::string_view, 7> kColorSchemes{"monochrome", "color", "paper", "ocean",
                                                                "forest", "plum", "contrast"};
 
+/// The text sizes Settings offers, in pixels: every pixel from 12 to 24.
+inline constexpr std::array<int, 13> kTextSizesPx{12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24};
+
 struct ProfilePreferences {
     std::string preferredCategory;
     std::string preferredDifficulty;
-    int textScalePercent = 100;
+    /// Body text size in pixels, one of kTextSizesPx; headings keep their proportion to it. 0 keeps the system's size.
+    int textSizePx = 0;
     /// Empty means the system default font.
     std::string fontFamily;
     /// One of kColorSchemes: "monochrome" (the default), "color" (the original teal look) or one of the other themes.
@@ -47,6 +51,8 @@ struct ProfilePreferences {
     std::vector<std::string> customFontFiles;
     bool showCharacterFeedback = true;
     bool soundEnabled = false;
+    /// For testing: every lesson opens without finishing the ones before it.
+    bool unlockAllLessons = false;
 };
 
 /// Smallest local profile and attempt history value needed by later tasks.

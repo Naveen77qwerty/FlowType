@@ -309,7 +309,10 @@ MainWindow::MainWindow(
         findChild<QPushButton *>(QStringLiteral("homeTeachingButton"))->setFocus(Qt::OtherFocusReason);
     });
     connect(settingsView_, &typing::ui::SettingsView::backRequested, this, &MainWindow::closeSettings);
-    connect(settingsView_, &typing::ui::SettingsView::settingsSaved, this, [this]() { applyPreferences(); });
+    connect(settingsView_, &typing::ui::SettingsView::settingsSaved, this, [this]() {
+        applyPreferences();
+        teachingView_->refreshLessonStates();
+    });
     // While settings are open the app wears the look the form shows, saved or not.
     connect(settingsView_, &typing::ui::SettingsView::lookPreviewed, this,
             [this](const typing::domain::ProfilePreferences &look) { applyPreferences(look); });
@@ -563,7 +566,7 @@ void MainWindow::applyPreferences() {
 }
 
 void MainWindow::applyPreferences(const typing::domain::ProfilePreferences &preferences) {
-    const qreal scale = static_cast<qreal>(preferences.textScalePercent) / 100.0;
+    const qreal scale = typing::ui::theme::textScale(preferences.textSizePx);
     // Fonts the learner added are loaded first, so a saved family is available before it is applied. A family that
     // is no longer installed (its file was moved) falls back to the default.
     for (const std::string &file : preferences.customFontFiles) {
@@ -617,13 +620,8 @@ void MainWindow::applyPreferences(const typing::domain::ProfilePreferences &pref
         preferences.accentColor.empty() ? QColor() : QColor(QString::fromStdString(preferences.accentColor));
     theme::activeCorners() = preferences.cornerStyle == "square" ? theme::Corners::Square : theme::Corners::Rounded;
     theme::activeDensity() = preferences.density == "compact" ? theme::Density::Compact : theme::Density::Comfortable;
-    const bool explicitAppearance = preferences.appearance == "light" || preferences.appearance == "dark";
-    const bool ownPalette = theme::themeSpec(theme::activeScheme()) != nullptr;
-    const QPalette base = explicitAppearance ? theme::appearancePalette(preferences.appearance == "dark", theme::activeScheme())
-                          : ownPalette ? theme::appearancePalette(standardPalette_.color(QPalette::Window).lightness() < 128,
-                                                                  theme::activeScheme())
-                                       : standardPalette_;
-    QPalette palette = theme::activeScheme() == theme::ColorScheme::Monochrome ? theme::grayscale(base) : base;
+    QPalette palette = theme::lookPalette(QString::fromStdString(preferences.appearance), theme::activeScheme(),
+                                          standardPalette_);
     if (theme::customAccent().isValid()) {
         theme::setAccent(palette, theme::customAccent());
     }

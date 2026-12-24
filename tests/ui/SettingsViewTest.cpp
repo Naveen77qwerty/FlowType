@@ -70,7 +70,7 @@ void testUsers() {
     assert(directory.isValid());
     auto service = ProgressService::forUsers(std::make_shared<JsonUserDirectory>(directory.path().toStdString()));
     ProfilePreferences big;
-    big.textScalePercent = 150;
+    big.textSizePx = 20;
     assert(service->updatePreferences(big).ok);
     SettingsView view(service, std::make_shared<TwoLessons>());
     view.show();
@@ -96,7 +96,7 @@ void testUsers() {
     assert(itemText(view, 1).startsWith(QStringLiteral("Alex (active)")));
     assert(nameEdit->text().isEmpty());
     assert(list->currentRow() == 1);
-    assert(scale->currentData().toInt() == 100);  // the form shows Alex's own settings, not the first user's 150%
+    assert(scale->currentData().toInt() == 0);  // the form shows Alex's own settings, not the first user's 20 px
 
     // Blank and repeated names are refused with a reason, and nobody is added.
     addButton->click();
@@ -123,7 +123,7 @@ void testUsers() {
     assert(switchButton->isEnabled());
     switchButton->click();
     assert(changed.count() == 2 && service->activeUserIndex() == 0);
-    assert(scale->currentData().toInt() == 150);
+    assert(scale->currentData().toInt() == 20);
     assert(itemText(view, 0).startsWith(QStringLiteral("Learner (active)")));
     assert(service->userProfile(1).hasCompletedLesson("lesson-1"));
 
@@ -136,7 +136,7 @@ void testUsers() {
     answerNextDialog(QMessageBox::Discard);
     switchButton->click();
     assert(service->activeUserIndex() == 1 && changed.count() == 3);
-    assert(service->userProfile(0).preferences().textScalePercent == 150);
+    assert(service->userProfile(0).preferences().textSizePx == 20);
 }
 
 /// Any installed font file, so the test can add a real one. Empty when the machine has none.
@@ -274,6 +274,16 @@ void testLookSettingsArePreviewedAndSaved() {
     assert(accent->text() == QStringLiteral("Theme accent: %1").arg(oceanAccent.name()));
     save->click();
     assert(service->profile().preferences().accentColor.empty());
+
+    // With the system appearance, Teal keeps the system's own highlight, and Monochrome its grey: the swatch shows the
+    // accent the app really uses, not the one Teal has in an explicit light or dark appearance.
+    themeCombo->setCurrentIndex(themeCombo->findData(QStringLiteral("color")));
+    const QColor systemHighlight = theme::systemPalette().color(QPalette::Highlight);
+    assert(systemHighlight != theme::appearancePalette(systemDark, theme::ColorScheme::Color).color(QPalette::Highlight));
+    assert(accent->text() == QStringLiteral("Theme accent: %1").arg(systemHighlight.name()));
+    themeCombo->setCurrentIndex(themeCombo->findData(QStringLiteral("monochrome")));
+    assert(accent->text() == QStringLiteral("Theme accent: %1")
+                                 .arg(theme::grayscale(theme::systemPalette()).color(QPalette::Highlight).name()));
 }
 
 int main(int argc, char *argv[]) {
@@ -288,7 +298,7 @@ int main(int argc, char *argv[]) {
             directory.filePath(QStringLiteral("profile.json")).toStdString()));
 
     ProfilePreferences initial;
-    initial.textScalePercent = 125;
+    initial.textSizePx = 17;
     initial.showCharacterFeedback = false;
     initial.soundEnabled = true;
     assert(service->updatePreferences(initial).ok);
@@ -296,7 +306,7 @@ int main(int argc, char *argv[]) {
     SettingsView view(service);
     view.show();
     view.activateWindow();
-    QTest::qWaitForWindowActive(&view);
+    (void)QTest::qWaitForWindowActive(&view);
     QApplication::processEvents();
     auto *scale = view.findChild<QComboBox *>(QStringLiteral("textScaleCombo"));
     auto *visual = view.findChild<QCheckBox *>(QStringLiteral("visualFeedbackCheck"));
@@ -317,22 +327,32 @@ int main(int argc, char *argv[]) {
     QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
     assert(scale->hasFocus());
 
-    assert(scale->currentData().toInt() == 125);
+    // Text size goes by pixels: the system's own size first, then every pixel from 12 to 24.
+    assert(scale->currentData().toInt() == 17);
+    assert(scale->count() == 14 && scale->itemData(0).toInt() == 0);
+    assert(scale->itemText(0).startsWith(QStringLiteral("Default (")) && scale->itemText(0).endsWith(QStringLiteral(" px)")));
+    for (int i = 1; i < scale->count(); ++i) {
+        assert(scale->itemData(i).toInt() == 11 + i && scale->itemText(i) == QStringLiteral("%1 px").arg(11 + i));
+    }
     assert(!visual->isChecked());
     assert(sound->isChecked());
+    auto *unlockAll = view.findChild<QCheckBox *>(QStringLiteral("unlockAllLessonsCheck"));
+    assert(unlockAll != nullptr && !unlockAll->isChecked());
 
-    scale->setCurrentIndex(scale->findData(150));
+    scale->setCurrentIndex(scale->findData(20));
     visual->setChecked(true);
     sound->setChecked(false);
+    unlockAll->setChecked(true);
     save->click();
 
     const auto &saved = service->profile().preferences();
-    assert(saved.textScalePercent == 150);
+    assert(saved.textSizePx == 20);
     assert(saved.showCharacterFeedback);
     assert(!saved.soundEnabled);
+    assert(saved.unlockAllLessons);
 
     auto reloaded = JsonProgressRepository(directory.filePath(QStringLiteral("profile.json")).toStdString()).load();
-    assert(reloaded.profile.preferences().textScalePercent == 150);
+    assert(reloaded.profile.preferences().textSizePx == 20);
     assert(reloaded.profile.preferences().showCharacterFeedback);
     assert(!reloaded.profile.preferences().soundEnabled);
 

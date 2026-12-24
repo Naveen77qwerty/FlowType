@@ -337,10 +337,16 @@ application::ProgressLoadResult JsonProgressRepository::load() {
         prefsObj.value(QStringLiteral("preferredCategory")).toString().toStdString();
     prefs.preferredDifficulty =
         prefsObj.value(QStringLiteral("preferredDifficulty")).toString().toStdString();
-    const int textScalePercent = prefsObj.value(QStringLiteral("textScalePercent")).toInt(100);
-    prefs.textScalePercent = (textScalePercent == 125 || textScalePercent == 150)
-                                 ? textScalePercent
-                                 : 100;
+    // Text size in pixels, if the app offers it. Profiles from when it was a percentage keep about their size: 125%
+    // and 150% of the usual 13 px.
+    if (const QJsonValue size = prefsObj.value(QStringLiteral("textSizePx")); size.isDouble()) {
+        const int px = size.toInt();
+        prefs.textSizePx =
+            std::find(domain::kTextSizesPx.begin(), domain::kTextSizesPx.end(), px) != domain::kTextSizesPx.end() ? px : 0;
+    } else {
+        const int percent = prefsObj.value(QStringLiteral("textScalePercent")).toInt(100);
+        prefs.textSizePx = percent == 125 ? 17 : percent == 150 ? 20 : 0;
+    }
     prefs.fontFamily = prefsObj.value(QStringLiteral("fontFamily")).toString().toStdString();
     // A layout this version does not know, or does not yet offer, is not applied: the profile uses US.
     const application::KeyboardLayout &savedLayout =
@@ -374,6 +380,7 @@ application::ProgressLoadResult JsonProgressRepository::load() {
     prefs.showCharacterFeedback =
         prefsObj.value(QStringLiteral("showCharacterFeedback")).toBool(true);
     prefs.soundEnabled = prefsObj.value(QStringLiteral("soundEnabled")).toBool(false);
+    prefs.unlockAllLessons = prefsObj.value(QStringLiteral("unlockAllLessons")).toBool(false);
     profile.setPreferences(std::move(prefs));
 
     const QJsonArray historyArr = root.value(QStringLiteral("history")).toArray();
@@ -433,7 +440,7 @@ application::ProgressSaveResult JsonProgressRepository::save(const domain::UserP
     prefsObj.insert(
         QStringLiteral("preferredDifficulty"),
         QString::fromStdString(profile.preferences().preferredDifficulty));
-    prefsObj.insert(QStringLiteral("textScalePercent"), profile.preferences().textScalePercent);
+    prefsObj.insert(QStringLiteral("textSizePx"), profile.preferences().textSizePx);
     prefsObj.insert(QStringLiteral("fontFamily"), QString::fromStdString(profile.preferences().fontFamily));
     prefsObj.insert(QStringLiteral("keyboardLayout"), QString::fromStdString(profile.preferences().keyboardLayout));
     QJsonArray fontFilesArr;
@@ -454,6 +461,7 @@ application::ProgressSaveResult JsonProgressRepository::save(const domain::UserP
     prefsObj.insert(QStringLiteral("showCharacterFeedback"),
                     profile.preferences().showCharacterFeedback);
     prefsObj.insert(QStringLiteral("soundEnabled"), profile.preferences().soundEnabled);
+    prefsObj.insert(QStringLiteral("unlockAllLessons"), profile.preferences().unlockAllLessons);
 
     QJsonArray historyArr;
     for (const auto& result : profile.history()) {

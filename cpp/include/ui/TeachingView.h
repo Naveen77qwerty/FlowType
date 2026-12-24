@@ -54,6 +54,9 @@ public:
 public slots:
     /// The active user changed: show their lessons and progress.
     void refreshForUser();
+    /// Settings were saved: show which lessons are open now (see ProfilePreferences::unlockAllLessons), keeping the
+    /// selection.
+    void refreshLessonStates();
     /// The keyboard layout changed: show the lessons with the glyphs of the new layout, right where the learner is. A
     /// lesson in progress stays on its screen, which starts again with the new text.
     void refreshForLayout();

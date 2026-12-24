@@ -413,9 +413,24 @@ The explanation the learner sees uses these verdicts:
 - **Tentative:** signs below these bars are shown as "you may be ...;
   this drill checks", never as findings.
 
-A practice drill explains each focus target on its own line. A lesson
-screen's text column is narrow, so it gets one sentence instead: the
-focus and the strongest finding behind it.
+A practice drill explains its focus targets above the passage
+(`PracticeCoach`). Each target has a chip with the number behind it
+("k · missed 29%", "p · 2.6× pause"), the clearest weakness first. Under
+the chips, one target at a time, are the finding ("missed 29% of the
+time · you average 5%") and a tip on how to work on it. Tips come from
+the keyboard layout and the learner's most common wrong key:
+
+- the finger to use;
+- whether the slip lands on a neighbour, on the same finger's other
+  row, or on the twin key of the other hand;
+- whether a letter run stays on one finger, stays on one hand, or
+  switches hands.
+
+A slip on a focus key during the drill brings up that key's tip. When
+the drill ends, each chip shows before and now ("29% → 5%"), and its
+card gives the counts. A lesson screen's text column is narrow, so it
+gets one sentence instead: the focus and the strongest finding behind
+it.
 
 A target is **mastered** when it is not slow and has at least 20
 presses, 3 clean sessions in a row (under 5% errors each), and an error

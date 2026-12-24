@@ -50,6 +50,7 @@ void testRoundTripAndClear() {
     prefs.density = "compact";
     prefs.fingerAccents = {"#112233", "", "#abcdef", "", "#000000"};
     prefs.customFontFiles = {"/home/learner/fonts/Atkinson.ttf", "/home/learner/fonts/Other.otf"};
+    prefs.unlockAllLessons = true;
     assert(service.updatePreferences(prefs).ok);
 
     TestResult r1;
@@ -89,6 +90,7 @@ void testRoundTripAndClear() {
            (std::vector<std::string>{"#112233", "", "#abcdef", "", "#000000"}));
     assert(reloaded.profile.preferences().customFontFiles ==
            (std::vector<std::string>{"/home/learner/fonts/Atkinson.ttf", "/home/learner/fonts/Other.otf"}));
+    assert(reloaded.profile.preferences().unlockAllLessons);
     assert(reloaded.profile.totalAttempts() == 1);
 
     const auto& loadedResult = reloaded.profile.history().front();
@@ -208,6 +210,7 @@ void testSchemaVersionOneMigratesWithEmptyCourseProgress() {
     assert(loaded.profile.preferences().accentColor.empty());  // the theme's accent, rounded, comfortable
     assert(loaded.profile.preferences().cornerStyle == "rounded");
     assert(loaded.profile.preferences().density == "comfortable");
+    assert(!loaded.profile.preferences().unlockAllLessons);  // lessons still open in order
     assert(loaded.profile.preferences().fingerAccents.size() == 5);
     for (const std::string &accent : loaded.profile.preferences().fingerAccents) {
         assert(accent.empty());
@@ -260,6 +263,35 @@ void testKeyboardLayoutFallsBackToUs() {
     assert(layoutOf(R"({"schemaVersion":3,"preferences":{"keyboardLayout":7}})") == "us");           // wrong type
     assert(layoutOf(R"({"schemaVersion":3,"preferences":{}})") == "us");                              // saved before the setting
     assert(layoutOf(R"({"schemaVersion":3,"preferences":{"keyboardLayout":"uk"}})") == "uk");
+}
+
+/// Text size is saved in pixels; a size the app does not offer is not applied. Profiles from when it was a percentage
+/// keep about the size they had: 125% and 150% of the usual 13 px become 17 and 20 px.
+void testTextSizeIsSavedInPixels() {
+    QTemporaryDir tempDir;
+    assert(tempDir.isValid());
+    const auto sizeOf = [&](const char *json) {
+        const QString path = tempDir.filePath(QStringLiteral("size.json"));
+        QFile file(path);
+        assert(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        file.write(json);
+        file.close();
+        return JsonProgressRepository(path.toStdString()).load().profile.preferences().textSizePx;
+    };
+    assert(sizeOf(R"({"schemaVersion":3,"preferences":{"textSizePx":18}})") == 18);
+    assert(sizeOf(R"({"schemaVersion":3,"preferences":{"textSizePx":99}})") == 0);   // not offered
+    assert(sizeOf(R"({"schemaVersion":3,"preferences":{"textSizePx":"18"}})") == 0); // wrong type
+    assert(sizeOf(R"({"schemaVersion":3,"preferences":{}})") == 0);                  // the system's size
+    assert(sizeOf(R"({"schemaVersion":3,"preferences":{"textScalePercent":100}})") == 0);
+    assert(sizeOf(R"({"schemaVersion":3,"preferences":{"textScalePercent":125}})") == 17);
+    assert(sizeOf(R"({"schemaVersion":3,"preferences":{"textScalePercent":150}})") == 20);
+
+    const QString path = tempDir.filePath(QStringLiteral("saved.json"));
+    ProgressService service(std::make_shared<JsonProgressRepository>(path.toStdString()));
+    ProfilePreferences prefs;
+    prefs.textSizePx = 15;
+    assert(service.updatePreferences(prefs).ok);
+    assert(JsonProgressRepository(path.toStdString()).load().profile.preferences().textSizePx == 15);
 }
 
 void testSchemaVersionTwoMigratesWithoutPerKeySummaries() {
@@ -456,6 +488,7 @@ int main() {
     testSchemaVersionTwoMigratesWithoutPerKeySummaries();
     testUnknownSchemeAndBadAccentsFallBackToDefaults();
     testKeyboardLayoutFallsBackToUs();
+    testTextSizeIsSavedInPixels();
     testSaveFailurePreservesSession();
     testSkillModelIsSavedAndRestored();
     testRecordResultAlsoTeachesTheModel();

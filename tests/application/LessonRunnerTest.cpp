@@ -184,6 +184,19 @@ void testSequentialUnlocksReviewsAndRetakes() {
     assert(!runner.isLessonUnlocked("unknown", profile));
 }
 
+/// For testing, a learner can open every lesson without finishing the ones before it.
+void testUnlockAllOpensEveryLesson() {
+    LessonRunner runner(std::make_shared<MemoryLessonRepository>());
+    UserProfile profile;
+    auto preferences = profile.preferences();
+    preferences.unlockAllLessons = true;
+    profile.setPreferences(preferences);
+    for (const Lesson& lesson : runner.availableLessons()) {
+        assert(runner.isLessonUnlocked(lesson.id, profile));
+    }
+    assert(!runner.isLessonUnlocked("unknown", profile));
+}
+
 }  // namespace
 
 /// When the lessons are rebuilt (another keyboard layout), the runner follows the lesson by id and keeps its place.
@@ -224,5 +237,6 @@ int main() {
     testUngatedScreensAdvanceRegardlessOfAccuracy();
     testUnknownLessonDoesNotStart();
     testSequentialUnlocksReviewsAndRetakes();
+    testUnlockAllOpensEveryLesson();
     return 0;
 }

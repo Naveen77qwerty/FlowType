@@ -119,6 +119,8 @@ std::optional<AdaptiveDrill> AdaptivePracticeGenerator::writeDrill(const domain:
     drill.includedLearnedKeys = learnedKeys;
     drill.explanation = explainFocus(focus, report);
     drill.personalized = true;
+    drill.focus = focus;
+    drill.insights = coachFocus(focus, report, commonSlips(profile));
     return drill;
 }
 
@@ -143,7 +145,9 @@ std::optional<AdaptiveDrill> AdaptivePracticeGenerator::recommend(
             {},
             {},
             "There is not enough saved key-error data yet, so this is a regular practice prompt.",
-            false};
+            false,
+            {},
+            {}};
     }
 
     const std::size_t weakLimit = std::max<std::size_t>(1, config_.maximumWeakKeys);
@@ -263,7 +267,9 @@ std::optional<AdaptiveDrill> AdaptivePracticeGenerator::recommend(
         selected->weakKeys,
         selected->learnedKeys,
         explanation.str(),
-        true};
+        true,
+        {},
+        {}};
 }
 
 std::string AdaptivePracticeGenerator::focusSignature(

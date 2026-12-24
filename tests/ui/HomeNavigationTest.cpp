@@ -1,4 +1,5 @@
 #include "application/ProgressService.h"
+#include "ui/LessonListDelegate.h"
 #include "ui/MainWindow.h"
 #include "ui/PracticeView.h"
 #include "ui/SettingsView.h"
@@ -7,9 +8,11 @@
 #include "ui/TypewriterText.h"
 
 #include <QApplication>
+#include <QCheckBox>
 #include <QLabel>
 #include <QListWidget>
 #include <QElapsedTimer>
+#include <QFontInfo>
 #include <QPushButton>
 #include <QSignalSpy>
 #include <QStackedWidget>
@@ -367,6 +370,23 @@ void testWindowHasKeysForQuitAndFullScreen() {
 
 /// On Linux a close button (×) sits above every page, for desktops that draw no title bar. Windows and macOS have their
 /// own title bar buttons, so the window adds none there.
+// Ticking "Unlock every lesson" and saving opens the whole course straight away, without a restart.
+void testUnlockingEveryLessonShowsAtOnce() {
+    MainWindow window(nullptr, service(), 0);
+    window.show();
+    QApplication::processEvents();
+    auto *list = window.findChild<QListWidget *>(QStringLiteral("lessonList"));
+    assert(list != nullptr && list->count() > 1);
+    const auto lastState = [list]() {
+        return list->item(list->count() - 1)->data(typing::ui::LessonListDelegate::StateRole).toInt();
+    };
+    assert(lastState() == typing::ui::LessonListDelegate::Locked);
+    button(window, "homeSettingsButton")->click();
+    window.findChild<QCheckBox *>(QStringLiteral("unlockAllLessonsCheck"))->setChecked(true);
+    button(window, "saveSettingsButton")->click();
+    assert(lastState() == typing::ui::LessonListDelegate::Ready);
+}
+
 void testWindowHasItsOwnCloseButtonOnLinux() {
     MainWindow window(nullptr, service(), 0);
     window.show();
@@ -387,6 +407,20 @@ void testWindowHasItsOwnCloseButtonOnLinux() {
 #endif
 }
 
+/// Text size is chosen in pixels: body text is drawn at exactly that size, and Default keeps the system's.
+void testTextSizeIsInPixels() {
+    auto progress = service();
+    typing::domain::ProfilePreferences preferences;
+    preferences.textSizePx = 20;
+    assert(progress->updatePreferences(preferences).ok);
+    MainWindow window(nullptr, progress, 0);
+    assert(QFontInfo(window.findChild<PracticeView *>()->font()).pixelSize() == 20);
+
+    MainWindow plain(nullptr, service(), 0);
+    assert(QFontInfo(plain.findChild<PracticeView *>()->font()).pixelSize() ==
+           QFontInfo(QApplication::font()).pixelSize());
+}
+
 }  // namespace
 
 int main(int argc, char **argv) {
@@ -405,5 +439,7 @@ int main(int argc, char **argv) {
     testEnterPressesFocusedButtonEverywhere();
     testWindowHasKeysForQuitAndFullScreen();
     testWindowHasItsOwnCloseButtonOnLinux();
+    testUnlockingEveryLessonShowsAtOnce();
+    testTextSizeIsInPixels();
     return 0;
 }

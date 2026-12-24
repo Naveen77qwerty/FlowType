@@ -195,13 +195,7 @@ void KeyboardWidget::paintEvent(QPaintEvent *) {
             if (guideVisible_) {
                 const application::Finger finger = isShift ? application::Finger::Pinky : (info ? info->finger : application::Finger::Pinky);
                 if (info || isShift) {
-                    QColor tint = zoneColor(finger);
-                    fill = QColor((tint.red() + tokens.keyCap.red() * 2) / 3, (tint.green() + tokens.keyCap.green() * 2) / 3,
-                                  (tint.blue() + tokens.keyCap.blue() * 2) / 3);
-                    if (tokens.dark) {
-                        fill = QColor((tint.red() + tokens.keyCap.red()) / 2, (tint.green() + tokens.keyCap.green()) / 2,
-                                      (tint.blue() + tokens.keyCap.blue()) / 2);
-                    }
+                    fill = tintedKeyFill(zoneColor(finger), tokens);
                 }
             }
             if (isLessonKey) fill = fill.lighter(115);
@@ -219,7 +213,7 @@ void KeyboardWidget::paintEvent(QPaintEvent *) {
             }
 
             // Label colour: target keys use the contrast colour, spare keys are dimmed.
-            QColor textColor = isTarget ? tokens.onTarget : ((info || isShift) ? tokens.keyText : tokens.pending);
+            QColor textColor = isTarget ? tokens.onTarget : ((info || isShift) ? keyLabelColor(fill, tokens) : tokens.pending);
             painter.setPen(textColor);
 
             const auto drawFitted = [&](const QString &text, const QRectF &area, qreal pixelFactor, Qt::Alignment align) {

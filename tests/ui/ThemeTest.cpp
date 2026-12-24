@@ -174,6 +174,31 @@ void testEveryThemeIsReadable() {
     assert(checked == 5);
 }
 
+// Key labels stay readable on the keyboard's finger tints in every theme, light and dark, on a lesson key's brighter
+// tint too, and on any finger accent the learner picks.
+void testKeyLabelsReadOnEveryTint() {
+    SchemeGuard guard;
+    using typing::application::Finger;
+    const std::array fingers{Finger::Pinky, Finger::Ring, Finger::Middle, Finger::Index, Finger::Thumb};
+    const auto check = [](const theme::Tokens &t, const QColor &tint) {
+        for (const QColor &fill : {typing::ui::tintedKeyFill(tint, t), typing::ui::tintedKeyFill(tint, t).lighter(115)}) {
+            assert(contrast(typing::ui::keyLabelColor(fill, t), fill) >= 4.5);
+        }
+    };
+    for (const theme::ThemeInfo &info : theme::themes) {
+        theme::activeScheme() = info.scheme;
+        for (bool dark : {false, true}) {
+            const auto t = theme::fromPalette(theme::appearancePalette(dark, info.scheme));
+            for (Finger finger : fingers) {
+                check(t, typing::ui::fingerColor(finger));
+            }
+            for (const char *picked : {"#FFFF00", "#808080", "#0000FF", "#FF0000", "#00C0C0"}) {
+                check(t, QColor(picked));
+            }
+        }
+    }
+}
+
 // The settings page offers exactly the themes a profile can save, under the same ids.
 void testThemeIdsMatchTheSavedOnes() {
     assert(theme::themes.size() == typing::domain::kColorSchemes.size());
@@ -281,6 +306,7 @@ int main(int argc, char **argv) {
     testGrayscalePaletteRemovesAllColour();
     testTokensKeepTextReadable();
     testEveryThemeIsReadable();
+    testKeyLabelsReadOnEveryTint();
     testThemeIdsMatchTheSavedOnes();
     testChosenAccentWinsWithReadableText();
     testShapedFollowsCornersAndSpacing();

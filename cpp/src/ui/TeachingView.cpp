@@ -482,6 +482,10 @@ void TeachingView::refreshForUser() {
     populateLessons();
 }
 
+void TeachingView::refreshLessonStates() {
+    populateLessons(selectedLessonId());
+}
+
 void TeachingView::refreshForLayout() {
     // A lesson being worked through stays where it is: same lesson, same screen, now with the new layout's glyphs.
     // Only the screen's own typing starts again, since its text changed. A finished lesson has nothing to keep.

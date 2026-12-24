@@ -30,8 +30,11 @@ add_library(typing_application STATIC
     src/application/KeySet.cpp
     src/application/LessonLocalizer.cpp
     src/application/LessonRunner.cpp
+    src/application/PracticeCoach.cpp
     src/application/PracticeContentPool.cpp
     src/application/ProgressService.cpp
+    src/application/SentenceBank.cpp
+    src/application/SentenceGenerator.cpp
     src/application/SkillAssessor.cpp
     src/application/StarRating.cpp
     src/application/UserStats.cpp
@@ -46,7 +49,9 @@ add_library(typing_application STATIC
     include/application/LessonRepository.h
     include/application/LessonRunner.h
     include/application/ProgressRepository.h
+    include/application/PracticeCoach.h
     include/application/ProgressService.h
+    include/application/SentenceGenerator.h
     include/application/SkillAssessor.h
     include/application/StarRating.h
     include/application/Utf8.h

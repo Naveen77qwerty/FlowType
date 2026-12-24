@@ -229,7 +229,7 @@ void testAppearanceSettingsReachTheWholeApp() {
     appearance->click();
     assert(isDark() == !startedDark);  // shown straight away, before it is saved
     save->click();
-    assert(isDark() == !startedDark && QApplication::palette().color(QPalette::Window).lightness() < 128 != startedDark);
+    assert(isDark() == !startedDark && (QApplication::palette().color(QPalette::Window).lightness() < 128) != startedDark);
     assert(allGray(window.palette()));
     appearance->click();
     save->click();
@@ -513,7 +513,7 @@ int main(int argc, char *argv[]) {
     MainWindow window(nullptr, std::make_shared<typing::application::ProgressService>(nullptr), 0);
     window.show();
     window.activateWindow();
-    QTest::qWaitForWindowActive(&window);
+    (void)QTest::qWaitForWindowActive(&window);
     QApplication::processEvents();
 
     auto *practiceButton = window.findChild<QPushButton *>(QStringLiteral("homePracticeButton"));
@@ -622,7 +622,7 @@ int main(int argc, char *argv[]) {
     assert(settings->findChild<QPushButton *>(QStringLiteral("addUserButton"))->hasFocus());
     QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
     assert(scale->hasFocus());
-    scale->setCurrentIndex(scale->findData(150));
+    scale->setCurrentIndex(scale->findData(20));
     QTest::keyClick(scale, Qt::Key_Tab);
     assert(settings->findChild<QComboBox *>(QStringLiteral("fontFamilyCombo"))->hasFocus());
     QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
@@ -651,6 +651,8 @@ int main(int argc, char *argv[]) {
     assert(visual->hasFocus());
     QTest::keyClick(visual, Qt::Key_Tab);
     QTest::keyClick(sound, Qt::Key_Tab);
+    assert(settings->findChild<QCheckBox *>(QStringLiteral("unlockAllLessonsCheck"))->hasFocus());
+    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
     assert(save->hasFocus());
     QTest::keyClick(save, Qt::Key_Space);
 
